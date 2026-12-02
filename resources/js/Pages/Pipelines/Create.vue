@@ -1,4 +1,5 @@
 <script setup>
+import { computed, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
@@ -7,6 +8,7 @@ import Icon from '../../Components/Ui/Icon.vue';
 const props = defineProps({
     connections: { type: Array, required: true },
     datasets: { type: Array, required: true },
+    sourceFields: { type: Object, default: () => ({}) },
 });
 
 const form = useForm({
@@ -17,9 +19,38 @@ const form = useForm({
     status: 'active',
     rows: 250,
     mapping_mode: 'auto',
+    source: {},
+    mapping: {},
 });
 
+const connectionType = computed(() => props.connections.find((connection) => connection.id === form.connection_id)?.type);
+const availableSourceFields = computed(() => props.sourceFields?.[connectionType.value] ?? []);
+
+watch(
+    connectionType,
+    (type) => {
+        form.source = Object.fromEntries((props.sourceFields?.[type] ?? []).map((field) => [field.key, '']));
+    },
+    { immediate: true }
+);
+
+const mappingRows = ref([]);
+
+function addMappingRow() {
+    mappingRows.value.push({ canonical: '', source: '' });
+}
+
+function removeMappingRow(index) {
+    mappingRows.value.splice(index, 1);
+}
+
 function submit() {
+    form.mapping = Object.fromEntries(
+        mappingRows.value
+            .filter((row) => row.canonical && row.source)
+            .map((row) => [row.canonical, row.source])
+    );
+
     form.post(route('pipelines.store'));
 }
 </script>
@@ -89,6 +120,41 @@ function submit() {
                                 <option value="auto">Auto-detect</option>
                                 <option value="custom">Custom mapping</option>
                             </select>
+                        </div>
+
+                        <div v-if="availableSourceFields.length" class="rounded-lg border border-slate-100 p-4 dark:border-slate-800 sm:col-span-2">
+                            <div class="mb-3 flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Source</h3>
+                                <span class="text-[11px] text-slate-400">{{ connectionType }}</span>
+                            </div>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div v-for="field in availableSourceFields" :key="field.key">
+                                    <label class="sx-label" :for="`source-${field.key}`">{{ field.label }}</label>
+                                    <input
+                                        :id="`source-${field.key}`"
+                                        v-model="form.source[field.key]"
+                                        :type="field.type ?? 'text'"
+                                        :placeholder="field.placeholder"
+                                        class="sx-input"
+                                    />
+                                    <p v-if="form.errors[`source.${field.key}`]" class="mt-1 text-xs text-rose-600">
+                                        {{ form.errors[`source.${field.key}`] }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="form.mapping_mode === 'custom'" class="sm:col-span-2">
+                            <div class="mb-2 flex items-center justify-between">
+                                <span class="sx-label mb-0">Custom field mapping</span>
+                                <button type="button" class="text-xs font-semibold text-indigo-600" @click="addMappingRow">Add mapping</button>
+                            </div>
+                            <div v-for="(row, index) in mappingRows" :key="index" class="mb-2 flex gap-2">
+                                <input v-model="row.canonical" type="text" class="sx-input" placeholder="Canonical field" />
+                                <input v-model="row.source" type="text" class="sx-input" placeholder="Source key" />
+                                <button type="button" class="sx-btn-secondary" @click="removeMappingRow(index)">Remove</button>
+                            </div>
+                            <p v-if="!mappingRows.length" class="text-xs text-slate-400">No mappings yet. Records keep their source field names.</p>
                         </div>
                     </div>
                 </div>

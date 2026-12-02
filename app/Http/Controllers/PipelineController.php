@@ -8,6 +8,7 @@ use App\Models\Connection;
 use App\Models\Dataset;
 use App\Models\Pipeline;
 use App\Services\AuditService;
+use App\Services\ConnectorCatalog;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,6 +32,7 @@ class PipelineController extends Controller
         return Inertia::render('Pipelines/Create', [
             'connections' => Connection::where('status', 'active')->get(['id', 'name', 'type']),
             'datasets' => Dataset::get(['id', 'name']),
+            'sourceFields' => $this->sourceFields(),
         ]);
     }
 
@@ -40,8 +42,10 @@ class PipelineController extends Controller
         $config = [
             'rows' => (int) $data['rows'],
             'mapping_mode' => $data['mapping_mode'],
+            'source' => $data['source'] ?? [],
+            'mapping' => $data['mapping'] ?? [],
         ];
-        unset($data['rows'], $data['mapping_mode']);
+        unset($data['rows'], $data['mapping_mode'], $data['source'], $data['mapping']);
 
         $data['config'] = $config;
 
@@ -67,6 +71,9 @@ class PipelineController extends Controller
             'datasets' => Dataset::get(['id', 'name']),
             'rows' => data_get($pipeline->config, 'rows', 250),
             'mappingMode' => data_get($pipeline->config, 'mapping_mode', 'auto'),
+            'source' => data_get($pipeline->config, 'source', []),
+            'mapping' => data_get($pipeline->config, 'mapping', []),
+            'sourceFields' => $this->sourceFields(),
         ]);
     }
 
@@ -76,8 +83,10 @@ class PipelineController extends Controller
         $data['config'] = [
             'rows' => (int) $data['rows'],
             'mapping_mode' => $data['mapping_mode'],
+            'source' => $data['source'] ?? [],
+            'mapping' => $data['mapping'] ?? [],
         ];
-        unset($data['rows'], $data['mapping_mode']);
+        unset($data['rows'], $data['mapping_mode'], $data['source'], $data['mapping']);
 
         $pipeline->update($data);
         AuditService::record('updated', $pipeline, "Updated pipeline {$pipeline->name}.");
@@ -114,5 +123,15 @@ class PipelineController extends Controller
         AuditService::record('updated', $pipeline, "Pipeline {$pipeline->name} is now {$newStatus}.");
 
         return back()->with('success', "Pipeline is now {$newStatus}.");
+    }
+
+    /**
+     * @return array<string, array<int, array<string, string>>>
+     */
+    private function sourceFields(): array
+    {
+        return collect(ConnectorCatalog::types())
+            ->mapWithKeys(fn (string $type): array => [$type => ConnectorCatalog::sourceFields($type)])
+            ->all();
     }
 }
