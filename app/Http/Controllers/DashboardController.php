@@ -48,7 +48,7 @@ class DashboardController extends Controller
         $monthlyRuns = PipelineRun::where('created_at', '>=', now()->subDays(30))->get();
         $successRate = $monthlyRuns->isNotEmpty()
             ? round($monthlyRuns->where('status', 'success')->count() / $monthlyRuns->count() * 100, 1)
-            : 100.0;
+            : 0.0;
 
         return Inertia::render('Dashboard', [
             'stats' => [
