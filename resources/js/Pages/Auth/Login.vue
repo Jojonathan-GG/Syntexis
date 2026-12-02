@@ -9,8 +9,8 @@ defineProps({
 });
 
 const form = useForm({
-    email: 'admin@syntexis.test',
-    password: 'password',
+    email: '',
+    password: '',
     remember: false,
 });
 
@@ -61,12 +61,6 @@ function submit() {
                 {{ form.processing ? 'Signing in...' : 'Sign in' }}
             </button>
         </form>
-
-        <div class="mt-6 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-500/10 dark:text-indigo-300">
-            <p class="font-semibold">Demo workspace</p>
-            <p class="mt-1">admin@syntexis.test / password</p>
-            <p class="mt-0.5">analyst@syntexis.test / password</p>
-        </div>
 
         <p class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
             New to Syntexis?

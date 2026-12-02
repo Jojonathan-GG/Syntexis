@@ -1,5 +1,6 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import AppShell from '../Layouts/AppShell.vue';
 import PageHeader from '../Components/Ui/PageHeader.vue';
 import StatCard from '../Components/Ui/StatCard.vue';
@@ -55,13 +56,17 @@ const metricIcons = ['database', 'check', 'clock', 'plug', 'activity', 'bolt'];
 const primaryMetrics = ['records_ingested', 'pipeline_success', 'avg_latency', 'data_freshness'];
 const headlineMetrics = props.metrics.filter((metric) => primaryMetrics.includes(metric.key));
 const extraMetrics = props.metrics.filter((metric) => !primaryMetrics.includes(metric.key));
+
+const page = usePage();
+const firstName = computed(() => (page.props.auth?.user?.name ?? '').split(' ')[0]);
+const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName.value}` : 'Workspace overview'));
 </script>
 
 <template>
     <AppShell>
         <PageHeader
             eyebrow="Workspace overview"
-            title="Good to see you, Avery"
+            :title="greeting"
             subtitle="Here is what is happening across your integration landscape."
         >
             <template #actions>
