@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import AppShell from '../Layouts/AppShell.vue';
 import PageHeader from '../Components/Ui/PageHeader.vue';
 import StatCard from '../Components/Ui/StatCard.vue';
-import Badge from '../Components/Ui/Badge.vue';
+import { Badge } from '@/Components/Ui/badge';
 import BarChart from '../Components/Ui/BarChart.vue';
 import Icon from '../Components/Ui/Icon.vue';
 
