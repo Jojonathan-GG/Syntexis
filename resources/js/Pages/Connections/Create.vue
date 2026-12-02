@@ -4,6 +4,19 @@ import { Link, useForm } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import Icon from '../../Components/Ui/Icon.vue';
+import { Button } from '@/Components/Ui/button';
+import { Input } from '@/Components/Ui/input';
+import { Label } from '@/Components/Ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/Ui/select';
 
 const props = defineProps({
     catalog: { type: Array, required: true },
@@ -17,6 +30,15 @@ const form = useForm({
 });
 
 const definition = computed(() => props.catalog.find((item) => item.type === form.type));
+
+const groupedCatalog = computed(() =>
+    props.catalog.reduce((groups, item) => {
+        groups[item.category] = groups[item.category] || [];
+        groups[item.category].push(item);
+
+        return groups;
+    }, {})
+);
 
 watch(
     () => form.type,
@@ -40,99 +62,116 @@ function submit() {
             subtitle="Register an external system that pipelines can read from."
         >
             <template #actions>
-                <Link :href="route('connections.index')" class="sx-btn-secondary">
-                    <Icon name="x" :size="15" /> Cancel
-                </Link>
+                <Button variant="outline" as-child>
+                    <Link :href="route('connections.index')">
+                        <Icon name="x" :size="15" /> Cancel
+                    </Link>
+                </Button>
             </template>
         </PageHeader>
 
-        <form class="grid grid-cols-1 gap-5 lg:grid-cols-3" @submit.prevent="submit">
-            <div class="sx-card-pad lg:col-span-2">
-                <h2 class="mb-5 text-sm font-bold text-slate-800 dark:text-white">Connection details</h2>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="sm:col-span-2">
-                        <label class="sx-label" for="name">Display name</label>
-                        <input id="name" v-model="form.name" type="text" class="sx-input" placeholder="e.g. ERP Core (PostgreSQL)" />
-                        <p v-if="form.errors.name" class="mt-1 text-xs text-rose-600">{{ form.errors.name }}</p>
-                    </div>
-
-                    <div>
-                        <label class="sx-label" for="type">Connector type</label>
-                        <select id="type" v-model="form.type" class="sx-input">
-                            <optgroup v-for="(items, category) in catalog.reduce((groups, item) => {
-                                groups[item.category] = groups[item.category] || [];
-                                groups[item.category].push(item);
-                                return groups;
-                            }, {})" :key="category" :label="category">
-                                <option v-for="item in items" :key="item.type" :value="item.type">{{ item.label }}</option>
-                            </optgroup>
-                        </select>
-                        <p v-if="form.errors.type" class="mt-1 text-xs text-rose-600">{{ form.errors.type }}</p>
-                    </div>
-
-                    <div>
-                        <label class="sx-label" for="status">Status</label>
-                        <select id="status" v-model="form.status" class="sx-input">
-                            <option value="active">Active</option>
-                            <option value="paused">Paused</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div v-if="definition" class="mt-6 border-t pt-5 dark:border-slate-800">
-                    <div class="mb-4 flex items-center gap-3">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10">
-                            <Icon :name="definition.icon" :size="17" />
-                        </span>
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-800 dark:text-white">{{ definition.label }}</h3>
-                            <p class="text-xs text-slate-400">{{ definition.description }}</p>
-                        </div>
-                    </div>
-
+        <form class="grid grid-cols-1 gap-4 lg:grid-cols-3" @submit.prevent="submit">
+            <Card class="lg:col-span-2">
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Connection details</CardTitle>
+                </CardHeader>
+                <CardContent>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <div v-for="field in definition.fields" :key="field.key">
-                            <label class="sx-label" :for="`field-${field.key}`">{{ field.label }}</label>
-                            <input
-                                :id="`field-${field.key}`"
-                                v-model="form.config[field.key]"
-                                :type="field.type"
-                                :placeholder="field.placeholder"
-                                class="sx-input"
-                            />
-                            <p v-if="form.errors[`config.${field.key}`]" class="mt-1 text-xs text-rose-600">
-                                {{ form.errors[`config.${field.key}`] }}
-                            </p>
+                        <div class="sm:col-span-2">
+                            <Label class="sx-label" for="name">Display name</Label>
+                            <Input id="name" v-model="form.name" type="text" placeholder="e.g. ERP Core (PostgreSQL)" />
+                            <p v-if="form.errors.name" class="mt-1 text-xs text-destructive">{{ form.errors.name }}</p>
+                        </div>
+
+                        <div>
+                            <Label class="sx-label" for="type">Connector type</Label>
+                            <Select id="type" v-model="form.type">
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a connector" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup v-for="(items, category) in groupedCatalog" :key="category">
+                                        <SelectLabel>{{ category }}</SelectLabel>
+                                        <SelectItem v-for="item in items" :key="item.type" :value="item.type">{{ item.label }}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <p v-if="form.errors.type" class="mt-1 text-xs text-destructive">{{ form.errors.type }}</p>
+                        </div>
+
+                        <div>
+                            <Label class="sx-label" for="status">Status</Label>
+                            <Select id="status" v-model="form.status">
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="active">Active</SelectItem>
+                                    <SelectItem value="paused">Paused</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                     </div>
-                </div>
 
-                <div class="mt-6 flex justify-end gap-2 border-t pt-5 dark:border-slate-800">
-                    <Link :href="route('connections.index')" class="sx-btn-secondary">Cancel</Link>
-                    <button type="submit" class="sx-btn-primary" :disabled="form.processing">
-                        <Icon name="check" :size="16" /> {{ form.processing ? 'Saving...' : 'Create connection' }}
-                    </button>
-                </div>
-            </div>
+                    <div v-if="definition" class="mt-6 border-t border-border pt-5">
+                        <div class="mb-4 flex items-center gap-3">
+                            <span class="flex h-9 w-9 items-center justify-center rounded-md bg-accent/10 text-accent">
+                                <Icon :name="definition.icon" :size="17" />
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold tracking-[-0.015em]">{{ definition.label }}</h3>
+                                <p class="text-xs text-muted-foreground">{{ definition.description }}</p>
+                            </div>
+                        </div>
 
-            <aside class="sx-card-pad h-fit">
-                <h3 class="text-sm font-bold text-slate-800 dark:text-white">How it works</h3>
-                <ol class="mt-4 space-y-4 text-xs text-slate-500 dark:text-slate-400">
-                    <li class="flex gap-3">
-                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">1</span>
-                        Register credentials or endpoints here. Secrets are stored encrypted.
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">2</span>
-                        Build a pipeline that reads from this source.
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">3</span>
-                        Data lands in a canonical dataset and powers your insights.
-                    </li>
-                </ol>
-            </aside>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div v-for="field in definition.fields" :key="field.key">
+                                <Label class="sx-label" :for="`field-${field.key}`">{{ field.label }}</Label>
+                                <Input
+                                    :id="`field-${field.key}`"
+                                    v-model="form.config[field.key]"
+                                    :type="field.type"
+                                    :placeholder="field.placeholder"
+                                />
+                                <p v-if="form.errors[`config.${field.key}`]" class="mt-1 text-xs text-destructive">
+                                    {{ form.errors[`config.${field.key}`] }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex justify-end gap-2 border-t border-border pt-5">
+                        <Button variant="outline" as-child>
+                            <Link :href="route('connections.index')">Cancel</Link>
+                        </Button>
+                        <Button type="submit" :disabled="form.processing">
+                            <Icon name="check" :size="16" /> {{ form.processing ? 'Saving...' : 'Create connection' }}
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card class="h-fit">
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">How it works</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <ol class="space-y-4 text-xs text-muted-foreground">
+                        <li class="flex gap-3">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 text-[10px] font-bold text-accent">1</span>
+                            Register credentials or endpoints here. Secrets are stored encrypted.
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 text-[10px] font-bold text-accent">2</span>
+                            Build a pipeline that reads from this source.
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 text-[10px] font-bold text-accent">3</span>
+                            Data lands in a canonical dataset and powers your insights.
+                        </li>
+                    </ol>
+                </CardContent>
+            </Card>
         </form>
     </AppShell>
 </template>
