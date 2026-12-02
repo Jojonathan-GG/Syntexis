@@ -36,7 +36,7 @@ function formatChange(change) {
                 </div>
                 <div
                     class="flex h-9 w-9 items-center justify-center rounded-md"
-                    :style="{ background: `${color}14`, color }"
+                    :style="{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }"
                 >
                     <Icon :name="icon" :size="18" />
                 </div>

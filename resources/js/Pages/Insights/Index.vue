@@ -1,13 +1,16 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import { Badge } from '@/Components/Ui/badge';
+import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
 import BarChart from '../../Components/Ui/BarChart.vue';
 import Sparkline from '../../Components/Ui/Sparkline.vue';
-import { Pagination } from '@/Components/Ui/pagination';
+import { Badge } from '@/Components/Ui/badge';
+import { Button } from '@/Components/Ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
+import { Skeleton } from '@/Components/Ui/skeleton';
 
 const props = defineProps({
     metrics: { type: Array, default: () => [] },
@@ -17,7 +20,16 @@ const props = defineProps({
     datasets: { type: Array, default: () => [] },
 });
 
-const colors = ['#6366f1', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6', '#ec4899'];
+const loading = ref(false);
+
+const colors = [
+    'var(--accent)',
+    'var(--success)',
+    'var(--warning)',
+    'var(--muted-foreground)',
+    'var(--accent)',
+    'var(--destructive)',
+];
 const icons = ['database', 'check', 'clock', 'plug', 'activity', 'bolt'];
 
 function formatValue(value) {
@@ -36,9 +48,26 @@ function relativeTime(value) {
     return minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : `${Math.floor(minutes / 1440)}d ago`;
 }
 
+function badgeTone(tone) {
+    return {
+        success: 'border-transparent bg-success/10 text-success',
+        warning: 'border-transparent bg-warning/10 text-warning',
+        danger: 'border-transparent bg-destructive/10 text-destructive',
+        info: 'border-transparent bg-muted text-muted-foreground',
+    }[tone] ?? 'border-transparent bg-muted text-muted-foreground';
+}
+
+function pageLabel(label) {
+    return String(label)
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .replace(/&nbsp;/g, ' ')
+        .trim();
+}
+
 const statusEntries = computed(() => Object.entries(props.statusMix ?? {}).filter(([, value]) => Number(value) > 0));
 const statusTotal = computed(() => statusEntries.value.reduce((sum, [, value]) => sum + Number(value), 0));
-const statusColors = ['#10b981', '#f59e0b', '#f43f5e', '#6366f1', '#0ea5e9'];
+const statusColors = ['var(--success)', 'var(--warning)', 'var(--destructive)', 'var(--accent)', 'var(--muted-foreground)'];
 
 function statusPercentage(value) {
     return statusTotal.value ? Math.round((Number(value) / statusTotal.value) * 100) : 0;
@@ -53,134 +82,166 @@ function statusPercentage(value) {
             subtitle="Metrics, anomalies and the health signals behind your data."
         >
             <template #actions>
-                <span class="rounded-lg border bg-white px-3 py-2 text-xs font-medium text-slate-500 dark:bg-slate-900">
+                <Button variant="outline" class="text-muted-foreground">
                     {{ metrics.length }} tracked metrics
-                </span>
+                </Button>
             </template>
         </PageHeader>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <div v-for="(metric, index) in metrics" :key="metric.id" class="sx-card-pad">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ metric.name }}</p>
-                        <p class="sx-num mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                            {{ formatValue(metric.value) }}
-                            <span v-if="metric.unit" class="text-xs font-medium text-slate-400">{{ metric.unit }}</span>
-                        </p>
+            <Card v-for="(metric, index) in metrics" :key="metric.id">
+                <CardContent class="p-6">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-[11px] font-medium text-muted-foreground">{{ metric.name }}</p>
+                            <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">
+                                {{ formatValue(metric.value) }}
+                                <span v-if="metric.unit" class="text-xs font-medium text-muted-foreground">{{ metric.unit }}</span>
+                            </p>
+                        </div>
+                        <span
+                            class="flex h-8 w-8 items-center justify-center rounded-md"
+                            :style="{ background: `color-mix(in srgb, ${colors[index % colors.length]} 12%, transparent)`, color: colors[index % colors.length] }"
+                        >
+                            <Icon :name="icons[index % icons.length]" :size="16" />
+                        </span>
                     </div>
-                    <span
-                        class="flex h-8 w-8 items-center justify-center rounded-lg"
-                        :style="{ background: `${colors[index % colors.length]}14`, color: colors[index % colors.length] }"
-                    >
-                        <Icon :name="icons[index % icons.length]" :size="16" />
-                    </span>
-                </div>
-                <div class="mt-4 flex items-end justify-between gap-3">
-                    <span
-                        class="text-xs font-semibold"
-                        :class="Number(metric.change_percent) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
-                    >
-                        {{ Number(metric.change_percent) > 0 ? '+' : '' }}{{ metric.change_percent }}%
-                        <span class="ml-1 font-normal text-slate-400">vs last period</span>
-                    </span>
-                    <div class="w-24"><Sparkline :values="metric.series ?? []" :color="colors[index % colors.length]" /></div>
-                </div>
-                <p class="mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ metric.category }}</p>
-            </div>
+                    <div class="mt-4 flex items-end justify-between gap-3">
+                        <span
+                            class="text-xs font-semibold"
+                            :class="Number(metric.change_percent) >= 0 ? 'text-success' : 'text-destructive'"
+                        >
+                            {{ Number(metric.change_percent) > 0 ? '+' : '' }}{{ metric.change_percent }}%
+                            <span class="ml-1 font-normal text-muted-foreground">vs last period</span>
+                        </span>
+                        <div class="w-24"><Sparkline :values="metric.series ?? []" :color="colors[index % colors.length]" /></div>
+                    </div>
+                    <p class="mt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{{ metric.category }}</p>
+                </CardContent>
+            </Card>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <div class="sx-card-pad xl:col-span-2">
-                <h2 class="mb-1 text-sm font-bold text-slate-800 dark:text-white">Pipeline reliability</h2>
-                <p class="mb-5 text-xs text-slate-400">Successful and failed runs over the last 14 days</p>
-                <BarChart :data="runVolume" :height="200" />
-            </div>
+        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <Card class="xl:col-span-2">
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Pipeline reliability</CardTitle>
+                    <p class="text-xs text-muted-foreground">Successful and failed runs over the last 14 days</p>
+                </CardHeader>
+                <CardContent>
+                    <Skeleton v-if="loading" class="h-[200px] w-full rounded-md" />
+                    <BarChart v-else :data="runVolume" :height="200" />
+                </CardContent>
+            </Card>
 
-            <div class="sx-card-pad">
-                <h2 class="mb-5 text-sm font-bold text-slate-800 dark:text-white">Record status mix</h2>
-                <div class="flex items-center gap-5">
-                    <div
-                        class="relative h-32 w-32 shrink-0 rounded-full"
-                        :style="{
-                            background: statusEntries.length
-                                ? `conic-gradient(${statusEntries.map(([label, value], index) => `${statusColors[index % statusColors.length]} ${statusPercentage(value)}%`).join(', ')})`
-                                : '#e2e8f0',
-                        }"
-                    >
-                        <div class="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
-                            <span class="sx-num text-lg font-bold text-slate-800 dark:text-white">{{ statusTotal }}</span>
-                            <span class="text-[10px] text-slate-400">records</span>
+            <Card>
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Record status mix</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div class="flex items-center gap-5">
+                        <div
+                            class="relative h-32 w-32 shrink-0 rounded-full"
+                            :style="{
+                                background: statusEntries.length
+                                    ? `conic-gradient(${statusEntries.map(([label, value], index) => `${statusColors[index % statusColors.length]} ${statusPercentage(value)}%`).join(', ')})`
+                                    : 'var(--muted)',
+                            }"
+                        >
+                            <div class="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-card">
+                                <span class="sx-num text-lg font-bold">{{ statusTotal }}</span>
+                                <span class="text-[10px] text-muted-foreground">records</span>
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <div v-for="([label, value], index) in statusEntries" :key="label" class="flex items-center gap-2 text-xs">
+                                <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: statusColors[index % statusColors.length] }" />
+                                <span class="flex-1 truncate capitalize text-muted-foreground">{{ label }}</span>
+                                <span class="sx-num font-semibold">{{ statusPercentage(value) }}%</span>
+                            </div>
+                            <p v-if="!statusEntries.length" class="text-xs text-muted-foreground">No data yet.</p>
                         </div>
                     </div>
-                    <div class="min-w-0 flex-1 space-y-2">
-                        <div v-for="([label, value], index) in statusEntries" :key="label" class="flex items-center gap-2 text-xs">
-                            <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: statusColors[index % statusColors.length] }" />
-                            <span class="flex-1 truncate capitalize text-slate-600 dark:text-slate-300">{{ label }}</span>
-                            <span class="sx-num font-semibold text-slate-800 dark:text-slate-200">{{ statusPercentage(value) }}%</span>
-                        </div>
-                        <p v-if="!statusEntries.length" class="text-xs text-slate-400">No data yet.</p>
-                    </div>
-                </div>
-            </div>
+                </CardContent>
+            </Card>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <div class="sx-card overflow-hidden xl:col-span-2">
-                <div class="border-b px-5 py-4 dark:border-slate-800">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-white">Alerts & anomalies</h2>
-                </div>
-                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <Card class="overflow-hidden xl:col-span-2">
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Alerts &amp; anomalies</CardTitle>
+                </CardHeader>
+                <div class="divide-y divide-border">
                     <div v-for="alert in alerts.data" :key="alert.id" class="flex items-start gap-3 px-5 py-4">
                         <span
-                            class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                            class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
                             :class="alert.severity === 'critical'
-                                ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10'
+                                ? 'bg-destructive/10 text-destructive'
                                 : alert.severity === 'warning'
-                                    ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10'
-                                    : 'bg-sky-50 text-sky-600 dark:bg-sky-500/10'"
+                                    ? 'bg-warning/10 text-warning'
+                                    : 'bg-muted text-muted-foreground'"
                         >
                             <Icon :name="alert.severity === 'info' ? 'info' : 'alert'" :size="15" />
                         </span>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ alert.title }}</p>
-                                <Badge :label="alert.severity" :tone="alert.severity === 'critical' ? 'danger' : alert.severity === 'warning' ? 'warning' : 'info'" />
-                                <Badge v-if="alert.status === 'acknowledged'" label="acknowledged" tone="neutral" />
+                                <p class="text-sm font-semibold">{{ alert.title }}</p>
+                                <Badge variant="outline" :class="badgeTone(alert.severity === 'critical' ? 'danger' : alert.severity === 'warning' ? 'warning' : 'info')">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ alert.severity }}
+                                </Badge>
+                                <Badge v-if="alert.status === 'acknowledged'" variant="outline" :class="badgeTone('info')">acknowledged</Badge>
                             </div>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ alert.message }}</p>
-                            <p class="mt-1.5 text-[11px] text-slate-400">{{ alert.source }} · {{ relativeTime(alert.created_at) }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground">{{ alert.message }}</p>
+                            <p class="mt-1.5 text-[11px] text-muted-foreground">{{ alert.source }} · {{ relativeTime(alert.created_at) }}</p>
                         </div>
-                        <button
+                        <Button
                             v-if="alert.status === 'open'"
-                            type="button"
-                            class="sx-btn-secondary shrink-0 px-2.5 py-1.5 text-xs"
+                            variant="outline"
+                            size="sm"
+                            class="shrink-0 gap-1"
                             @click="router.post(route('alerts.acknowledge', alert.id), {}, { preserveScroll: true })"
                         >
                             <Icon name="check" :size="13" /> Acknowledge
-                        </button>
+                        </Button>
                     </div>
-                    <p v-if="!alerts.data.length" class="px-5 py-12 text-center text-sm text-slate-400">No alerts — everything looks healthy.</p>
+                    <EmptyState v-if="!alerts.data.length" icon="check" title="No alerts" description="Everything looks healthy." />
                 </div>
-                <Pagination :links="alerts.links" />
-            </div>
+                <div v-if="alerts.links && alerts.links.length > 3" class="flex flex-wrap items-center gap-1 border-t border-border px-5 py-3">
+                    <template v-for="(link, index) in alerts.links" :key="index">
+                        <Button
+                            v-if="link.url"
+                            variant="ghost"
+                            size="sm"
+                            :class="link.active ? 'bg-primary text-primary-foreground hover:bg-primary' : ''"
+                            @click="router.visit(link.url, { preserveScroll: true })"
+                        >
+                            {{ pageLabel(link.label) }}
+                        </Button>
+                        <span v-else class="px-2 text-xs text-muted-foreground">{{ pageLabel(link.label) }}</span>
+                    </template>
+                </div>
+            </Card>
 
-            <aside class="sx-card-pad h-fit">
-                <h2 class="mb-4 text-sm font-bold text-slate-800 dark:text-white">Dataset coverage</h2>
-                <div class="space-y-4">
-                    <div v-for="dataset in datasets" :key="dataset.id">
-                        <div class="mb-1.5 flex items-center justify-between gap-2">
-                            <Link :href="route('datasets.show', dataset.id)" class="truncate text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-200">
-                                {{ dataset.name }}
-                            </Link>
-                            <span class="sx-num text-[11px] text-slate-400">{{ dataset.record_count.toLocaleString() }}</span>
-                        </div>
-                        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                            <div class="h-full rounded-full bg-emerald-500" :style="{ width: `${Math.min(100, dataset.record_count / 1500)}%` }" />
+            <Card class="h-fit">
+                <CardHeader>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Dataset coverage</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div v-if="datasets.length" class="space-y-4">
+                        <div v-for="dataset in datasets" :key="dataset.id">
+                            <div class="mb-1 flex items-center justify-between gap-2">
+                                <Link :href="route('datasets.show', dataset.id)" class="truncate text-xs font-semibold hover:text-accent">
+                                    {{ dataset.name }}
+                                </Link>
+                                <span class="sx-num text-[11px] text-muted-foreground">{{ dataset.record_count.toLocaleString() }}</span>
+                            </div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-muted">
+                                <div class="h-full rounded-full bg-success" :style="{ width: `${Math.min(100, dataset.record_count / 1500)}%` }" />
+                            </div>
                         </div>
                     </div>
-                </div>
-            </aside>
+                    <EmptyState v-else icon="database" title="No datasets" description="Ingest data to see coverage." />
+                </CardContent>
+            </Card>
         </div>
     </AppShell>
 </template>
