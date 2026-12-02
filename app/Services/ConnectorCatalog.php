@@ -116,6 +116,30 @@ class ConnectorCatalog
     }
 
     /**
+     * Fields a pipeline must supply to extract data from this connector type.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function sourceFields(string $type): array
+    {
+        return match ($type) {
+            'rest_api' => [
+                ['key' => 'json_path', 'label' => 'Records JSON path', 'placeholder' => 'data.items', 'type' => 'text'],
+                ['key' => 'endpoint', 'label' => 'Endpoint override', 'placeholder' => 'Optional', 'type' => 'url'],
+            ],
+            'postgresql', 'mysql' => [
+                ['key' => 'table', 'label' => 'Table or view', 'placeholder' => 'orders', 'type' => 'text'],
+                ['key' => 'query', 'label' => 'Custom SELECT (optional)', 'placeholder' => 'select * from orders', 'type' => 'text'],
+            ],
+            'csv_upload' => [
+                ['key' => 'path', 'label' => 'File path', 'placeholder' => 'imports/orders.csv', 'type' => 'text'],
+                ['key' => 'delimiter', 'label' => 'Delimiter', 'placeholder' => ',', 'type' => 'text'],
+            ],
+            default => [],
+        };
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function types(): array
