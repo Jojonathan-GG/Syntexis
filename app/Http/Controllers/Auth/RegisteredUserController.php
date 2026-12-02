@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -38,10 +39,13 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $organization = Organization::firstOrCreate(
-            ['slug' => 'demo-workspace'],
-            ['name' => 'Northwind Industries', 'plan' => 'enterprise', 'brand_color' => '#6366f1']
-        );
+        $workspaceName = $request->name."'s Workspace";
+        $organization = Organization::create([
+            'name' => $workspaceName,
+            'slug' => (Str::slug($request->name) ?: 'workspace').'-'.Str::lower(Str::random(6)),
+            'plan' => 'starter',
+            'brand_color' => '#6366f1',
+        ]);
 
         $user = User::create([
             'name' => $request->name,
