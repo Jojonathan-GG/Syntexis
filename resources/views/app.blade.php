@@ -4,11 +4,18 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <script>
+            (function () {
+                try {
+                    var stored = localStorage.getItem('syntexis-theme');
+                    var dark = stored ? stored === 'dark' : false;
+                    document.documentElement.classList.toggle('dark', dark);
+                    document.cookie = 'syntexis-theme=' + (dark ? 'dark' : 'light') + '; path=/; max-age=31536000; samesite=lax';
+                } catch (e) {}
+            })();
+        </script>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Scripts -->
         @routes
