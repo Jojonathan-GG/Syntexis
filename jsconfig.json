@@ -3,6 +3,7 @@
         "baseUrl": ".",
         "paths": {
             "@/*": ["resources/js/*"],
+            "cn": ["resources/js/lib/utils.js"],
             "ziggy-js": ["./vendor/tightenco/ziggy"]
         }
     },
