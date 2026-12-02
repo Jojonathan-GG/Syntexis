@@ -2,10 +2,10 @@
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import Badge from '../../Components/Ui/Badge.vue';
+import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
-import Pagination from '../../Components/Ui/Pagination.vue';
+import { Pagination } from '@/Components/Ui/pagination';
 
 const props = defineProps({
     pipelines: { type: Object, required: true },

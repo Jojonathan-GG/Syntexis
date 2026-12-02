@@ -1,8 +1,9 @@
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import Badge from '../../Components/Ui/Badge.vue';
+import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
 
 const props = defineProps({
@@ -15,7 +16,7 @@ function formatDate(value) {
     return value ? new Date(value).toLocaleString() : '—';
 }
 
-const columns = ['customer', 'region', 'amount', 'status', 'source'];
+const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => field.name));
 </script>
 
 <template>
@@ -69,9 +70,7 @@ const columns = ['customer', 'region', 'amount', 'status', 'source'];
                                 <tr v-for="record in records" :key="record.id" class="sx-row-hover">
                                     <td class="sx-td sx-num text-xs font-semibold text-indigo-600">{{ record.external_id }}</td>
                                     <td v-for="column in columns" :key="column" class="sx-td text-xs text-slate-600 dark:text-slate-300">
-                                        <Badge v-if="column === 'status'" :label="record.data?.status" :tone="record.data?.status === 'paid' ? 'success' : record.data?.status === 'failed' ? 'danger' : 'warning'" />
-                                        <span v-else-if="column === 'amount'" class="sx-num">${{ Number(record.data?.amount ?? 0).toLocaleString() }}</span>
-                                        <span v-else>{{ record.data?.[column] ?? '—' }}</span>
+                                        {{ record.data?.[column] ?? '—' }}
                                     </td>
                                     <td class="sx-td text-xs text-slate-400">{{ formatDate(record.created_at) }}</td>
                                 </tr>

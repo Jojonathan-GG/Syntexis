@@ -3,11 +3,11 @@ import { computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import Badge from '../../Components/Ui/Badge.vue';
+import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
 import BarChart from '../../Components/Ui/BarChart.vue';
 import Sparkline from '../../Components/Ui/Sparkline.vue';
-import Pagination from '../../Components/Ui/Pagination.vue';
+import { Pagination } from '@/Components/Ui/pagination';
 
 const props = defineProps({
     metrics: { type: Array, default: () => [] },

@@ -2,11 +2,15 @@
 
 namespace App\Jobs;
 
+use App\Models\Connection;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Metric;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
+use App\Services\Ingestion\ConnectorManager;
+use App\Services\Ingestion\IngestionException;
+use App\Services\Ingestion\SchemaInferrer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,7 +35,7 @@ class RunPipeline implements ShouldQueue
         $startedAt = microtime(true);
 
         $pipeline = Pipeline::withoutGlobalScopes()->findOrFail($this->pipelineId);
-        $dataset = $this->resolveDataset($pipeline);
+        $connection = Connection::withoutGlobalScopes()->find($pipeline->connection_id);
 
         $run = PipelineRun::create([
             'organization_id' => $this->organizationId,
@@ -41,36 +45,67 @@ class RunPipeline implements ShouldQueue
         ]);
 
         try {
-            $rowCount = $this->resolveRowCount($pipeline);
-            $regions = ['EMEA', 'AMER', 'APAC', 'LATAM'];
-            $statuses = ['paid', 'pending', 'failed', 'refunded'];
-            $customers = ['Northwind Traders', 'Acme Industries', 'Globex Corp', 'Initech', 'Umbrella Group', 'Stark Ltd'];
+            if ($connection === null) {
+                throw new IngestionException('The source connection for this pipeline no longer exists.');
+            }
 
-            DB::transaction(function () use ($dataset, $rowCount, $regions, $statuses, $customers): void {
-                for ($index = 0; $index < $rowCount; $index++) {
-                    DataRecord::create([
+            $config = is_array($pipeline->config) ? $pipeline->config : [];
+            $connector = (new ConnectorManager)->for($connection->type);
+            $source = is_array($config['source'] ?? null) ? $config['source'] : [];
+            $mapping = is_array($config['mapping'] ?? null) ? $config['mapping'] : [];
+            $limit = $this->resolveRowCount($pipeline);
+
+            $dataset = $this->resolveDataset($pipeline);
+
+            $inserted = DB::transaction(function () use ($connector, $connection, $source, $mapping, $limit, $dataset): int {
+                $schema = is_array($dataset->schema_json) ? $dataset->schema_json : [];
+                $buffer = [];
+                $inserted = 0;
+
+                foreach ($connector->extract($connection, $source, $limit) as $record) {
+                    $data = $this->map($record['data'], $mapping);
+
+                    if ($schema === []) {
+                        $schema = (new SchemaInferrer)->fromRow($data);
+                    }
+
+                    $buffer[] = [
                         'organization_id' => $this->organizationId,
                         'dataset_id' => $dataset->id,
-                        'external_id' => 'TXN-'.str_pad((string) ($index + 1), 6, '0', STR_PAD_LEFT),
-                        'data' => [
-                            'customer' => $customers[array_rand($customers)],
-                            'region' => $regions[array_rand($regions)],
-                            'amount' => random_int(120, 18000),
-                            'status' => $statuses[array_rand($statuses)],
-                            'source' => 'syntexis-simulator',
-                        ],
-                    ]);
+                        'external_id' => $record['external_id'],
+                        'data' => json_encode($data, JSON_THROW_ON_ERROR),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
+                    $inserted++;
+
+                    if (count($buffer) >= 500) {
+                        DataRecord::withoutGlobalScopes()->insert($buffer);
+                        $buffer = [];
+                    }
                 }
+
+                if ($buffer !== []) {
+                    DataRecord::withoutGlobalScopes()->insert($buffer);
+                }
+
+                if ($schema !== [] && empty($dataset->schema_json)) {
+                    $dataset->forceFill(['schema_json' => $schema])->save();
+                }
+
+                if ($inserted > 0) {
+                    $dataset->increment('record_count', $inserted);
+                    $dataset->forceFill(['freshness_at' => now()])->save();
+                    $this->refreshInsights();
+                }
+
+                return $inserted;
             });
-
-            $dataset->increment('record_count', $rowCount);
-            $dataset->forceFill(['freshness_at' => now()])->save();
-
-            $this->refreshInsights($dataset);
 
             $run->forceFill([
                 'status' => 'success',
-                'rows_processed' => $rowCount,
+                'rows_processed' => $inserted,
                 'rows_failed' => 0,
                 'duration_ms' => (int) ((microtime(true) - $startedAt) * 1000),
                 'finished_at' => now(),
@@ -78,12 +113,11 @@ class RunPipeline implements ShouldQueue
         } catch (Throwable $exception) {
             $run->forceFill([
                 'status' => 'failed',
+                'rows_processed' => 0,
                 'duration_ms' => (int) ((microtime(true) - $startedAt) * 1000),
                 'finished_at' => now(),
                 'error' => $exception->getMessage(),
             ])->save();
-
-            throw $exception;
         } finally {
             $pipeline->forceFill(['last_run_at' => now()])->save();
         }
@@ -103,15 +137,7 @@ class RunPipeline implements ShouldQueue
             'organization_id' => $this->organizationId,
             'connection_id' => $pipeline->connection_id,
             'name' => $pipeline->name.' Output',
-            'description' => 'Canonical dataset generated by this pipeline.',
-            'schema_json' => [
-                ['name' => 'external_id', 'type' => 'string'],
-                ['name' => 'customer', 'type' => 'string'],
-                ['name' => 'region', 'type' => 'string'],
-                ['name' => 'amount', 'type' => 'number'],
-                ['name' => 'status', 'type' => 'string'],
-            ],
-            'freshness_at' => now(),
+            'description' => 'Dataset produced by the '.$pipeline->name.' pipeline.',
         ]);
 
         $pipeline->forceFill(['dataset_id' => $dataset->id])->save();
@@ -126,7 +152,31 @@ class RunPipeline implements ShouldQueue
         return max(1, min($configured, 2000));
     }
 
-    private function refreshInsights(Dataset $dataset): void
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $mapping
+     * @return array<string, mixed>
+     */
+    private function map(array $data, array $mapping): array
+    {
+        if ($mapping === []) {
+            return $data;
+        }
+
+        $mapped = [];
+
+        foreach ($mapping as $canonical => $sourceKey) {
+            if (! is_string($sourceKey) || $sourceKey === '') {
+                continue;
+            }
+
+            $mapped[$canonical] = data_get($data, $sourceKey);
+        }
+
+        return $mapped;
+    }
+
+    private function refreshInsights(): void
     {
         $metric = Metric::withoutGlobalScopes()
             ->where('organization_id', $this->organizationId)
@@ -137,13 +187,16 @@ class RunPipeline implements ShouldQueue
             return;
         }
 
-        $series = $metric->series ?? [];
-        $series[] = $dataset->records()->count();
-        $series = array_slice($series, -12);
+        $total = (int) Dataset::withoutGlobalScopes()
+            ->where('organization_id', $this->organizationId)
+            ->sum('record_count');
+
+        $series = is_array($metric->series) ? $metric->series : [];
+        $series[] = $total;
 
         $metric->forceFill([
-            'value' => $dataset->records()->count(),
-            'series' => array_values($series),
+            'value' => $total,
+            'series' => array_values(array_slice($series, -12)),
         ])->save();
     }
 }
