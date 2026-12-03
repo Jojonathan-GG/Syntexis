@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -165,6 +166,8 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        $this->cancelSubscriptionIfSoleMember($user);
+
         Auth::logout();
 
         $user->delete();
@@ -173,5 +176,36 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /**
+     * A workspace with no other members must not keep paying for a plan.
+     */
+    private function cancelSubscriptionIfSoleMember(User $user): void
+    {
+        $organization = Organization::current();
+
+        if ($organization === null) {
+            return;
+        }
+
+        $otherMembers = User::withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->whereKeyNot($user->getKey())
+            ->exists();
+
+        if ($otherMembers) {
+            return;
+        }
+
+        $subscription = $organization->subscription();
+
+        if ($subscription !== null && $subscription->valid()) {
+            try {
+                $subscription->cancel();
+            } catch (\Throwable) {
+                // Deletion must not be blocked by a Stripe outage.
+            }
+        }
     }
 }
