@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PlanLimitReachedException;
 use App\Http\Requests\StorePipelineRequest;
 use App\Jobs\RunPipeline;
 use App\Models\Connection;
@@ -9,6 +10,7 @@ use App\Models\Dataset;
 use App\Models\Pipeline;
 use App\Services\AuditService;
 use App\Services\ConnectorCatalog;
+use App\Services\PlanService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,6 +40,12 @@ class PipelineController extends Controller
 
     public function store(StorePipelineRequest $request): RedirectResponse
     {
+        try {
+            PlanService::assertCanAdd('pipelines');
+        } catch (PlanLimitReachedException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
         $data = $request->validated();
         $config = [
             'rows' => (int) $data['rows'],
@@ -107,6 +115,12 @@ class PipelineController extends Controller
     {
         if ($pipeline->status !== 'active') {
             return back()->with('error', 'Resume the pipeline before running it.');
+        }
+
+        try {
+            PlanService::assertCanRun();
+        } catch (PlanLimitReachedException $exception) {
+            return back()->with('error', $exception->getMessage());
         }
 
         RunPipeline::dispatch($pipeline->id, (int) $pipeline->organization_id);

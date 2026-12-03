@@ -11,6 +11,7 @@ use App\Models\PipelineRun;
 use App\Services\Ingestion\ConnectorManager;
 use App\Services\Ingestion\IngestionException;
 use App\Services\Ingestion\SchemaInferrer;
+use App\Services\PlanService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -56,6 +57,19 @@ class RunPipeline implements ShouldQueue
             $limit = $this->resolveRowCount($pipeline);
 
             $dataset = $this->resolveDataset($pipeline);
+
+            if (PlanService::wouldExceedRecords($this->organizationId, $limit)) {
+                $limit = PlanService::limits(PlanService::current())['records'];
+                $alreadyHave = PlanService::usage()['records'];
+
+                throw new IngestionException(
+                    sprintf(
+                        'Plan record limit reached (%s of %s records used). Upgrade to ingest more.',
+                        number_format((int) $alreadyHave),
+                        number_format((int) $limit),
+                    )
+                );
+            }
 
             $inserted = DB::transaction(function () use ($connector, $connection, $source, $mapping, $limit, $dataset): int {
                 $schema = is_array($dataset->schema_json) ? $dataset->schema_json : [];

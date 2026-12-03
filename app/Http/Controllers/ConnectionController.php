@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PlanLimitReachedException;
 use App\Http\Requests\StoreConnectionRequest;
 use App\Models\Connection;
 use App\Services\AuditService;
 use App\Services\ConnectorCatalog;
+use App\Services\PlanService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,6 +39,12 @@ class ConnectionController extends Controller
         $data = $request->validated();
         $data['created_by'] = $request->user()?->id;
         $data['config'] = $data['config'] ?? [];
+
+        try {
+            PlanService::assertCanAdd('connections');
+        } catch (PlanLimitReachedException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         $connection = Connection::create($data);
         AuditService::record('created', $connection, "Connected {$connection->name} ({$connection->type}).");
