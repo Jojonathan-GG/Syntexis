@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner';
 import Icon from '../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
 import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/Components/Ui/sheet';
+import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
 import {
     CommandDialog,
     CommandEmpty,
@@ -149,14 +149,8 @@ onUnmounted(() => {
             <aside
                 class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card lg:flex"
             >
-                <div class="flex h-16 items-center gap-2.5 border-b border-border px-5">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                        <Icon name="layers" :size="18" />
-                    </div>
-                    <div class="leading-tight">
-                        <p class="text-sm font-extrabold tracking-tight">Syntexis</p>
-                        <p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Unified EAI</p>
-                    </div>
+                <div class="flex h-16 items-center px-5">
+                    <Icon name="layers" :size="20" class="text-foreground" />
                 </div>
 
                 <div class="px-3 py-4">
@@ -180,8 +174,8 @@ onUnmounted(() => {
                         :href="hrefFor(item)"
                         class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
                         :class="isActive(item)
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+                            ? 'bg-muted text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
                     >
                         <Icon :name="item.icon" :size="17" />
                         <span class="flex-1">{{ item.label }}</span>
@@ -217,14 +211,8 @@ onUnmounted(() => {
             <Sheet v-model:open="sidebarOpen">
                 <SheetContent side="left" class="w-72 bg-card p-0">
                     <SheetTitle class="sr-only">Navigation</SheetTitle>
-                    <div class="flex h-16 items-center gap-2.5 border-b border-border px-5">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                            <Icon name="layers" :size="18" />
-                        </div>
-                        <div class="leading-tight">
-                            <p class="text-sm font-extrabold tracking-tight">Syntexis</p>
-                            <p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Unified EAI</p>
-                        </div>
+                    <div class="flex h-16 items-center px-5">
+                        <Icon name="layers" :size="20" class="text-foreground" />
                     </div>
                     <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
                         <Link
@@ -233,8 +221,8 @@ onUnmounted(() => {
                             :href="hrefFor(item)"
                             class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
                             :class="isActive(item)
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+                                ? 'bg-muted text-foreground shadow-sm'
+                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
                             @click="sidebarOpen = false"
                         >
                             <Icon :name="item.icon" :size="17" />
@@ -253,11 +241,9 @@ onUnmounted(() => {
             <!-- Main -->
             <div class="lg:pl-64">
                 <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
-                    <SheetTrigger as-child>
-                        <Button variant="ghost" size="icon" class="lg:hidden" aria-label="Toggle navigation">
-                            <Icon name="menu" :size="20" />
-                        </Button>
-                    </SheetTrigger>
+                    <Button variant="ghost" size="icon" class="lg:hidden" aria-label="Toggle navigation" @click="sidebarOpen = true">
+                        <Icon name="menu" :size="20" />
+                    </Button>
 
                     <Breadcrumb class="hidden sm:block">
                         <BreadcrumbList>
