@@ -6,6 +6,7 @@ use App\Models\Alert;
 use App\Models\Organization;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -38,6 +39,7 @@ class HandleInertiaRequests extends Middleware
                 'organization' => Organization::current(),
             ],
             'navigation' => $this->navigation(),
+            'ziggy' => fn (): array => (new Ziggy)->toArray(),
             'openAlertCount' => fn () => $request->user()
                 ? Alert::where('status', 'open')->count()
                 : 0,
