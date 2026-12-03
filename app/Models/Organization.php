@@ -6,11 +6,12 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Cashier\Billable;
 
 class Organization extends Model
 {
     /** @use Factory<self> */
-    use HasFactory;
+    use Billable, HasFactory;
 
     protected $fillable = [
         'name',
