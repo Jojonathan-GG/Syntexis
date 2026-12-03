@@ -38,7 +38,7 @@ Success looks like: a user on Free hits a hard cap creating a 3rd connection, ge
 2. `users` has `role` (default `viewer`), `avatar_color` (default `#6366f1` — pre-Ledger indigo leftover).
 3. `sessions` table exists (database driver) — usable for the sessions UI as-is.
 4. `audit_logs` exists with an `AuditService::record()` — billing events should flow through it.
-5. The app is multi-tenant by `organization_id`; `Organization::current()` resolves via session/user.
+5. The app is multi-tenant by `organization_id`; `Organization::current()` resolves via session/user. **Authorization seam:** every registered user is `viewer` (`RegisteredUserController` hardcodes it), the Admin route has no role gate, and `organizations.plan` defaults to `'starter'` with registration writing `starter` and `brand_color => '#6366f1'` — all addressed in §5 (b2, b3, i2, i4).
 6. Ledger tokens and registry primitives are established; `PageHeader`, `StatCard`, `EmptyState`, `Badge`, `Card`, `Table`, `Dialog` are the building blocks. No raw Tailwind colour utilities on themeable chrome.
 7. Nav lives in `HandleInertiaRequests::navigation()`; Ziggy routes are shared as a prop (fixed in commit `2b4336c`).
 8. `RunPipeline` is a queued job — run quota enforcement must live there and in `PipelineController@run`.
@@ -63,6 +63,9 @@ Own tables for plans/invoices/payment methods; fake checkout writes local invoic
 |---|---|---|
 | a | Billing rails: **Stripe test mode via Cashier** | User's choice (a) |
 | b | Free-plan limits: **hard blocks** server-side | User's choice; makes billing real, not decorative |
+| b2 | Billing visibility & actions: **admin-only** — nav item, page and all billing actions require `role = admin`; usage is org-wide data anyway but the surface is restricted; Admin page also gains a role gate | User's choice ("billing only seen by admins"); any viewer pointing the org's money at a plan is unacceptable |
+| b3 | First registered user of an organization becomes `admin` (not `viewer`) | Without it, admin-only billing locks every org out — registration currently makes everyone a viewer |
+| b4 | Plan-to-plan changes (Pro↔Scale): **in-app subscription swap** via Cashier when an active subscription exists; Stripe Checkout only for the Free→paid path; Portal remains for payment method and cancellation | User's choice ("A should be the standard"); avoids duplicate-subscription creation |
 | c | Billing is **org-level**; Profile is **user-level** | `plan` and usage belong to the workspace; identity/theme/security belong to the person |
 | d | Billable model is `Organization` | Cashier customer = workspace; one subscription per org |
 | e | `organizations.plan` is the **denormalised cache** of Stripe state; Stripe webhook is the **source of truth**; a reconcile command repairs drift | One obvious answer to "which state wins" |
@@ -70,6 +73,14 @@ Own tables for plans/invoices/payment methods; fake checkout writes local invoic
 | g | Plans: **Free** (default, no Stripe subscription), **Pro** $29/mo, **Scale** $99/mo (test prices, created in Stripe dashboard) | Simple flat tiers; Free needs no Stripe object |
 | h | Limits (Free / Pro / Scale): connections 2 / 25 / unlimited; pipelines 1 / 10 / unlimited; records 10k / 500k / unlimited; runs per month 20 / 500 / unlimited | Numbers in `config/plans.php`, single source for UI + enforcement |
 | i | Theme preference: **Light/Dark only** (existing `syntexis-theme` localStorage key), presented as cards in Appearance; "System" is out of scope | Pre-paint script stays simple; matches current toggle semantics |
+| i2 | Legacy plan values: backfill `starter`/`growth`/`enterprise` → `free`; `organizations.plan` default → `free`; registration writes `free`; unknown plan keys resolve as `free` (never throw) | Verified existing values in migration/registration/factory; leaving them unresolved would strand every org |
+| i3 | Notification switches ship **only live preferences** (run failures, weekly digest); the alerts switch arrives with alert emails | No inert stubs in the UI |
+| i4 | `organizations.brand_color` indigo default `#6366f1` → `#D6462F`, with backfill; registration updated | Same pre-Ledger leftover as avatar_color; keeps new orgs Ledger-consistent |
+| i5 | Deleting the sole member of an org with an active subscription **cancels the subscription before deletion** (app logic + reconcile verified) | Prevents the reconcile command from chasing dead orgs forever |
+| i2 | Legacy plan values: backfill `starter`/`growth`/`enterprise` → `free`; `organizations.plan` default → `free`; registration writes `free`; unknown plan keys resolve as `free` (never throw) | Verified existing values in migration/registration/factory; leaving them unresolved would strand every org |
+| i3 | Notification switches ship **only live preferences** (run failures, weekly digest); the alerts switch arrives with alert emails | No inert stubs in the UI |
+| i4 | `organizations.brand_color` indigo default `#6366f1` → `#D6462F`, with backfill; registration updated | Same pre-Ledger leftover as avatar_color; keeps new orgs Ledger-consistent |
+| i5 | Deleting the sole member of an org with an active subscription **cancels the subscription before deletion** (via app logic and verified in reconcile) | Prevents the reconcile command from chasing dead orgs forever |
 | j | Avatar color: **swatch row** of Ledger-consistent hues (accent rust, success, warning, violet, ink, plus a few); default changes `#6366f1` → `#D6462F` | Kills the indigo leftover; still per-user |
 | k | Payment method + full invoice management: **Stripe Customer Portal**; the Billing page also lists recent invoices read from Cashier | Portal is the real product pattern; avoids building card forms |
 | l | Upgrade = **Stripe Checkout session** (subscription mode) → success redirect back to `/billing` → webhook confirms | Real checkout flow; webhook updates plan |
@@ -116,13 +127,20 @@ Sections:
 3. **Invoices** — table (date, amount, status badge, PDF link) from Cashier; empty state when none.
 4. **Payment method** — last four + brand if on file; "Manage payment method" opens the Stripe Customer Portal (new tab).
 
+Comparison-table button states per plan: current plan → "Current plan" badge, no button; other paid plan, no subscription → "Upgrade" (Checkout); other paid plan, active subscription → "Switch to Pro/Scale" (swap, §5b4); Free while subscribed → "Manage in portal" (cancellation lives in the Portal, §5m).
+
 ### 7.5 Checkout + webhooks
 
 - `BillingController@checkout(plan)` → creates a Checkout session (subscription mode, success back to `/billing?checkout=success`, cancel to `/billing`). After redirect, plan state still waits on webhook (or is fetched on next load).
 - `POST /stripe/webhook` (CSRF-exempt, `stripe.webhook_secret` verified by Cashier) → Cashier's `WebhookController` handles `customer.subscription.created/updated/deleted`; on change, update `organizations.plan` (map price → plan key), `AuditService::record` the change.
 - `php artisan billing:reconcile` — scheduled daily; for each org with a Stripe id, compare subscription state vs `plan` column and repair drift (webhook is source of truth per §5e).
 
-### 7.6 Profile page (deepened)
+### 7.6 Registration changes
+
+- First user of a new organization → `role: 'admin'` (§5b3); later joiners stay `viewer` (no join flow yet, so the founder is the admin).
+- New orgs write `plan: 'free'`, `brand_color: '#D6462F'` (§5i2, i4).
+
+### 7.7 Profile page (deepened)
 
 Tabs or stacked cards (stacked, matching current layout — tabs would fight the 375px breakpoint):
 
@@ -132,26 +150,30 @@ Tabs or stacked cards (stacked, matching current layout — tabs would fight the
 4. **Notifications** — three switches (run failures / new alerts / weekly digest) persisted to `users.settings.notifications` JSON on toggle; helper on the User model (`wantsNotification(string $key): bool`).
 5. **Danger zone** — existing DeleteUserForm (kept).
 
-### 7.7 Emails
+### 7.8 Emails
 
 - `RunFailed` notification → to org users whose `settings.notifications.run_failures` is true; sent from `RunPipeline::failed()`.
 - `WeeklyDigest` notification → scheduled Sundays 18:00 (`php artisan schedule:work` for local demo); summarizes runs, records, alerts; skipped when no org activity.
 - Mailable design stays quiet Ledger (plain, token-consistent); no Uiverse.
 
-### 7.8 Seeders / demo path
+### 7.9 Seeders / demo path
 
 - `OrganizationSeeder` option: owner org as `internal` (unlimited) so the owner is never blocked.
 - A `--demo` flag (or separate seeder) creating one connection, one dataset, one pipeline and a handful of runs/metrics so the Billing meters have something to show. Demo data remains opt-in, never automatic (the removal of demo seeding was deliberate — commit `edd26c7`).
 
-### 7.9 Nav & routing changes
+### 7.10 Nav & routing changes
 
-- `navigation()` gains `['label' => 'Billing', 'route' => 'billing.index', 'icon' => 'card']` between Datasets and Insights.
-- New routes: `billing.index` (GET), `billing.checkout` (POST, plan param), `stripe/webhook` (POST, CSRF-exempt), `profile.appearance` (PATCH), `profile.avatar` (PATCH), `profile.notifications` (PATCH), `profile.sessions` (DELETE others).
+- `navigation()` gains `['label' => 'Billing', 'route' => 'billing.index', 'icon' => 'card']` between Datasets and Insights, **rendered only when `auth.user.role === 'admin'`**.
+- New routes: `billing.index` (GET, admin), `billing.checkout` (POST, plan param, admin), `billing.swap` (POST, admin — subscription change per §5b4), `billing.portal` (GET, admin), `stripe/webhook` (POST, CSRF-exempt), `profile.appearance` (PATCH), `profile.avatar` (PATCH), `profile.notifications` (PATCH), `profile.sessions` (DELETE others).
+- The same admin middleware/policy also gates `admin.index` — currently open to every viewer (§3.5).
 - `Icon.vue` name map gains `card` (→ Lucide `CreditCard`) — verify no alias collision.
 
-### 7.10 Testing
+### 7.11 Testing
 
 - Plan-limit enforcement: feature tests on all three enforcement points as Free (factories cap out), asserting redirect + message, and on `internal` org asserting no block.
+- **Authorization:** viewer denied `billing.index`/checkout/swap/portal and the Admin page; admin (first registered user, §5b3) passes. Registration-promotion behavior pinned by its own test.
+- **Plan change paths:** Free→Pro goes through Checkout (no prior subscription); Pro→Scale calls swap — tests assert no second subscription is created (§5b4).
+- **Legacy plans:** `starter`/`growth`/`enterprise` resolve as `free` after backfill; unknown keys never throw (§5i2).
 - PlanService resolution: subscription-active → Pro mapping (Cashier test fixtures, no network), no subscription → free.
 - Webhook: Cashier's testing helpers for subscription events updating `organizations.plan`.
 - Sessions UI: "sign out others" requires password; other sessions invalidated, current kept.
