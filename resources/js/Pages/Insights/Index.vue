@@ -94,7 +94,7 @@ function statusPercentage(value) {
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-[11px] font-medium text-muted-foreground">{{ metric.name }}</p>
-                            <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">
+                            <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">
                                 {{ formatValue(metric.value) }}
                                 <span v-if="metric.unit" class="text-xs font-medium text-muted-foreground">{{ metric.unit }}</span>
                             </p>
@@ -148,7 +148,7 @@ function statusPercentage(value) {
                             }"
                         >
                             <div class="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-card">
-                                <span class="sx-num text-lg font-bold">{{ statusTotal }}</span>
+                                <span class="font-mono tabular-nums text-lg font-bold">{{ statusTotal }}</span>
                                 <span class="text-[10px] text-muted-foreground">records</span>
                             </div>
                         </div>
@@ -156,7 +156,7 @@ function statusPercentage(value) {
                             <div v-for="([label, value], index) in statusEntries" :key="label" class="flex items-center gap-2 text-xs">
                                 <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: statusColors[index % statusColors.length] }" />
                                 <span class="flex-1 truncate capitalize text-muted-foreground">{{ label }}</span>
-                                <span class="sx-num font-semibold">{{ statusPercentage(value) }}%</span>
+                                <span class="font-mono tabular-nums font-semibold">{{ statusPercentage(value) }}%</span>
                             </div>
                             <p v-if="!statusEntries.length" class="text-xs text-muted-foreground">No data yet.</p>
                         </div>
@@ -232,7 +232,7 @@ function statusPercentage(value) {
                                 <Link :href="route('datasets.show', dataset.id)" class="truncate text-xs font-semibold hover:text-accent">
                                     {{ dataset.name }}
                                 </Link>
-                                <span class="sx-num text-[11px] text-muted-foreground">{{ dataset.record_count.toLocaleString() }}</span>
+                                <span class="font-mono tabular-nums text-[11px] text-muted-foreground">{{ dataset.record_count.toLocaleString() }}</span>
                             </div>
                             <div class="h-1.5 overflow-hidden rounded-full bg-muted">
                                 <div class="h-full rounded-full bg-success" :style="{ width: `${Math.min(100, dataset.record_count / 1500)}%` }" />

@@ -61,19 +61,19 @@ const stats = {
         <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Total runs</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">{{ stats.total }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ stats.total }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Successful</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ stats.success }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ stats.success }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Failed</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-destructive">{{ stats.failed }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-destructive">{{ stats.failed }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Rows processed</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ stats.rows.toLocaleString() }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ stats.rows.toLocaleString() }}</p>
             </CardContent></Card>
         </div>
 
@@ -104,9 +104,9 @@ const stats = {
                                     <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ run.status }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="sx-num text-right text-muted-foreground">{{ run.rows_processed.toLocaleString() }}</TableCell>
-                            <TableCell class="sx-num text-right" :class="run.rows_failed ? 'text-destructive' : 'text-muted-foreground'">{{ run.rows_failed }}</TableCell>
-                            <TableCell class="sx-num text-right text-muted-foreground">{{ (run.duration_ms / 1000).toFixed(1) }}s</TableCell>
+                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ run.rows_processed.toLocaleString() }}</TableCell>
+                            <TableCell class="font-mono tabular-nums text-right" :class="run.rows_failed ? 'text-destructive' : 'text-muted-foreground'">{{ run.rows_failed }}</TableCell>
+                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ (run.duration_ms / 1000).toFixed(1) }}s</TableCell>
                             <TableCell class="text-right text-xs text-muted-foreground">{{ formatDate(run.started_at) }}</TableCell>
                         </TableRow>
                     </TableBody>
@@ -140,7 +140,7 @@ const stats = {
                             </div>
                             <div class="flex justify-between gap-3">
                                 <dt class="text-muted-foreground">Rows / run</dt>
-                                <dd class="sx-num font-semibold">{{ pipeline.config?.rows ?? 250 }}</dd>
+                                <dd class="font-mono tabular-nums font-semibold">{{ pipeline.config?.rows ?? 250 }}</dd>
                             </div>
                             <div class="flex justify-between gap-3">
                                 <dt class="text-muted-foreground">Mapping</dt>

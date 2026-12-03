@@ -56,26 +56,26 @@ function statusBadge(status) {
                     <CardContent>
                         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <dt class="sx-label">Connector type</dt>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Connector type</dt>
                                 <dd class="text-sm font-medium">{{ definition?.label ?? connection.type }}</dd>
                             </div>
                             <div>
-                                <dt class="sx-label">Last tested</dt>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Last tested</dt>
                                 <dd class="text-sm font-medium">{{ formatDate(connection.last_tested_at) }}</dd>
                             </div>
                             <div>
-                                <dt class="sx-label">Created by</dt>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Created by</dt>
                                 <dd class="text-sm font-medium">{{ connection.creator?.name ?? 'System' }}</dd>
                             </div>
                             <div>
-                                <dt class="sx-label">Added</dt>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Added</dt>
                                 <dd class="text-sm font-medium">{{ formatDate(connection.created_at) }}</dd>
                             </div>
                         </dl>
 
                         <div class="mt-6 rounded-md bg-muted p-4">
-                            <p class="sx-label mb-3">Stored configuration</p>
-                            <pre class="sx-num overflow-x-auto text-xs leading-relaxed text-muted-foreground">{{ JSON.stringify(connection.config ?? {}, null, 2) }}</pre>
+                            <p class="mb-2 block text-xs font-semibold text-muted-foreground mb-3">Stored configuration</p>
+                            <pre class="font-mono tabular-nums overflow-x-auto text-xs leading-relaxed text-muted-foreground">{{ JSON.stringify(connection.config ?? {}, null, 2) }}</pre>
                         </div>
                     </CardContent>
                 </Card>
@@ -93,7 +93,7 @@ function statusBadge(status) {
                         >
                             <Icon name="database" :size="16" class="text-accent" />
                             <span class="flex-1 text-sm font-medium">{{ dataset.name }}</span>
-                            <span class="sx-num text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} rows</span>
+                            <span class="font-mono tabular-nums text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} rows</span>
                             <Icon name="chevron-right" :size="14" class="text-muted-foreground" />
                         </Link>
                     </div>

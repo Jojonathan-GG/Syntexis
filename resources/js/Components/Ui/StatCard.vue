@@ -30,7 +30,7 @@ function formatChange(change) {
                     <p class="text-[11px] font-medium text-muted-foreground">
                         {{ label }}
                     </p>
-                    <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-foreground">
+                    <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-foreground">
                         {{ value }}
                     </p>
                 </div>

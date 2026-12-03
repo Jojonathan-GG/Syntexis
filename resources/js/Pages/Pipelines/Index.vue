@@ -77,19 +77,19 @@ function dataRows(pipeline) {
         <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Total pipelines</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">{{ pipelines.total }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ pipelines.total }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Active</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ pipelines.data.filter((p) => p.status === 'active').length }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ pipelines.data.filter((p) => p.status === 'active').length }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Paused</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ pipelines.data.filter((p) => p.status === 'paused').length }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ pipelines.data.filter((p) => p.status === 'paused').length }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Scheduled</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ pipelines.data.filter((p) => p.schedule !== 'manual').length }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ pipelines.data.filter((p) => p.schedule !== 'manual').length }}</p>
             </CardContent></Card>
         </div>
 

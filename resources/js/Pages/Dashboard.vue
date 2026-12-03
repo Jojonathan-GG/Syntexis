@@ -211,7 +211,7 @@ const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName
                         <p class="text-[11px] font-medium text-muted-foreground">{{ metric.name }}</p>
                         <Icon :name="metricIcons[index] ?? 'activity'" :size="15" :style="{ color: metricColors[index] }" />
                     </div>
-                    <p class="sx-num mt-2 text-xl font-bold tracking-[-0.04em]">
+                    <p class="font-mono tabular-nums mt-2 text-xl font-bold tracking-[-0.04em]">
                         {{ formatCompact(metric.value) }}<span v-if="metric.unit" class="ml-1 text-xs font-medium text-muted-foreground">{{ metric.unit }}</span>
                     </p>
                     <div class="mt-3">
@@ -254,8 +254,8 @@ const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName
                                     <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ run.status }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="sx-num text-right text-muted-foreground">{{ formatNumber(run.rows_processed) }}</TableCell>
-                            <TableCell class="sx-num text-right text-muted-foreground">{{ (run.duration_ms / 1000).toFixed(1) }}s</TableCell>
+                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ formatNumber(run.rows_processed) }}</TableCell>
+                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ (run.duration_ms / 1000).toFixed(1) }}s</TableCell>
                             <TableCell class="text-right text-xs text-muted-foreground">{{ relativeTime(run.started_at) }}</TableCell>
                         </TableRow>
                         <TableRow v-if="!recentRuns.length">
@@ -279,7 +279,7 @@ const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName
                                     <Link :href="route('datasets.show', dataset.id)" class="truncate text-xs font-semibold hover:text-accent">
                                         {{ dataset.name }}
                                     </Link>
-                                    <span class="sx-num text-[11px] text-muted-foreground">{{ formatCompact(dataset.record_count) }}</span>
+                                    <span class="font-mono tabular-nums text-[11px] text-muted-foreground">{{ formatCompact(dataset.record_count) }}</span>
                                 </div>
                                 <div class="h-1.5 overflow-hidden rounded-full bg-muted">
                                     <div class="h-full rounded-full bg-accent" :style="{ width: `${Math.min(100, dataset.record_count / 1500)}%` }" />

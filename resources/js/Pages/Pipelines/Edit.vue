@@ -84,13 +84,13 @@ function submit() {
                 <CardContent class="p-6">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <Label class="sx-label" for="name">Pipeline name</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="name">Pipeline name</Label>
                             <Input id="name" v-model="form.name" type="text" />
                             <p v-if="form.errors.name" class="mt-1 text-xs text-destructive">{{ form.errors.name }}</p>
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="connection">Source connection</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="connection">Source connection</Label>
                             <Select v-model="form.connection_id">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a connection" />
@@ -102,7 +102,7 @@ function submit() {
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="dataset">Destination dataset</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="dataset">Destination dataset</Label>
                             <Select v-model="form.dataset_id">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Auto-create" />
@@ -115,7 +115,7 @@ function submit() {
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="schedule">Schedule</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="schedule">Schedule</Label>
                             <Select v-model="form.schedule">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select schedule" />
@@ -129,7 +129,7 @@ function submit() {
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="status">Status</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="status">Status</Label>
                             <Select v-model="form.status">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select status" />
@@ -142,12 +142,12 @@ function submit() {
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="rows">Rows per run</Label>
-                            <Input id="rows" v-model.number="form.rows" type="number" min="1" max="2000" class="sx-num" />
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="rows">Rows per run</Label>
+                            <Input id="rows" v-model.number="form.rows" type="number" min="1" max="2000" class="font-mono tabular-nums" />
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="mapping">Field mapping</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="mapping">Field mapping</Label>
                             <Select v-model="form.mapping_mode">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select mapping mode" />
@@ -166,7 +166,7 @@ function submit() {
                             </div>
                             <div class="grid gap-4 sm:grid-cols-2">
                                 <div v-for="field in availableSourceFields" :key="field.key">
-                                    <Label class="sx-label" :for="`source-${field.key}`">{{ field.label }}</Label>
+                                    <Label class="mb-2 block text-xs font-semibold text-muted-foreground" :for="`source-${field.key}`">{{ field.label }}</Label>
                                     <Input
                                         :id="`source-${field.key}`"
                                         v-model="form.source[field.key]"
@@ -182,7 +182,7 @@ function submit() {
 
                         <div v-if="form.mapping_mode === 'custom'" class="sm:col-span-2">
                             <div class="mb-2 flex items-center justify-between">
-                                <span class="sx-label mb-0">Custom field mapping</span>
+                                <span class="mb-2 block text-xs font-semibold text-muted-foreground mb-0">Custom field mapping</span>
                                 <Button type="button" variant="link" size="sm" class="h-auto p-0" @click="addMappingRow">Add mapping</Button>
                             </div>
                             <div v-for="(row, index) in mappingRows" :key="index" class="mb-2 flex gap-2">

@@ -91,19 +91,19 @@ function destroyConnection(connection) {
         <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Total sources</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">{{ connections.total }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ connections.total }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Active</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ connections.data.filter((c) => c.status === 'active').length }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ connections.data.filter((c) => c.status === 'active').length }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Connector types</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ new Set(connections.data.map((c) => c.type)).size }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ new Set(connections.data.map((c) => c.type)).size }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Total pipelines</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ connections.data.reduce((sum, c) => sum + c.pipelines_count, 0) }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ connections.data.reduce((sum, c) => sum + c.pipelines_count, 0) }}</p>
             </CardContent></Card>
         </div>
 
@@ -151,8 +151,8 @@ function destroyConnection(connection) {
                             </Link>
                         </TableCell>
                         <TableCell class="text-xs text-muted-foreground">{{ definitionFor(connection.type)?.label ?? connection.type }}</TableCell>
-                        <TableCell class="sx-num text-muted-foreground">{{ connection.datasets_count }}</TableCell>
-                        <TableCell class="sx-num text-muted-foreground">{{ connection.pipelines_count }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-muted-foreground">{{ connection.datasets_count }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-muted-foreground">{{ connection.pipelines_count }}</TableCell>
                         <TableCell class="text-xs text-muted-foreground">{{ relativeTime(connection.last_tested_at) }}</TableCell>
                         <TableCell>
                             <Badge
