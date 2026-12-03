@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
@@ -28,7 +29,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('alerts/{alert}/acknowledge', [InsightController::class, 'acknowledge'])
         ->name('alerts.acknowledge');
 
-    Route::get('admin', [AdminController::class, 'index'])->name('admin.index');
+    Route::get('admin', [AdminController::class, 'index'])->middleware('admin')->name('admin.index');
+
+    Route::middleware('admin')->group(function () {
+        Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
+        Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
+    });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
