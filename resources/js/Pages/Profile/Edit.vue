@@ -1,9 +1,12 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AppShell from '@/Layouts/AppShell.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import { Head } from '@inertiajs/vue3';
+import PageHeader from '@/Components/Ui/PageHeader.vue';
+import { Card, CardContent } from '@/Components/Ui/card';
+import { Separator } from '@/Components/Ui/separator';
 
 defineProps({
     mustVerifyEmail: {
@@ -18,39 +21,39 @@ defineProps({
 <template>
     <Head title="Profile" />
 
-    <AuthenticatedLayout>
-        <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800"
-            >
-                Profile
-            </h2>
-        </template>
+    <AppShell>
+        <PageHeader
+            eyebrow="Account"
+            title="Profile"
+            subtitle="Manage your identity, password and account."
+        />
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                >
+        <div class="mx-auto max-w-3xl space-y-4">
+            <Card>
+                <CardContent class="p-6">
                     <UpdateProfileInformationForm
                         :must-verify-email="mustVerifyEmail"
                         :status="status"
                         class="max-w-xl"
                     />
-                </div>
+                </CardContent>
+            </Card>
 
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                >
+            <Separator />
+
+            <Card>
+                <CardContent class="p-6">
                     <UpdatePasswordForm class="max-w-xl" />
-                </div>
+                </CardContent>
+            </Card>
 
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                >
+            <Separator />
+
+            <Card>
+                <CardContent class="p-6">
                     <DeleteUserForm class="max-w-xl" />
-                </div>
-            </div>
+                </CardContent>
+            </Card>
         </div>
-    </AuthenticatedLayout>
+    </AppShell>
 </template>
