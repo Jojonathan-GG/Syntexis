@@ -77,10 +77,6 @@ Own tables for plans/invoices/payment methods; fake checkout writes local invoic
 | i3 | Notification switches ship **only live preferences** (run failures, weekly digest); the alerts switch arrives with alert emails | No inert stubs in the UI |
 | i4 | `organizations.brand_color` indigo default `#6366f1` → `#D6462F`, with backfill; registration updated | Same pre-Ledger leftover as avatar_color; keeps new orgs Ledger-consistent |
 | i5 | Deleting the sole member of an org with an active subscription **cancels the subscription before deletion** (app logic + reconcile verified) | Prevents the reconcile command from chasing dead orgs forever |
-| i2 | Legacy plan values: backfill `starter`/`growth`/`enterprise` → `free`; `organizations.plan` default → `free`; registration writes `free`; unknown plan keys resolve as `free` (never throw) | Verified existing values in migration/registration/factory; leaving them unresolved would strand every org |
-| i3 | Notification switches ship **only live preferences** (run failures, weekly digest); the alerts switch arrives with alert emails | No inert stubs in the UI |
-| i4 | `organizations.brand_color` indigo default `#6366f1` → `#D6462F`, with backfill; registration updated | Same pre-Ledger leftover as avatar_color; keeps new orgs Ledger-consistent |
-| i5 | Deleting the sole member of an org with an active subscription **cancels the subscription before deletion** (via app logic and verified in reconcile) | Prevents the reconcile command from chasing dead orgs forever |
 | j | Avatar color: **swatch row** of Ledger-consistent hues (accent rust, success, warning, violet, ink, plus a few); default changes `#6366f1` → `#D6462F` | Kills the indigo leftover; still per-user |
 | k | Payment method + full invoice management: **Stripe Customer Portal**; the Billing page also lists recent invoices read from Cashier | Portal is the real product pattern; avoids building card forms |
 | l | Upgrade = **Stripe Checkout session** (subscription mode) → success redirect back to `/billing` → webhook confirms | Real checkout flow; webhook updates plan |
