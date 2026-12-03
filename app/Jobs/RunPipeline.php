@@ -6,6 +6,7 @@ use App\Models\Connection;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Metric;
+use App\Models\Organization;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
 use App\Models\User;
@@ -78,8 +79,12 @@ class RunPipeline implements ShouldQueue
             $dataset = $this->resolveDataset($pipeline);
 
             if (PlanService::wouldExceedRecords($this->organizationId, $limit)) {
-                $limit = PlanService::limits(PlanService::current())['records'];
-                $alreadyHave = PlanService::usage()['records'];
+                $organization = Organization::withoutGlobalScopes()->find($this->organizationId);
+                $plan = $organization !== null ? PlanService::currentFor($organization) : 'free';
+                $limit = PlanService::limits($plan)['records'];
+                $alreadyHave = DataRecord::withoutGlobalScopes()
+                    ->whereHas('dataset', fn ($query) => $query->where('organization_id', $this->organizationId))
+                    ->count();
 
                 throw new IngestionException(
                     sprintf(

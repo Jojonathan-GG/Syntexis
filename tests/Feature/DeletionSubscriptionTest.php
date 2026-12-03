@@ -26,10 +26,7 @@ class DeletionSubscriptionTest extends TestCase
             'cashier.webhook.secret' => 'whsec_test',
         ]);
 
-        putenv('STRIPE_KEY=pk_test_key');
-        putenv('STRIPE_SECRET=sk_test_key');
-        putenv('STRIPE_PRICE_PRO=price_pro_test');
-        putenv('STRIPE_PRICE_SCALE=price_scale_test');
+        $this->configureStripe();
 
         $this->stripe = new FakeStripeHttpClient;
         ApiRequestor::setHttpClient($this->stripe);
@@ -40,6 +37,14 @@ class DeletionSubscriptionTest extends TestCase
         ApiRequestor::setHttpClient(null);
 
         parent::tearDown();
+    }
+
+    private function configureStripe(): void
+    {
+        config([
+            'plans.plans.pro.price' => 'price_pro_test',
+            'plans.plans.scale.price' => 'price_scale_test',
+        ]);
     }
 
     public function test_deleting_the_sole_member_cancels_the_subscription(): void

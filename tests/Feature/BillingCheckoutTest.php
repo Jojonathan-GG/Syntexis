@@ -28,10 +28,7 @@ class BillingCheckoutTest extends TestCase
             'cashier.webhook.secret' => 'whsec_test',
         ]);
 
-        putenv('STRIPE_KEY=pk_test_key');
-        putenv('STRIPE_SECRET=sk_test_key');
-        putenv('STRIPE_PRICE_PRO=price_pro_test');
-        putenv('STRIPE_PRICE_SCALE=price_scale_test');
+        $this->configureStripe();
 
         $this->stripe = new FakeStripeHttpClient;
         ApiRequestor::setHttpClient($this->stripe);
@@ -121,10 +118,12 @@ class BillingCheckoutTest extends TestCase
 
     public function test_billing_actions_degrade_when_stripe_is_not_configured(): void
     {
-        putenv('STRIPE_KEY');
-        putenv('STRIPE_SECRET');
-        putenv('STRIPE_PRICE_PRO');
-        putenv('STRIPE_PRICE_SCALE');
+        config([
+            'cashier.key' => null,
+            'cashier.secret' => null,
+            'plans.plans.pro.price' => null,
+            'plans.plans.scale.price' => null,
+        ]);
 
         $this->post('/billing/checkout', ['plan' => 'pro'])
             ->assertRedirect()
@@ -176,6 +175,14 @@ class BillingCheckoutTest extends TestCase
         $this->artisan('billing:reconcile')->assertSuccessful();
 
         $this->assertSame('pro', $this->organization->fresh()->plan);
+    }
+
+    private function configureStripe(): void
+    {
+        config([
+            'plans.plans.pro.price' => 'price_pro_test',
+            'plans.plans.scale.price' => 'price_scale_test',
+        ]);
     }
 
     private function subscribe(string $price): Subscription

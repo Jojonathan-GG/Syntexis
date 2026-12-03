@@ -33,7 +33,7 @@ return [
         ],
         'pro' => [
             'label' => 'Pro',
-            'price' => 'STRIPE_PRICE_PRO',
+            'price' => env('STRIPE_PRICE_PRO'),
             'monthly' => 29,
             'limits' => [
                 'connections' => 25,
@@ -51,7 +51,7 @@ return [
         ],
         'scale' => [
             'label' => 'Scale',
-            'price' => 'STRIPE_PRICE_SCALE',
+            'price' => env('STRIPE_PRICE_SCALE'),
             'monthly' => 99,
             'limits' => [
                 'connections' => null,

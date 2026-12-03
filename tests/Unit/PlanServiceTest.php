@@ -79,12 +79,24 @@ class PlanServiceTest extends TestCase
     public function test_billing_is_not_configured_without_stripe_keys(): void
     {
         config([
-            'services.stripe.key' => null,
-            'services.stripe.secret' => null,
+            'cashier.key' => null,
+            'cashier.secret' => null,
         ]);
-        putenv('STRIPE_PRICE_PRO');
-        putenv('STRIPE_PRICE_SCALE');
 
         $this->assertFalse(PlanService::billingConfigured());
+    }
+
+    public function test_billing_is_configured_once_keys_and_prices_are_present(): void
+    {
+        config([
+            'cashier.key' => 'pk_test',
+            'cashier.secret' => 'sk_test',
+            'plans.plans.pro.price' => 'price_pro_test',
+            'plans.plans.scale.price' => 'price_scale_test',
+        ]);
+
+        $this->assertTrue(PlanService::billingConfigured());
+        $this->assertSame('pro', PlanService::planForPrice('price_pro_test'));
+        $this->assertNull(PlanService::planForPrice('price_unknown'));
     }
 }

@@ -21,10 +21,10 @@ class PlanMapper
     {
         $definition = PlanService::plans()[$plan] ?? null;
 
-        if ($definition === null || $definition['price'] === null) {
+        if ($definition === null) {
             return null;
         }
 
-        return env($definition['price']) ?: null;
+        return $definition['price'] ?: null;
     }
 }

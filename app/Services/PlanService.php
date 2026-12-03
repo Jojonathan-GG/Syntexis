@@ -122,11 +122,11 @@ class PlanService
         }
 
         foreach (self::plans() as $key => $plan) {
-            if ($plan['price'] === null) {
+            if (blank($plan['price'])) {
                 continue;
             }
 
-            if ((string) env($plan['price'], '') === (string) $priceId) {
+            if ((string) $plan['price'] === (string) $priceId) {
                 return $key;
             }
         }
@@ -136,11 +136,17 @@ class PlanService
 
     /**
      * Whether all Stripe configuration needed for checkout is present.
+     *
+     * Reads config, not env(), so a cached config behaves identically.
      */
     public static function billingConfigured(): bool
     {
-        foreach (['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_PRICE_PRO', 'STRIPE_PRICE_SCALE'] as $key) {
-            if (blank(env($key))) {
+        if (blank(config('cashier.key')) || blank(config('cashier.secret'))) {
+            return false;
+        }
+
+        foreach (self::plans() as $plan) {
+            if ($plan['monthly'] > 0 && blank($plan['price'])) {
                 return false;
             }
         }
@@ -149,17 +155,41 @@ class PlanService
     }
 
     /**
+     * Resolve the plan key for a specific organization (queue-safe).
+     */
+    public static function currentFor(Organization $organization): string
+    {
+        $subscription = $organization->subscription();
+
+        if ($subscription !== null && $subscription->valid()) {
+            $plan = self::planForPrice($subscription->stripe_price);
+
+            if ($plan !== null) {
+                return $plan;
+            }
+        }
+
+        $plan = $organization->plan;
+
+        return is_string($plan) && array_key_exists($plan, self::plans()) ? $plan : 'free';
+    }
+
+    /**
      * The records cap check used by the ingestion job.
      */
     public static function wouldExceedRecords(int $organizationId, int $incoming): bool
     {
-        $limit = self::limits(self::current())['records'];
+        $organization = Organization::withoutGlobalScopes()->find($organizationId);
+        $plan = $organization !== null ? self::currentFor($organization) : 'free';
+        $limit = self::limits($plan)['records'];
 
         if ($limit === null) {
             return false;
         }
 
-        $existing = DataRecord::whereHas('dataset', fn ($query) => $query->where('organization_id', $organizationId))->count();
+        $existing = DataRecord::withoutGlobalScopes()
+            ->whereHas('dataset', fn ($query) => $query->where('organization_id', $organizationId))
+            ->count();
 
         return ($existing + $incoming) > $limit;
     }
