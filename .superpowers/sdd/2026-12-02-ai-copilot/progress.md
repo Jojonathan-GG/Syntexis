@@ -1,0 +1,6 @@
+﻿# SDD ledger — plan: docs/superpowers/plans/2026-12-02-ai-copilot.md
+Pre-flight: no blocking interface conflicts (Task2/3/4 consume Task1 AiSetting; Task5 consumes Task3 ToolRegistry + Task2 AiService; Task7 consumes configured prop + routes).
+Ruling: no separate git worktree; working on existing feature branch Punya-JO (not main) in single Kilo CLI session — creating a worktree would fragment the user's working dir — cost if wrong: changes land on Punya-JO instead of isolated worktree.
+Ruling: superpowers bash scripts (sdd-workspace/task-start/task-done) unavailable (no bash on Windows); managing ledger + todos manually — cost if wrong: ledger format may differ slightly from script output.
+Task 1: Ruling: factory `organization_id` defaults to `Organization::currentId()` when present, else a new org — the plan's test creates settings without an explicit org while authenticated, and the tenant global scope would otherwise hide the row; unauthenticated service tests still get a fresh org — cost if wrong: a factory-created setting may attach to the active session org instead of a separate one.
+Task 1: complete (tests: php artisan test --filter=test_api_key_is_encrypted_at_rest_and_not_in_payload → 1 passed)
