@@ -73,8 +73,8 @@ function pageLabel(label) {
                             </Link>
                         </TableCell>
                         <TableCell class="text-xs text-muted-foreground">{{ dataset.connection?.name ?? '—' }}</TableCell>
-                        <TableCell class="sx-num text-muted-foreground">{{ dataset.schema_json?.length ?? 0 }}</TableCell>
-                        <TableCell class="sx-num text-right font-semibold">{{ dataset.record_count.toLocaleString() }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-muted-foreground">{{ dataset.schema_json?.length ?? 0 }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-right font-semibold">{{ dataset.record_count.toLocaleString() }}</TableCell>
                         <TableCell>
                             <Badge variant="outline" class="border-transparent bg-success/10 text-success">
                                 <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ relativeTime(dataset.freshness_at) }}

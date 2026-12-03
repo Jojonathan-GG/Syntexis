@@ -78,13 +78,13 @@ function submit() {
                 <CardContent>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <Label class="sx-label" for="name">Display name</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="name">Display name</Label>
                             <Input id="name" v-model="form.name" type="text" placeholder="e.g. ERP Core (PostgreSQL)" />
                             <p v-if="form.errors.name" class="mt-1 text-xs text-destructive">{{ form.errors.name }}</p>
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="type">Connector type</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="type">Connector type</Label>
                             <Select id="type" v-model="form.type">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a connector" />
@@ -100,7 +100,7 @@ function submit() {
                         </div>
 
                         <div>
-                            <Label class="sx-label" for="status">Status</Label>
+                            <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="status">Status</Label>
                             <Select id="status" v-model="form.status">
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select status" />
@@ -126,7 +126,7 @@ function submit() {
 
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div v-for="field in definition.fields" :key="field.key">
-                                <Label class="sx-label" :for="`field-${field.key}`">{{ field.label }}</Label>
+                                <Label class="mb-2 block text-xs font-semibold text-muted-foreground" :for="`field-${field.key}`">{{ field.label }}</Label>
                                 <Input
                                     :id="`field-${field.key}`"
                                     v-model="form.config[field.key]"

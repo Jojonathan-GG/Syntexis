@@ -48,11 +48,11 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
         <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Total records</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">{{ dataset.record_count.toLocaleString() }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ dataset.record_count.toLocaleString() }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Canonical fields</p>
-                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ dataset.schema_json?.length ?? 0 }}</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ dataset.schema_json?.length ?? 0 }}</p>
             </CardContent></Card>
             <Card><CardContent class="p-6">
                 <p class="text-[11px] font-medium text-muted-foreground">Source</p>
@@ -76,7 +76,7 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                             <CardTitle class="text-sm font-bold tracking-[-0.015em]">Record preview</CardTitle>
                             <p class="mt-0.5 text-xs text-muted-foreground">Most recent normalized records</p>
                         </div>
-                        <span class="sx-num text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} total</span>
+                        <span class="font-mono tabular-nums text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} total</span>
                     </CardHeader>
                     <Table v-if="records.length">
                         <TableHeader>
@@ -88,7 +88,7 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                         </TableHeader>
                         <TableBody>
                             <TableRow v-for="record in records" :key="record.id">
-                                <TableCell class="sx-num text-xs font-semibold text-accent">{{ record.external_id }}</TableCell>
+                                <TableCell class="font-mono tabular-nums text-xs font-semibold text-accent">{{ record.external_id }}</TableCell>
                                 <TableCell v-for="column in columns" :key="column" class="text-xs text-muted-foreground">
                                     {{ record.data?.[column] ?? '—' }}
                                 </TableCell>
@@ -148,9 +148,9 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                     </CardHeader>
                     <CardContent>
                         <dl class="space-y-3 text-xs">
-                            <div class="flex justify-between"><dt class="text-muted-foreground">ID</dt><dd class="sx-num">#{{ dataset.id }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-muted-foreground">ID</dt><dd class="font-mono tabular-nums">#{{ dataset.id }}</dd></div>
                             <div class="flex justify-between"><dt class="text-muted-foreground">Created</dt><dd>{{ formatDate(dataset.created_at) }}</dd></div>
-                            <div class="flex justify-between"><dt class="text-muted-foreground">Source ID</dt><dd class="sx-num">#{{ dataset.connection_id ?? '—' }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-muted-foreground">Source ID</dt><dd class="font-mono tabular-nums">#{{ dataset.connection_id ?? '—' }}</dd></div>
                         </dl>
                     </CardContent>
                 </Card>

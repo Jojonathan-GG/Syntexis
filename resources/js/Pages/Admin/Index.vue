@@ -66,10 +66,10 @@ function badgeTone(tone) {
                         </div>
                     </div>
                     <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 text-xs sm:grid-cols-4">
-                        <div><dt class="sx-label">Members</dt><dd class="sx-num font-bold">{{ users.length }}</dd></div>
-                        <div><dt class="sx-label">Admins</dt><dd class="sx-num font-bold">{{ users.filter((u) => u.role === 'admin').length }}</dd></div>
-                        <div><dt class="sx-label">Timezone</dt><dd class="font-semibold">{{ organization?.settings?.timezone ?? 'UTC' }}</dd></div>
-                        <div><dt class="sx-label">Currency</dt><dd class="font-semibold">{{ organization?.settings?.currency ?? 'USD' }}</dd></div>
+                        <div><dt class="mb-2 block text-xs font-semibold text-muted-foreground">Members</dt><dd class="font-mono tabular-nums font-bold">{{ users.length }}</dd></div>
+                        <div><dt class="mb-2 block text-xs font-semibold text-muted-foreground">Admins</dt><dd class="font-mono tabular-nums font-bold">{{ users.filter((u) => u.role === 'admin').length }}</dd></div>
+                        <div><dt class="mb-2 block text-xs font-semibold text-muted-foreground">Timezone</dt><dd class="font-semibold">{{ organization?.settings?.timezone ?? 'UTC' }}</dd></div>
+                        <div><dt class="mb-2 block text-xs font-semibold text-muted-foreground">Currency</dt><dd class="font-semibold">{{ organization?.settings?.currency ?? 'USD' }}</dd></div>
                     </dl>
                 </CardContent>
             </Card>

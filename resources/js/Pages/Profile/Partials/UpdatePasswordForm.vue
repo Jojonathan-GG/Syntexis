@@ -44,7 +44,7 @@ const updatePassword = () => {
 
         <form @submit.prevent="updatePassword" class="mt-6 space-y-4">
             <div>
-                <Label class="sx-label" for="current_password">Current password</Label>
+                <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="current_password">Current password</Label>
 
                 <Input
                     id="current_password"
@@ -58,7 +58,7 @@ const updatePassword = () => {
             </div>
 
             <div>
-                <Label class="sx-label" for="password">New password</Label>
+                <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="password">New password</Label>
 
                 <Input
                     id="password"
@@ -72,7 +72,7 @@ const updatePassword = () => {
             </div>
 
             <div>
-                <Label class="sx-label" for="password_confirmation">Confirm password</Label>
+                <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="password_confirmation">Confirm password</Label>
 
                 <Input
                     id="password_confirmation"
