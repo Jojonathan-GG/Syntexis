@@ -2,10 +2,26 @@
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import { Badge } from '@/Components/Ui/badge';
-import Icon from '../../Components/Ui/Icon.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
-import { Pagination } from '@/Components/Ui/pagination';
+import Icon from '../../Components/Ui/Icon.vue';
+import { Badge } from '@/Components/Ui/badge';
+import { Button } from '@/Components/Ui/button';
+import { Card, CardContent } from '@/Components/Ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/Components/Ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/Components/Ui/table';
 
 const props = defineProps({
     pipelines: { type: Object, required: true },
@@ -19,6 +35,14 @@ function relativeTime(value) {
     const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
 
     return minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : `${Math.floor(minutes / 1440)}d ago`;
+}
+
+function pageLabel(label) {
+    return String(label)
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .replace(/&nbsp;/g, ' ')
+        .trim();
 }
 
 function destroyPipeline(pipeline) {
@@ -42,110 +66,155 @@ function dataRows(pipeline) {
             subtitle="Orchestrate ingestion, mapping and loading into canonical datasets."
         >
             <template #actions>
-                <Link :href="route('pipelines.create')" class="sx-btn-primary"><Icon name="plus" :size="16" /> New pipeline</Link>
+                <Button as-child>
+                    <Link :href="route('pipelines.create')">
+                        <Icon name="plus" :size="16" /> New pipeline
+                    </Link>
+                </Button>
             </template>
         </PageHeader>
 
-        <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div class="sx-card-pad">
-                <p class="sx-label">Total pipelines</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-slate-900 dark:text-white">{{ pipelines.total }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Active</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-emerald-600">{{ pipelines.data.filter((p) => p.status === 'active').length }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Paused</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-amber-600">{{ pipelines.data.filter((p) => p.status === 'paused').length }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Scheduled</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-indigo-600">{{ pipelines.data.filter((p) => p.schedule !== 'manual').length }}</p>
-            </div>
+        <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Total pipelines</p>
+                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em]">{{ pipelines.total }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Active</p>
+                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ pipelines.data.filter((p) => p.status === 'active').length }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Paused</p>
+                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ pipelines.data.filter((p) => p.status === 'paused').length }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Scheduled</p>
+                <p class="sx-num mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ pipelines.data.filter((p) => p.schedule !== 'manual').length }}</p>
+            </CardContent></Card>
         </div>
 
-        <div class="sx-card overflow-hidden">
-            <div v-if="pipelines.data.length" class="overflow-x-auto">
-                <table class="sx-table">
-                    <thead>
-                        <tr>
-                            <th class="sx-th">Pipeline</th>
-                            <th class="sx-th">Source</th>
-                            <th class="sx-th">Destination</th>
-                            <th class="sx-th">Schedule</th>
-                            <th class="sx-th">Last run</th>
-                            <th class="sx-th">Status</th>
-                            <th class="sx-th text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="pipeline in pipelines.data" :key="pipeline.id" class="sx-row-hover">
-                            <td class="sx-td">
-                                <Link :href="route('pipelines.show', pipeline.id)" class="flex items-center gap-3">
-                                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10">
-                                        <Icon name="workflow" :size="17" />
-                                    </span>
-                                    <span>
-                                        <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200">{{ pipeline.name }}</span>
-                                        <span class="block text-[11px] text-slate-400">{{ dataRows(pipeline) }} rows / run</span>
-                                    </span>
-                                </Link>
-                            </td>
-                            <td class="sx-td text-xs text-slate-600 dark:text-slate-300">{{ pipeline.connection?.name ?? '—' }}</td>
-                            <td class="sx-td text-xs text-slate-600 dark:text-slate-300">{{ pipeline.dataset?.name ?? 'Auto-create' }}</td>
-                            <td class="sx-td"><Badge :label="pipeline.schedule" tone="info" /></td>
-                            <td class="sx-td">
-                                <div class="flex items-center gap-2">
-                                    <Badge
-                                        v-if="pipeline.latest_run"
-                                        :label="pipeline.latest_run.status"
-                                        :tone="pipeline.latest_run.status === 'success' ? 'success' : 'danger'"
-                                        dot
-                                    />
-                                    <span class="text-[11px] text-slate-400">{{ relativeTime(pipeline.last_run_at) }}</span>
-                                </div>
-                            </td>
-                            <td class="sx-td">
-                                <Badge :label="pipeline.status" :tone="pipeline.status === 'active' ? 'success' : 'neutral'" dot />
-                            </td>
-                            <td class="sx-td">
-                                <div class="flex items-center justify-end gap-1">
-                                    <Link
-                                        v-if="pipeline.status === 'active'"
-                                        :href="route('pipelines.run', pipeline.id)"
-                                        method="post"
-                                        as="button"
-                                        class="sx-btn-primary px-2.5 py-1.5 text-xs"
-                                        title="Run now"
-                                    >
-                                        <Icon name="play" :size="13" /> Run
-                                    </Link>
-                                    <Link
-                                        :href="route('pipelines.toggle', pipeline.id)"
-                                        method="post"
-                                        as="button"
-                                        class="rounded-lg p-2 text-slate-400 transition hover:bg-amber-50 hover:text-amber-600"
-                                        :title="pipeline.status === 'active' ? 'Pause' : 'Resume'"
-                                    >
-                                        <Icon :name="pipeline.status === 'active' ? 'pause' : 'play'" :size="15" />
-                                    </Link>
-                                    <Link :href="route('pipelines.edit', pipeline.id)" class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600" title="Edit">
-                                        <Icon name="edit" :size="15" />
-                                    </Link>
-                                    <button type="button" class="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" title="Delete" @click="destroyPipeline(pipeline)">
-                                        <Icon name="trash" :size="15" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        <Card class="overflow-hidden">
+            <Table v-if="pipelines.data.length">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Pipeline</TableHead>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Destination</TableHead>
+                        <TableHead>Schedule</TableHead>
+                        <TableHead>Last run</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="pipeline in pipelines.data" :key="pipeline.id">
+                        <TableCell>
+                            <Link :href="route('pipelines.show', pipeline.id)" class="flex items-center gap-3">
+                                <span class="flex h-9 w-9 items-center justify-center rounded-md bg-accent/10 text-accent">
+                                    <Icon name="workflow" :size="17" />
+                                </span>
+                                <span>
+                                    <span class="block text-sm font-semibold">{{ pipeline.name }}</span>
+                                    <span class="block text-[11px] text-muted-foreground">{{ dataRows(pipeline) }} rows / run</span>
+                                </span>
+                            </Link>
+                        </TableCell>
+                        <TableCell class="text-xs text-muted-foreground">{{ pipeline.connection?.name ?? '—' }}</TableCell>
+                        <TableCell class="text-xs text-muted-foreground">{{ pipeline.dataset?.name ?? 'Auto-create' }}</TableCell>
+                        <TableCell>
+                            <Badge variant="outline" class="border-transparent bg-muted text-muted-foreground">{{ pipeline.schedule }}</Badge>
+                        </TableCell>
+                        <TableCell>
+                            <div class="flex items-center gap-2">
+                                <Badge
+                                    v-if="pipeline.latest_run"
+                                    variant="outline"
+                                    :class="pipeline.latest_run.status === 'success'
+                                        ? 'border-transparent bg-success/10 text-success'
+                                        : 'border-transparent bg-destructive/10 text-destructive'"
+                                >
+                                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ pipeline.latest_run.status }}
+                                </Badge>
+                                <span class="text-[11px] text-muted-foreground">{{ relativeTime(pipeline.last_run_at) }}</span>
+                            </div>
+                        </TableCell>
+                        <TableCell>
+                            <Badge
+                                variant="outline"
+                                :class="pipeline.status === 'active'
+                                    ? 'border-transparent bg-success/10 text-success'
+                                    : 'border-transparent bg-muted text-muted-foreground'"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ pipeline.status }}
+                            </Badge>
+                        </TableCell>
+                        <TableCell>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
+                                    <Button variant="ghost" size="icon" class="ml-auto" aria-label="Actions">
+                                        <Icon name="settings" :size="16" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem as-child>
+                                        <Link
+                                            v-if="pipeline.status === 'active'"
+                                            :href="route('pipelines.run', pipeline.id)"
+                                            method="post"
+                                            as="button"
+                                            class="flex items-center gap-2"
+                                        >
+                                            <Icon name="play" :size="15" /> Run now
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem as-child>
+                                        <Link
+                                            :href="route('pipelines.toggle', pipeline.id)"
+                                            method="post"
+                                            as="button"
+                                            class="flex items-center gap-2"
+                                        >
+                                            <Icon :name="pipeline.status === 'active' ? 'pause' : 'play'" :size="15" />
+                                            {{ pipeline.status === 'active' ? 'Pause' : 'Resume' }}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem as-child>
+                                        <Link :href="route('pipelines.edit', pipeline.id)" class="flex items-center gap-2">
+                                            <Icon name="edit" :size="15" /> Edit
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem as-child variant="destructive">
+                                        <button type="button" class="flex w-full items-center gap-2" @click="destroyPipeline(pipeline)">
+                                            <Icon name="trash" :size="15" /> Delete
+                                        </button>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
             <EmptyState v-else icon="workflow" title="No pipelines yet" description="Create a pipeline to start moving data into canonical datasets.">
-                <Link :href="route('pipelines.create')" class="sx-btn-primary"><Icon name="plus" :size="15" /> New pipeline</Link>
+                <Button as-child>
+                    <Link :href="route('pipelines.create')"><Icon name="plus" :size="15" /> New pipeline</Link>
+                </Button>
             </EmptyState>
-            <Pagination :links="pipelines.links" />
-        </div>
+            <div v-if="pipelines.links && pipelines.links.length > 3" class="flex flex-wrap items-center gap-1 border-t border-border px-5 py-3">
+                <template v-for="(link, index) in pipelines.links" :key="index">
+                    <Button
+                        v-if="link.url"
+                        variant="ghost"
+                        size="sm"
+                        :class="link.active ? 'bg-primary text-primary-foreground hover:bg-primary' : ''"
+                        @click="router.visit(link.url, { preserveScroll: true })
+                        "
+                    >
+                        {{ pageLabel(link.label) }}
+                    </Button>
+                    <span v-else class="px-2 text-xs text-muted-foreground">{{ pageLabel(link.label) }}</span>
+                </template>
+            </div>
+        </Card>
     </AppShell>
 </template>
