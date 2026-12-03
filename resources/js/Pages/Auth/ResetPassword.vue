@@ -1,10 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { Label } from '@/Components/Ui/label';
 
 const props = defineProps({
     email: {
@@ -35,67 +32,31 @@ const submit = () => {
     <GuestLayout>
         <Head title="Reset Password" />
 
-        <form @submit.prevent="submit">
+        <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e9694f]">Account recovery</p>
+        <h1 class="mt-1.5 text-2xl font-extrabold tracking-[-0.03em]">Choose a new password</h1>
+
+        <form class="mt-7 space-y-4" @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <Label class="mb-2 block text-xs font-semibold text-[#f2f1ee]/70" for="email">Email</Label>
+                <input id="email" v-model="form.email" type="email" class="uv-input" required autofocus autocomplete="username" />
+                <p v-if="form.errors.email" class="mt-1 text-xs text-[#e05252]">{{ form.errors.email }}</p>
             </div>
 
-            <div class="mt-4">
-                <InputLabel for="password" value="Password" />
-
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError class="mt-2" :message="form.errors.password" />
+            <div>
+                <Label class="mb-2 block text-xs font-semibold text-[#f2f1ee]/70" for="password">Password</Label>
+                <input id="password" v-model="form.password" type="password" class="uv-input" required autocomplete="new-password" />
+                <p v-if="form.errors.password" class="mt-1 text-xs text-[#e05252]">{{ form.errors.password }}</p>
             </div>
 
-            <div class="mt-4">
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
-
-                <TextInput
-                    id="password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password_confirmation"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError
-                    class="mt-2"
-                    :message="form.errors.password_confirmation"
-                />
+            <div>
+                <Label class="mb-2 block text-xs font-semibold text-[#f2f1ee]/70" for="password_confirmation">Confirm password</Label>
+                <input id="password_confirmation" v-model="form.password_confirmation" type="password" class="uv-input" required autocomplete="new-password" />
+                <p v-if="form.errors.password_confirmation" class="mt-1 text-xs text-[#e05252]">{{ form.errors.password_confirmation }}</p>
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Reset Password
-                </PrimaryButton>
-            </div>
+            <button type="submit" class="uv-button" :disabled="form.processing">
+                {{ form.processing ? 'Resetting...' : 'Reset password' }}
+            </button>
         </form>
     </GuestLayout>
 </template>
