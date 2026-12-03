@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Organization;
 use App\Services\PlanService;
+use App\Support\PlanMapper;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,6 +16,7 @@ class BillingController extends Controller
     {
         $organization = Organization::current();
         $plan = PlanService::current();
+        $subscription = $organization?->subscription();
 
         return Inertia::render('Billing/Index', [
             'plan' => $plan,
@@ -32,12 +36,68 @@ class BillingController extends Controller
             'usage' => PlanService::usage(),
             'billingConfigured' => PlanService::billingConfigured(),
             'hasSubscription' => $organization?->subscribed() ?? false,
-            'renewalDate' => $organization?->subscription()?->ends_at?->toIso8601String(),
+            'renewalDate' => $subscription?->ends_at?->toIso8601String(),
             'paymentMethod' => $organization === null ? null : [
                 'brand' => $organization->pm_type,
                 'last_four' => $organization->pm_last_four,
             ],
             'invoices' => [],
         ]);
+    }
+
+    public function checkout(Request $request): RedirectResponse
+    {
+        $request->validate(['plan' => ['required', 'in:pro,scale']]);
+
+        if (! PlanService::billingConfigured()) {
+            return back()->with('error', 'Billing is not configured yet. Add your Stripe test keys to continue.');
+        }
+
+        $organization = Organization::current();
+
+        if ($organization->subscribed()) {
+            abort(403, 'Change your existing plan instead of starting a new subscription.');
+        }
+
+        $priceId = PlanMapper::priceFor($request->string('plan')->toString());
+
+        $checkout = $organization->newSubscription('default', $priceId)
+            ->checkout([
+                'success_url' => route('billing.index').'?checkout=success',
+                'cancel_url' => route('billing.index'),
+            ]);
+
+        return redirect($checkout->url);
+    }
+
+    public function swap(Request $request): RedirectResponse
+    {
+        $request->validate(['plan' => ['required', 'in:pro,scale']]);
+
+        if (! PlanService::billingConfigured()) {
+            return back()->with('error', 'Billing is not configured yet. Add your Stripe test keys to continue.');
+        }
+
+        $organization = Organization::current();
+        $subscription = $organization->subscription();
+
+        if ($subscription === null) {
+            return back()->with('error', 'Start a subscription before changing plans.');
+        }
+
+        $priceId = PlanMapper::priceFor($request->string('plan')->toString());
+
+        $subscription->swap($priceId);
+
+        return back()->with('success', 'Your plan is being updated.');
+    }
+
+    public function portal(): RedirectResponse
+    {
+        if (! PlanService::billingConfigured()) {
+            return back()->with('error', 'Billing is not configured yet. Add your Stripe test keys to continue.');
+        }
+
+        return Organization::current()->redirectToBillingPortal(route('billing.index'));
     }
 }

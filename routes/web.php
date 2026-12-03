@@ -8,6 +8,7 @@ use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -44,3 +45,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// Stripe webhooks are signature-verified by Cashier's VerifyWebhookSignature
+// middleware, so they are registered outside the `web` group (no CSRF token).
+Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
+    ->name('cashier.webhook');
