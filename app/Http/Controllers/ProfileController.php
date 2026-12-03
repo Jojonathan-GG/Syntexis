@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,12 +24,123 @@ class ProfileController extends Controller
         return Inertia::render('Profile/Edit', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
+            'avatarSwatches' => User::avatarSwatches(),
+            'notifications' => [
+                'run_failures' => $request->user()->wantsNotification('run_failures'),
+                'weekly_digest' => $request->user()->wantsNotification('weekly_digest'),
+            ],
+            'sessions' => $this->otherSessions($request),
+            'currentSessionId' => $request->session()->getId(),
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Persist the chosen avatar colour.
      */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'avatar_color' => ['required', 'string', Rule::in(User::avatarSwatches())],
+        ]);
+
+        $request->user()->forceFill($validated)->save();
+
+        return back();
+    }
+
+    /**
+     * Persist notification preferences.
+     */
+    public function updateNotifications(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'run_failures' => ['boolean'],
+            'weekly_digest' => ['boolean'],
+        ]);
+
+        $user = $request->user();
+        $settings = is_array($user->settings) ? $user->settings : [];
+        $settings['notifications'] = [
+            'run_failures' => (bool) ($validated['run_failures'] ?? false),
+            'weekly_digest' => (bool) ($validated['weekly_digest'] ?? false),
+        ];
+
+        $user->forceFill(['settings' => $settings])->save();
+
+        return back()->with('success', 'Notification preferences saved.');
+    }
+
+    /**
+     * The theme lives in localStorage; this endpoint records the contract.
+     */
+    public function updateAppearance(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'theme' => ['required', 'in:light,dark'],
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Sign out every other session for this user.
+     */
+    public function destroyOtherSessions(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'password' => ['required', 'current_password'],
+        ]);
+
+        DB::table('sessions')
+            ->where('user_id', $request->user()->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        return back()->with('success', 'Other sessions signed out.');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function otherSessions(Request $request): array
+    {
+        return DB::table('sessions')
+            ->where('user_id', $request->user()->id)
+            ->orderByDesc('last_activity')
+            ->get()
+            ->map(fn (object $session): array => [
+                'id' => $session->id,
+                'ip_address' => $session->ip_address,
+                'device' => $this->deviceLabel($session->user_agent),
+                'last_active' => $session->last_activity,
+            ])
+            ->all();
+    }
+
+    private function deviceLabel(?string $userAgent): string
+    {
+        $agent = $userAgent ?? '';
+
+        $browser = match (true) {
+            str_contains($agent, 'Edg') => 'Edge',
+            str_contains($agent, 'Firefox') => 'Firefox',
+            str_contains($agent, 'Chrome') => 'Chrome',
+            str_contains($agent, 'Safari') => 'Safari',
+            default => 'Unknown browser',
+        };
+
+        $platform = match (true) {
+            str_contains($agent, 'Windows') => 'Windows',
+            str_contains($agent, 'Mac OS X') => 'macOS',
+            str_contains($agent, 'Android') => 'Android',
+            str_contains($agent, 'iPhone'), str_contains($agent, 'iPad') => 'iOS',
+            str_contains($agent, 'Linux') => 'Linux',
+            default => 'Unknown device',
+        };
+
+        return "{$browser} on {$platform}";
+    }
+
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $request->user()->fill($request->validated());
