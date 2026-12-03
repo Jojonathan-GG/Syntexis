@@ -41,7 +41,7 @@ class BillingController extends Controller
                 'brand' => $organization->pm_type,
                 'last_four' => $organization->pm_last_four,
             ],
-            'invoices' => [],
+            'invoices' => $this->invoices($organization),
         ]);
     }
 
@@ -99,5 +99,30 @@ class BillingController extends Controller
         }
 
         return Organization::current()->redirectToBillingPortal(route('billing.index'));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function invoices(?Organization $organization): array
+    {
+        if ($organization === null || ! $organization->hasStripeId() || ! PlanService::billingConfigured()) {
+            return [];
+        }
+
+        try {
+            return collect($organization->invoices())
+                ->take(12)
+                ->map(fn ($invoice): array => [
+                    'id' => $invoice->id,
+                    'date' => $invoice->date()->toIso8601String(),
+                    'amount' => $invoice->total() / 100,
+                    'status' => $invoice->status,
+                    'pdf_url' => null,
+                ])
+                ->all();
+        } catch (\Throwable) {
+            return [];
+        }
     }
 }
