@@ -8,6 +8,8 @@ use App\Models\Dataset;
 use App\Models\Metric;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
+use App\Models\User;
+use App\Notifications\RunFailed;
 use App\Services\Ingestion\ConnectorManager;
 use App\Services\Ingestion\IngestionException;
 use App\Services\Ingestion\SchemaInferrer;
@@ -30,6 +32,23 @@ class RunPipeline implements ShouldQueue
         public int $pipelineId,
         public int $organizationId,
     ) {}
+
+    /**
+     * Notify opted-in members when the job exhausts its retries.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $pipeline = Pipeline::withoutGlobalScopes()->find($this->pipelineId);
+
+        User::withoutGlobalScopes()
+            ->where('organization_id', $this->organizationId)
+            ->get()
+            ->filter(fn (User $user): bool => $user->wantsNotification('run_failures'))
+            ->each(fn (User $user) => $user->notify(new RunFailed(
+                $pipeline?->name ?? "Pipeline #{$this->pipelineId}",
+                $exception?->getMessage() ?? 'The run did not complete.',
+            )));
+    }
 
     public function handle(): void
     {
