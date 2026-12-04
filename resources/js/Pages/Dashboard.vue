@@ -1,316 +1,325 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import AppShell from '../Layouts/AppShell.vue';
 import PageHeader from '../Components/Ui/PageHeader.vue';
-import StatCard from '../Components/Ui/StatCard.vue';
-import { Badge } from '@/Components/Ui/badge';
 import EmptyState from '../Components/Ui/EmptyState.vue';
-import BarChart from '../Components/Ui/BarChart.vue';
 import Icon from '../Components/Ui/Icon.vue';
+import WidgetRenderer from '../Components/DashboardWidgets/WidgetRenderer.vue';
+import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
-import { Skeleton } from '@/Components/Ui/skeleton';
+import { Input } from '@/Components/Ui/input';
+import { Label } from '@/Components/Ui/label';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/Components/Ui/table';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/Components/Ui/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/Ui/select';
 
 const props = defineProps({
     dashboard: { type: Object, default: null },
     proposals: { type: Array, default: () => [] },
     datasets: { type: Array, default: () => [] },
-    stats: { type: Object, required: true },
-    metrics: { type: Array, default: () => [] },
-    runVolume: { type: Array, default: () => [] },
-    recentRuns: { type: Array, default: () => [] },
-    recentActivity: { type: Array, default: () => [] },
-    alerts: { type: Array, default: () => [] },
-    topDatasets: { type: Array, default: () => [] },
 });
-
-const loading = ref(false);
-
-function formatNumber(value) {
-    return new Intl.NumberFormat('en-US').format(Number(value) || 0);
-}
-
-function formatCompact(value) {
-    return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value) || 0);
-}
-
-function relativeTime(value) {
-    if (!value) {
-        return '—';
-    }
-
-    const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
-
-    if (minutes < 1) {
-        return 'just now';
-    }
-    if (minutes < 60) {
-        return `${minutes}m ago`;
-    }
-    if (minutes < 1440) {
-        return `${Math.floor(minutes / 60)}h ago`;
-    }
-
-    return `${Math.floor(minutes / 1440)}d ago`;
-}
-
-function runTone(status) {
-    return status === 'success' ? 'success' : status === 'failed' ? 'danger' : 'info';
-}
-
-function badgeTone(tone) {
-    return {
-        success: 'border-transparent bg-success/10 text-success',
-        warning: 'border-transparent bg-warning/10 text-warning',
-        danger: 'border-transparent bg-destructive/10 text-destructive',
-        info: 'border-transparent bg-muted text-muted-foreground',
-    }[tone] ?? 'border-transparent bg-muted text-muted-foreground';
-}
-
-const metricColors = [
-    'var(--accent)',
-    'var(--success)',
-    'var(--warning)',
-    'var(--muted-foreground)',
-    'var(--accent)',
-    'var(--destructive)',
-];
-const metricIcons = ['database', 'check', 'clock', 'plug', 'activity', 'bolt'];
-
-const primaryMetrics = ['records_ingested', 'pipeline_success', 'avg_latency', 'data_freshness'];
-const headlineMetrics = props.metrics.filter((metric) => primaryMetrics.includes(metric.key));
-const extraMetrics = props.metrics.filter((metric) => !primaryMetrics.includes(metric.key));
 
 const page = usePage();
 const firstName = computed(() => (page.props.auth?.user?.name ?? '').split(' ')[0]);
 const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName.value}` : 'Workspace overview'));
+const editing = ref(false);
+const addDialogOpen = ref(false);
+const widgets = ref([]);
+const newWidget = ref({ template: 'stat_card', title: '', dataset_id: null, field: '' });
+const datasetTemplates = ['stat_card', 'line_chart', 'bar_chart', 'top_n_table', 'category_breakdown', 'freshness_indicator'];
+const templates = [
+    { key: 'stat_card', label: 'Metric card', dataset: true },
+    { key: 'line_chart', label: 'Line chart', dataset: true },
+    { key: 'bar_chart', label: 'Bar chart', dataset: true },
+    { key: 'top_n_table', label: 'Top values table', dataset: true },
+    { key: 'category_breakdown', label: 'Category breakdown', dataset: true },
+    { key: 'freshness_indicator', label: 'Data freshness', dataset: true },
+    { key: 'pipeline_stats', label: 'Pipeline health', dataset: false },
+    { key: 'run_volume_chart', label: 'Run volume', dataset: false },
+    { key: 'alerts_feed', label: 'Alerts', dataset: false },
+    { key: 'activity_feed', label: 'Recent activity', dataset: false },
+    { key: 'top_datasets', label: 'Top datasets', dataset: false },
+];
+
+watch(() => props.dashboard?.widgets, (value) => {
+    widgets.value = Array.isArray(value) ? value.map((widget) => ({ ...widget })) : [];
+}, { immediate: true, deep: true });
+
+const visibleWidgets = computed(() => widgets.value.filter((widget) => !widget.hidden));
+const overviewWidgets = computed(() => visibleWidgets.value.filter((widget) => !widget.section || widget.section === 'overview'));
+const datasetSections = computed(() => {
+    const sections = new Map();
+
+    for (const widget of visibleWidgets.value) {
+        if (!widget.section?.startsWith('dataset:')) {
+            continue;
+        }
+
+        const datasetId = Number(widget.section.split(':')[1]);
+        const dataset = props.datasets.find((item) => item.id === datasetId);
+        const section = sections.get(datasetId) ?? { id: datasetId, name: dataset?.name ?? 'Dataset', widgets: [] };
+        section.widgets.push(widget);
+        sections.set(datasetId, section);
+    }
+
+    return [...sections.values()];
+});
+const availableTemplates = computed(() => templates.filter((template) => template.dataset === datasetTemplates.includes(newWidget.value.template)));
+
+function confirmDashboard() {
+    router.post(route('dashboard.confirm'));
+}
+
+function saveLayout() {
+    router.patch(route('dashboard.layout.update'), { widgets: widgets.value }, {
+        preserveScroll: true,
+        onSuccess: () => { editing.value = false; },
+    });
+}
+
+function cancelEditing() {
+    widgets.value = (props.dashboard?.widgets ?? []).map((widget) => ({ ...widget }));
+    editing.value = false;
+}
+
+function removeWidget(widgetId) {
+    widgets.value = widgets.value.filter((widget) => widget.id !== widgetId);
+}
+
+function toggleWidgetVisibility(widgetId) {
+    const widget = widgets.value.find((item) => item.id === widgetId);
+
+    if (widget) {
+        widget.hidden = !widget.hidden;
+    }
+}
+
+function moveWidget(widgetId, offset) {
+    const index = widgets.value.findIndex((widget) => widget.id === widgetId);
+    const nextIndex = index + offset;
+
+    if (index < 0 || nextIndex < 0 || nextIndex >= widgets.value.length) {
+        return;
+    }
+
+    const [widget] = widgets.value.splice(index, 1);
+    widgets.value.splice(nextIndex, 0, widget);
+}
+
+function resetNewWidget() {
+    newWidget.value = { template: 'stat_card', title: '', dataset_id: null, field: '' };
+}
+
+function addWidget() {
+    const params = {};
+    const template = newWidget.value.template;
+
+    if (template === 'stat_card') {
+        params.agg = newWidget.value.field ? 'sum' : 'count';
+        if (newWidget.value.field) {
+            params.field = newWidget.value.field;
+        }
+    } else if (template === 'line_chart' || template === 'bar_chart') {
+        params.x = 'created_at';
+        params.y = newWidget.value.field;
+        params.agg = 'sum';
+    } else if (template === 'top_n_table') {
+        params.group_by = newWidget.value.field;
+        params.agg = 'count';
+        params.n = 10;
+    } else if (template === 'category_breakdown') {
+        params.field = newWidget.value.field;
+        params.agg = 'count';
+    }
+
+    router.post(route('dashboard.widgets.store'), {
+        template,
+        title: newWidget.value.title || templates.find((item) => item.key === template)?.label || 'Widget',
+        dataset_id: datasetTemplates.includes(template) ? newWidget.value.dataset_id : null,
+        params,
+    }, {
+        preserveScroll: true,
+        onSuccess: () => {
+            addDialogOpen.value = false;
+            resetNewWidget();
+        },
+    });
+}
+
+function acceptProposal(proposalId) {
+    router.post(route('dashboard.proposals.accept', proposalId), {}, { preserveScroll: true });
+}
+
+function dismissProposal(proposalId) {
+    router.post(route('dashboard.proposals.dismiss', proposalId), {}, { preserveScroll: true });
+}
 </script>
 
 <template>
     <AppShell>
         <PageHeader
-            eyebrow="Workspace overview"
+            eyebrow="Adaptive workspace"
             :title="greeting"
-            subtitle="Here is what is happening across your integration landscape."
+            subtitle="A dashboard shaped around your data and the signals that matter to your team."
         >
             <template #actions>
-                <Button variant="outline" class="hidden gap-2 sm:flex">
-                    <Icon name="clock" :size="14" /> Last 14 days
-                </Button>
-                <Button as-child>
-                    <Link :href="route('pipelines.create')">
-                        <Icon name="plus" :size="16" /> New pipeline
-                    </Link>
+                <template v-if="dashboard">
+                    <Button v-if="!editing" variant="outline" @click="editing = true">
+                        <Icon name="settings" :size="15" /> Edit dashboard
+                    </Button>
+                    <template v-else>
+                        <Button variant="outline" @click="cancelEditing">Cancel</Button>
+                        <Button variant="outline" @click="addDialogOpen = true"><Icon name="plus" :size="15" /> Add widget</Button>
+                        <Button @click="saveLayout"><Icon name="check" :size="15" /> Save layout</Button>
+                    </template>
+                </template>
+                <Button v-else as-child>
+                    <Link :href="route('connections.index')"><Icon name="plug" :size="15" /> Connect data</Link>
                 </Button>
             </template>
         </PageHeader>
 
-        <!-- Headline stats -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <template v-if="loading">
-                <Skeleton v-for="index in 4" :key="index" class="h-32 rounded-md" />
-            </template>
-            <template v-else>
-                <StatCard
-                    label="Active connections"
-                    :value="stats.connections"
-                    :change="extraMetrics.find((m) => m.key === 'active_sources')?.change_percent ?? 0"
-                    icon="plug"
-                    color="var(--accent)"
-                    :series="extraMetrics.find((m) => m.key === 'active_sources')?.series ?? []"
-                />
-                <StatCard
-                    label="Running pipelines"
-                    :value="stats.activePipelines"
-                    icon="workflow"
-                    color="var(--success)"
-                    :series="runVolume.map((item) => item.success)"
-                />
-                <StatCard
-                    label="Canonical records"
-                    :value="formatNumber(stats.records)"
-                    :change="headlineMetrics.find((m) => m.key === 'records_ingested')?.change_percent"
+        <Card v-if="!dashboard" class="mt-4">
+            <CardContent class="p-0">
+                <EmptyState
                     icon="database"
-                    color="var(--warning)"
-                    :series="headlineMetrics.find((m) => m.key === 'records_ingested')?.series ?? []"
-                />
-                <StatCard
-                    label="Pipeline success"
-                    :value="`${stats.successRate}%`"
-                    :change="headlineMetrics.find((m) => m.key === 'pipeline_success')?.change_percent"
-                    icon="check"
-                    color="var(--muted-foreground)"
-                    :series="headlineMetrics.find((m) => m.key === 'pipeline_success')?.series ?? []"
-                />
-            </template>
-        </div>
+                    title="Your dashboard starts with your data"
+                    description="Connect a source and ingest a dataset. Syntexis will read its schema and build a dashboard tailored to what your company tracks."
+                >
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <Button as-child><Link :href="route('connections.index')"><Icon name="plug" :size="15" /> Add a connection</Link></Button>
+                        <Button variant="outline" as-child><Link :href="route('pipelines.index')">View pipelines</Link></Button>
+                    </div>
+                </EmptyState>
+            </CardContent>
+        </Card>
 
-        <!-- Charts + alerts -->
-        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card class="xl:col-span-2">
-                <CardHeader class="flex flex-row items-start justify-between space-y-0">
+        <div v-else class="mt-4 space-y-4">
+            <Card v-if="dashboard.status === 'draft'" class="border-accent/30 bg-accent/5">
+                <CardContent class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Pipeline activity</CardTitle>
-                        <p class="mt-0.5 text-xs text-muted-foreground">Runs per day across all pipelines</p>
+                        <p class="text-sm font-semibold">We generated a dashboard from your data — confirm or adjust.</p>
+                        <p class="mt-1 text-xs text-muted-foreground">Review the widgets, make changes if needed, then confirm this dashboard for your team.</p>
                     </div>
-                    <Badge variant="outline" :class="badgeTone('success')">
-                        <span class="h-1.5 w-1.5 rounded-full bg-current" /> Live
-                    </Badge>
-                </CardHeader>
-                <CardContent>
-                    <Skeleton v-if="loading" class="h-[190px] w-full rounded-md" />
-                    <BarChart v-else :data="runVolume" :height="190" />
+                    <Button class="shrink-0" @click="confirmDashboard"><Icon name="check" :size="15" /> Confirm dashboard</Button>
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader class="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Attention needed</CardTitle>
-                    <Link :href="route('insights.index')" class="text-xs font-semibold text-accent">View all</Link>
-                </CardHeader>
-                <CardContent>
-                    <Skeleton v-if="loading" class="h-40 w-full rounded-md" />
-                    <div v-else class="space-y-3">
-                        <div
-                            v-for="alert in alerts.slice(0, 4)"
-                            :key="alert.id"
-                            class="flex gap-3 rounded-md border border-border p-3"
-                        >
-                            <div
-                                class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-                                :class="alert.severity === 'critical'
-                                    ? 'bg-destructive/10 text-destructive'
-                                    : alert.severity === 'warning'
-                                        ? 'bg-warning/10 text-warning'
-                                        : 'bg-muted text-muted-foreground'"
-                            >
-                                <Icon :name="alert.severity === 'info' ? 'info' : 'alert'" :size="14" />
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-xs font-semibold">{{ alert.title }}</p>
-                                <p class="mt-0.5 text-[11px] text-muted-foreground">{{ relativeTime(alert.created_at) }} · {{ alert.source }}</p>
-                            </div>
-                        </div>
-                        <EmptyState v-if="!alerts.length" icon="check" title="All clear" description="No alerts need your attention." />
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
-
-        <!-- Metric catalog -->
-        <div v-if="headlineMetrics.length" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Card v-for="(metric, index) in headlineMetrics" :key="metric.id">
-                <CardContent class="p-6">
-                    <div class="flex items-start justify-between">
-                        <p class="text-[11px] font-medium text-muted-foreground">{{ metric.name }}</p>
-                        <Icon :name="metricIcons[index] ?? 'activity'" :size="15" :style="{ color: metricColors[index] }" />
-                    </div>
-                    <p class="font-mono tabular-nums mt-2 text-xl font-bold tracking-[-0.04em]">
-                        {{ formatCompact(metric.value) }}<span v-if="metric.unit" class="ml-1 text-xs font-medium text-muted-foreground">{{ metric.unit }}</span>
-                    </p>
-                    <div class="mt-3">
-                        <span
-                            class="text-xs font-semibold"
-                            :class="Number(metric.change_percent) >= 0 ? 'text-success' : 'text-destructive'"
-                        >
-                            {{ Number(metric.change_percent) > 0 ? '+' : '' }}{{ metric.change_percent }}%
-                        </span>
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
-
-        <!-- Tables -->
-        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card class="overflow-hidden xl:col-span-2">
+            <Card v-if="proposals.length" class="border-accent/20">
                 <CardHeader>
-                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">Recent pipeline runs</CardTitle>
+                    <CardTitle class="flex items-center gap-2 text-sm font-bold tracking-[-0.015em]">
+                        <Icon name="sparkles" :size="15" class="text-accent" /> Suggested for you
+                        <Badge variant="outline">{{ proposals.length }}</Badge>
+                    </CardTitle>
                 </CardHeader>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Pipeline</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead class="text-right">Rows</TableHead>
-                            <TableHead class="text-right">Duration</TableHead>
-                            <TableHead class="text-right">When</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="run in recentRuns" :key="run.id">
-                            <TableCell class="font-medium">
-                                <Link :href="route('pipelines.show', run.pipeline_id)" class="text-accent hover:opacity-80">
-                                    {{ run.pipeline?.name ?? `Pipeline #${run.pipeline_id}` }}
-                                </Link>
-                            </TableCell>
-                            <TableCell>
-                                <Badge variant="outline" :class="badgeTone(runTone(run.status))">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ run.status }}
-                                </Badge>
-                            </TableCell>
-                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ formatNumber(run.rows_processed) }}</TableCell>
-                            <TableCell class="font-mono tabular-nums text-right text-muted-foreground">{{ (run.duration_ms / 1000).toFixed(1) }}s</TableCell>
-                            <TableCell class="text-right text-xs text-muted-foreground">{{ relativeTime(run.started_at) }}</TableCell>
-                        </TableRow>
-                        <TableRow v-if="!recentRuns.length">
-                            <TableCell colspan="5" class="p-0">
-                                <EmptyState icon="workflow" title="No runs yet" description="Run a pipeline to see activity here." />
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+                <CardContent class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <div v-for="proposal in proposals" :key="proposal.id" class="flex flex-col justify-between gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold">{{ proposal.payload?.title ?? 'Dashboard suggestion' }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground">{{ proposal.rationale }}</p>
+                        </div>
+                        <div class="flex shrink-0 gap-2">
+                            <Button size="sm" @click="acceptProposal(proposal.id)"><Icon name="check" :size="13" /> Add</Button>
+                            <Button size="sm" variant="outline" @click="dismissProposal(proposal.id)">Dismiss</Button>
+                        </div>
+                    </div>
+                </CardContent>
             </Card>
 
-            <div class="space-y-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Top datasets</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div v-if="topDatasets.length" class="space-y-4">
-                            <div v-for="dataset in topDatasets" :key="dataset.id">
-                                <div class="mb-1 flex items-center justify-between gap-2">
-                                    <Link :href="route('datasets.show', dataset.id)" class="truncate text-xs font-semibold hover:text-accent">
-                                        {{ dataset.name }}
-                                    </Link>
-                                    <span class="font-mono tabular-nums text-[11px] text-muted-foreground">{{ formatCompact(dataset.record_count) }}</span>
-                                </div>
-                                <div class="h-1.5 overflow-hidden rounded-full bg-muted">
-                                    <div class="h-full rounded-full bg-accent" :style="{ width: `${Math.min(100, dataset.record_count / 1500)}%` }" />
-                                </div>
-                            </div>
-                        </div>
-                        <EmptyState v-else icon="database" title="No datasets" description="Ingest data to populate your datasets." />
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Activity feed</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div v-if="recentActivity.length" class="space-y-3">
-                            <div v-for="log in recentActivity.slice(0, 5)" :key="log.id" class="flex gap-2.5">
-                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                                <div class="min-w-0">
-                                    <p class="truncate text-xs">{{ log.description }}</p>
-                                    <p class="text-[10px] text-muted-foreground">{{ log.user?.name ?? 'System' }} · {{ relativeTime(log.created_at) }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <p v-else class="py-6 text-center text-xs text-muted-foreground">No activity yet.</p>
-                    </CardContent>
-                </Card>
+            <div v-if="editing" class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                <Icon name="move" :size="14" /> Reorder widgets with the arrow controls. Hidden widgets will not appear on the dashboard.
             </div>
+
+            <section v-if="overviewWidgets.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div v-for="(widget, index) in overviewWidgets" :key="widget.id" class="relative min-w-0">
+                    <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
+                        <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
+                        <Button variant="outline" size="icon-sm" :disabled="index === overviewWidgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
+                    </div>
+                    <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
+                </div>
+            </section>
+
+            <section v-for="section in datasetSections" :key="section.id" class="space-y-3">
+                <div class="flex items-center justify-between border-b border-border pb-2">
+                    <h2 class="text-sm font-bold tracking-[-0.015em]">{{ section.name }}</h2>
+                    <Link :href="route('datasets.show', section.id)" class="text-xs font-semibold text-accent hover:opacity-80">View dataset</Link>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div v-for="(widget, index) in section.widgets" :key="widget.id" class="relative min-w-0">
+                        <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
+                            <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
+                            <Button variant="outline" size="icon-sm" :disabled="index === section.widgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
+                        </div>
+                        <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
+                    </div>
+                </div>
+            </section>
+
+            <Card v-if="!visibleWidgets.length">
+                <CardContent class="p-0">
+                    <EmptyState icon="layout-dashboard" title="Your dashboard is clear" description="Add widgets from your datasets or show hidden widgets to build a view that fits your team.">
+                        <Button @click="editing = true; addDialogOpen = true"><Icon name="plus" :size="15" /> Add widget</Button>
+                    </EmptyState>
+                </CardContent>
+            </Card>
         </div>
+
+        <Dialog v-model:open="addDialogOpen">
+            <DialogContent class="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Add a dashboard widget</DialogTitle>
+                    <DialogDescription>Choose a widget, then bind it to a dataset if needed.</DialogDescription>
+                </DialogHeader>
+                <div class="grid gap-4 py-2">
+                    <div class="grid gap-2">
+                        <Label for="widget-template">Widget type</Label>
+                        <Select id="widget-template" v-model="newWidget.template">
+                            <SelectTrigger><SelectValue placeholder="Choose a widget" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem v-for="template in templates" :key="template.key" :value="template.key">{{ template.label }}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="widget-title">Title</Label>
+                        <Input id="widget-title" v-model="newWidget.title" placeholder="Optional custom title" />
+                    </div>
+                    <template v-if="datasetTemplates.includes(newWidget.template)">
+                        <div class="grid gap-2">
+                            <Label for="widget-dataset">Dataset</Label>
+                            <Select id="widget-dataset" v-model="newWidget.dataset_id">
+                                <SelectTrigger><SelectValue placeholder="Choose a dataset" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem v-for="dataset in datasets" :key="dataset.id" :value="dataset.id">{{ dataset.name }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div v-if="newWidget.template !== 'freshness_indicator'" class="grid gap-2">
+                            <Label for="widget-field">Field</Label>
+                            <Input id="widget-field" v-model="newWidget.field" placeholder="Column name (e.g. amount)" />
+                        </div>
+                    </template>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" @click="addDialogOpen = false">Cancel</Button>
+                    <Button :disabled="datasetTemplates.includes(newWidget.template) && !newWidget.dataset_id" @click="addWidget">Add widget</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </AppShell>
 </template>

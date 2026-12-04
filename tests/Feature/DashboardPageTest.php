@@ -87,6 +87,25 @@ class DashboardPageTest extends TestCase
                 ->where('proposals.0.payload.dataset_id', 77));
     }
 
+    public function test_draft_dashboard_page_holds_review_and_proposal_markers(): void
+    {
+        [$organization, $user] = $this->workspace();
+        $dashboard = $this->dashboard($organization, [$this->widget(501)]);
+        DashboardProposal::factory()->create([
+            'organization_id' => $organization->id,
+            'dashboard_id' => $dashboard->id,
+            'payload' => $this->widget(502),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('dashboard.status', 'draft')
+                ->has('proposals', 1));
+    }
+
     public function test_widgets_for_deleted_dataset_are_served_with_null_data(): void
     {
         [$organization, $user] = $this->workspace();
