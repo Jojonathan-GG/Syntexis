@@ -3,8 +3,10 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Dashboard;
+use App\Models\DashboardProposal;
 use App\Models\DataRecord;
 use App\Models\Dataset;
+use App\Models\Pipeline;
 
 final class DashboardGenerator
 {
@@ -12,60 +14,90 @@ final class DashboardGenerator
 
     public function generateForOrganization(int $organizationId): void
     {
-        Dataset::withoutGlobalScopes()
+        $datasets = Dataset::withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->orderBy('id')
-            ->get()
-            ->each(function (Dataset $dataset) use ($organizationId): void {
-                $profile = $this->columnProfiler->profile($dataset);
-                $candidates = $this->candidatesFor($dataset, $profile);
+            ->get();
 
-                $dashboard = Dashboard::forDataset($organizationId, $dataset->id);
+        $centralCandidates = [];
+        $largestDataset = null;
 
-                if ($dashboard?->status === 'confirmed') {
-                    return;
-                }
+        foreach ($datasets as $dataset) {
+            $profile = $this->columnProfiler->profile($dataset);
+            $candidates = $this->candidatesFor($dataset, $profile);
+            $datasetDashboard = Dashboard::forDataset($organizationId, $dataset->id);
 
-                if ($dashboard === null) {
-                    $dashboard = new Dashboard;
-                    $dashboard->forceFill([
-                        'organization_id' => $organizationId,
-                        'scope' => 'dataset',
-                        'dataset_id' => $dataset->id,
-                        'status' => 'draft',
-                        'version' => 1,
-                        'layout' => ['widgets' => $candidates],
-                    ])->save();
-
-                    return;
-                }
-
-                $existingWidgets = $dashboard->widgets();
-                $preservedWidgets = array_values(array_filter(
-                    $existingWidgets,
-                    fn (array $widget): bool => ($widget['origin'] ?? null) !== 'generated'
-                ));
-                $existingGeneratedWidgets = array_values(array_filter(
-                    $existingWidgets,
-                    fn (array $widget): bool => ($widget['origin'] ?? null) === 'generated'
-                ));
-
-                foreach ($candidates as &$candidate) {
-                    $matchingWidgetKey = $this->candidateKey($candidate);
-
-                    foreach ($existingGeneratedWidgets as $existingWidget) {
-                        if ($this->candidateKey($existingWidget) === $matchingWidgetKey) {
-                            $candidate['id'] = $existingWidget['id'];
-                            break;
-                        }
-                    }
-                }
-                unset($candidate);
-
-                $dashboard->forceFill([
-                    'layout' => ['widgets' => [...$preservedWidgets, ...$candidates]],
+            if ($datasetDashboard === null) {
+                $datasetDashboard = new Dashboard;
+                $datasetDashboard->forceFill([
+                    'organization_id' => $organizationId,
+                    'scope' => 'dataset',
+                    'dataset_id' => $dataset->id,
+                    'status' => 'draft',
+                    'version' => 1,
+                    'layout' => ['widgets' => $candidates],
                 ])->save();
-            });
+            } elseif ($datasetDashboard->status === 'confirmed') {
+                $this->proposeNewWidgets($datasetDashboard, $candidates, $dataset->name);
+            } else {
+                $datasetDashboard->forceFill([
+                    'layout' => ['widgets' => $this->preservingGeneratedIds($datasetDashboard, $candidates)],
+                ])->save();
+            }
+
+            foreach ($candidates as $candidate) {
+                if ($candidate['template'] === 'freshness_indicator') {
+                    continue;
+                }
+
+                $candidate['section'] = 'overview';
+                $centralCandidates[] = $candidate;
+            }
+
+            if ($largestDataset === null || $dataset->record_count > $largestDataset->record_count) {
+                $largestDataset = $dataset;
+            }
+        }
+
+        $centralCandidates = $this->prioritizeCentralCandidates($centralCandidates);
+
+        $centralDashboard = Dashboard::centralFor($organizationId);
+
+        if ($centralDashboard?->status === 'confirmed') {
+            $this->proposeNewWidgets($centralDashboard, $centralCandidates, null);
+
+            return;
+        }
+
+        $widgets = $centralCandidates;
+
+        if (Pipeline::withoutGlobalScopes()->where('organization_id', $organizationId)->exists()) {
+            $widgets = [...$widgets, ...$this->operationalWidgets()];
+        }
+
+        if ($largestDataset !== null) {
+            $freshness = $this->widget($largestDataset, 'freshness_indicator', 'Data freshness', []);
+            $freshness['section'] = 'overview';
+            $widgets[] = $freshness;
+        }
+
+        if ($centralDashboard === null) {
+            $centralDashboard = new Dashboard;
+            $centralDashboard->forceFill([
+                'organization_id' => $organizationId,
+                'scope' => 'central',
+                'dataset_id' => null,
+                'status' => 'draft',
+                'version' => 1,
+                'layout' => ['widgets' => $widgets],
+            ])->save();
+
+            return;
+        }
+
+        $centralDashboard->forceFill([
+            'layout' => ['widgets' => $this->preservingGeneratedIds($centralDashboard, $widgets)],
+        ])->save();
     }
 
     /**
@@ -163,6 +195,144 @@ final class DashboardGenerator
         }
 
         return $widget;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function operationalWidgets(): array
+    {
+        $titles = [
+            'pipeline_stats' => 'Pipeline health',
+            'run_volume_chart' => 'Run volume',
+            'alerts_feed' => 'Alerts',
+            'activity_feed' => 'Recent activity',
+            'top_datasets' => 'Top datasets',
+        ];
+        $widgets = [];
+
+        foreach (WidgetTemplates::operational() as $template) {
+            $widget = [
+                'id' => 'w_'.uniqid(),
+                'template' => $template,
+                'title' => $titles[$template],
+                'dataset_id' => null,
+                'params' => [],
+                'origin' => 'generated',
+                'hidden' => false,
+                'section' => 'overview',
+            ];
+
+            $errors = WidgetTemplates::validateInstance($widget);
+
+            if ($errors !== []) {
+                throw new \LogicException(implode(' ', $errors));
+            }
+
+            $widgets[] = $widget;
+        }
+
+        return $widgets;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>>
+     */
+    private function prioritizeCentralCandidates(array $candidates): array
+    {
+        $priority = [
+            'line_chart' => 0,
+            'stat_card' => 1,
+            'category_breakdown' => 2,
+            'top_n_table' => 2,
+            'freshness_indicator' => 3,
+        ];
+        $byDataset = [];
+
+        foreach ($candidates as $candidate) {
+            $byDataset[$candidate['dataset_id']][] = $candidate;
+        }
+
+        $selected = [];
+
+        foreach ($byDataset as $datasetCandidates) {
+            usort($datasetCandidates, fn (array $first, array $second): int => ($priority[$first['template']] ?? 9) <=> ($priority[$second['template']] ?? 9));
+            array_push($selected, ...array_slice($datasetCandidates, 0, 6));
+        }
+
+        return $selected;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     * @return array<int, array<string, mixed>>
+     */
+    private function preservingGeneratedIds(Dashboard $dashboard, array $candidates): array
+    {
+        $existingWidgets = $dashboard->widgets();
+        $preservedWidgets = array_values(array_filter(
+            $existingWidgets,
+            fn (array $widget): bool => ($widget['origin'] ?? null) !== 'generated'
+        ));
+        $existingGeneratedWidgets = array_values(array_filter(
+            $existingWidgets,
+            fn (array $widget): bool => ($widget['origin'] ?? null) === 'generated'
+        ));
+
+        foreach ($candidates as &$candidate) {
+            $matchingWidgetKey = $this->candidateKey($candidate);
+
+            foreach ($existingGeneratedWidgets as $existingWidget) {
+                if ($this->candidateKey($existingWidget) === $matchingWidgetKey) {
+                    $candidate['id'] = $existingWidget['id'];
+                    break;
+                }
+            }
+        }
+        unset($candidate);
+
+        return [...$preservedWidgets, ...$candidates];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidates
+     */
+    private function proposeNewWidgets(Dashboard $dashboard, array $candidates, ?string $datasetName): void
+    {
+        $existingKeys = [];
+
+        foreach ($dashboard->widgets() as $widget) {
+            $existingKeys[$this->candidateKey($widget)] = true;
+        }
+
+        $pendingProposals = $dashboard->proposals()->where('status', 'pending')->get();
+
+        foreach ($pendingProposals as $proposal) {
+            $existingKeys[$this->candidateKey($proposal->payload)] = true;
+        }
+
+        foreach ($candidates as $candidate) {
+            $key = $this->candidateKey($candidate);
+
+            if (isset($existingKeys[$key])) {
+                continue;
+            }
+
+            DashboardProposal::create([
+                'organization_id' => $dashboard->organization_id,
+                'dashboard_id' => $dashboard->id,
+                'kind' => 'widget',
+                'origin' => 'engine',
+                'payload' => $candidate,
+                'rationale' => $datasetName === null
+                    ? sprintf('Generated from your %s data.', Dataset::withoutGlobalScopes()->find($candidate['dataset_id'])?->name ?? 'dataset')
+                    : sprintf('Generated from your %s data.', $datasetName),
+                'status' => 'pending',
+            ]);
+
+            $existingKeys[$key] = true;
+        }
     }
 
     /**
