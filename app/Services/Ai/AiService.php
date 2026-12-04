@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use App\Models\AiSetting;
+use App\Rules\SafeAiBaseUrl;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -146,6 +147,10 @@ class AiService
      */
     private function send(array $payload, bool $stream): Response
     {
+        if (! SafeAiBaseUrl::isSafe($this->settings?->base_url)) {
+            throw new AiException('The AI provider URL must be a public HTTPS address.');
+        }
+
         try {
             return Http::withToken((string) $this->settings->api_key)
                 ->withHeaders($stream ? ['Accept' => 'text/event-stream'] : [])

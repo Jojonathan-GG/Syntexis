@@ -43,6 +43,27 @@ class AiServiceTest extends TestCase
         $service->testConnection();
     }
 
+    public function test_test_connection_refuses_unsafe_provider_url(): void
+    {
+        Http::fake();
+
+        $service = new AiService(AiSetting::factory()->create([
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'http://127.0.0.1/v1',
+            'model' => 'm',
+        ]));
+
+        try {
+            $service->testConnection();
+            $this->fail('Expected an AiException for an unsafe provider URL.');
+        } catch (AiException $exception) {
+            $this->assertStringContainsString('public HTTPS', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_endpoint_appends_chat_completions(): void
     {
         $service = new AiService(AiSetting::factory()->create([

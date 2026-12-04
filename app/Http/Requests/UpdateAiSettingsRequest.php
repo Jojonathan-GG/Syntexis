@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\SafeAiBaseUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAiSettingsRequest extends FormRequest
@@ -18,7 +19,7 @@ class UpdateAiSettingsRequest extends FormRequest
     {
         return [
             'provider' => ['nullable', 'string', 'max:60'],
-            'base_url' => ['nullable', 'url', 'max:255'],
+            'base_url' => ['nullable', 'url', 'max:255', new SafeAiBaseUrl],
             'model' => ['nullable', 'string', 'max:120'],
             'api_key' => ['nullable', 'string', 'max:200'],
             'is_enabled' => ['boolean'],

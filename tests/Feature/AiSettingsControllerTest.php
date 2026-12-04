@@ -127,6 +127,38 @@ class AiSettingsControllerTest extends TestCase
                 ->missing('aiSettings.api_key'));
     }
 
+    public function test_admin_cannot_save_plain_http_provider_url(): void
+    {
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))
+            ->put(route('ai.settings.update'), [
+                'provider' => 'openai',
+                'base_url' => 'http://api.test/v1',
+                'model' => 'm',
+                'api_key' => 'sk-abc',
+                'is_enabled' => true,
+            ])
+            ->assertSessionHasErrors('base_url');
+    }
+
+    public function test_admin_cannot_save_private_network_provider_url(): void
+    {
+        $organization = $this->organization();
+
+        foreach (['https://127.0.0.1/v1', 'https://localhost/v1', 'https://192.168.1.10/v1'] as $url) {
+            $this->actingAs($this->user($organization))
+                ->put(route('ai.settings.update'), [
+                    'provider' => 'openai',
+                    'base_url' => $url,
+                    'model' => 'm',
+                    'api_key' => 'sk-abc',
+                    'is_enabled' => true,
+                ])
+                ->assertSessionHasErrors('base_url');
+        }
+    }
+
     private function organization(): Organization
     {
         return Organization::factory()->create([
