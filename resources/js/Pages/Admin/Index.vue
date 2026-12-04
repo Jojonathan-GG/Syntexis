@@ -1,16 +1,45 @@
 <script setup>
+import { computed } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
+import { Button } from '@/Components/Ui/button';
+import { Input } from '@/Components/Ui/input';
+import { Label } from '@/Components/Ui/label';
+import { Switch } from '@/Components/Ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
-defineProps({
+const props = defineProps({
     organization: { type: Object, default: null },
     users: { type: Array, default: () => [] },
     auditLogs: { type: Array, default: () => [] },
+    aiSettings: { type: Object, default: null },
 });
+
+const page = usePage();
+const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
+
+const aiForm = useForm({
+    provider: props.aiSettings?.provider ?? 'openai',
+    base_url: props.aiSettings?.base_url ?? '',
+    model: props.aiSettings?.model ?? '',
+    api_key: '',
+    is_enabled: props.aiSettings?.is_enabled ?? false,
+});
+
+function saveAiSettings() {
+    aiForm.put(route('ai.settings.update'), {
+        preserveScroll: true,
+        onSuccess: () => aiForm.reset('api_key'),
+    });
+}
+
+function testAiConnection() {
+    router.post(route('ai.test'), {}, { preserveScroll: true });
+}
 
 function formatDate(value) {
     return value ? new Date(value).toLocaleString() : '—';
@@ -130,5 +159,70 @@ function badgeTone(tone) {
                 </div>
             </Card>
         </div>
+
+        <Card class="mt-4">
+            <CardHeader>
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">AI Copilot</CardTitle>
+                        <p class="text-xs text-muted-foreground">
+                            OpenAI-compatible provider used by the copilot. API keys are encrypted at rest.
+                        </p>
+                    </div>
+                    <Badge variant="outline" :class="badgeTone(aiSettings?.configured ? 'success' : 'warning')">
+                        {{ aiSettings?.configured ? 'Connected' : 'Not configured' }}
+                    </Badge>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <form v-if="isAdmin" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="saveAiSettings">
+                    <div class="grid gap-2">
+                        <Label for="ai-provider">Provider</Label>
+                        <Input id="ai-provider" v-model="aiForm.provider" placeholder="openai" autocomplete="off" />
+                        <p v-if="aiForm.errors.provider" class="text-xs text-destructive">{{ aiForm.errors.provider }}</p>
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="ai-model">Model</Label>
+                        <Input id="ai-model" v-model="aiForm.model" placeholder="gpt-4o-mini" autocomplete="off" />
+                        <p v-if="aiForm.errors.model" class="text-xs text-destructive">{{ aiForm.errors.model }}</p>
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="ai-base-url">Base URL</Label>
+                        <Input id="ai-base-url" v-model="aiForm.base_url" placeholder="https://api.openai.com/v1" autocomplete="off" />
+                        <p v-if="aiForm.errors.base_url" class="text-xs text-destructive">{{ aiForm.errors.base_url }}</p>
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="ai-api-key">API key</Label>
+                        <Input
+                            id="ai-api-key"
+                            v-model="aiForm.api_key"
+                            type="password"
+                            autocomplete="new-password"
+                            :placeholder="aiSettings?.has_api_key ? '•••••••• (leave blank to keep)' : 'sk-…'"
+                        />
+                        <p v-if="aiForm.errors.api_key" class="text-xs text-destructive">{{ aiForm.errors.api_key }}</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 sm:col-span-2">
+                        <label class="flex items-center gap-2 text-sm font-medium" for="ai-enabled">
+                            <Switch id="ai-enabled" v-model="aiForm.is_enabled" />
+                            Enabled
+                        </label>
+                        <div class="flex flex-wrap gap-2">
+                            <Button type="button" variant="outline" :disabled="!aiSettings?.configured" @click="testAiConnection">
+                                <Icon name="plug" :size="15" /> Test connection
+                            </Button>
+                            <Button type="submit" :disabled="aiForm.processing">
+                                <Icon name="check" :size="15" /> Save settings
+                            </Button>
+                        </div>
+                    </div>
+                </form>
+                <p v-else class="text-sm text-muted-foreground">Only workspace admins can change AI settings.</p>
+            </CardContent>
+        </Card>
     </AppShell>
 </template>

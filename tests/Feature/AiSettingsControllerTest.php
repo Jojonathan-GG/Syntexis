@@ -106,6 +106,27 @@ class AiSettingsControllerTest extends TestCase
             ->assertSessionHas('error', 'bad key');
     }
 
+    public function test_admin_page_exposes_ai_settings_without_api_key(): void
+    {
+        $organization = $this->organization();
+        AiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'provider' => 'openai',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+            'api_key' => 'sk-secret',
+            'is_enabled' => true,
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->get(route('admin.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('aiSettings')
+                ->where('aiSettings.provider', 'openai')
+                ->where('aiSettings.has_api_key', true)
+                ->missing('aiSettings.api_key'));
+    }
+
     private function organization(): Organization
     {
         return Organization::factory()->create([
