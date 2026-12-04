@@ -6,11 +6,15 @@ use App\Models\Connection;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Metric;
+use App\Models\Organization;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
+use App\Models\User;
+use App\Notifications\RunFailed;
 use App\Services\Ingestion\ConnectorManager;
 use App\Services\Ingestion\IngestionException;
 use App\Services\Ingestion\SchemaInferrer;
+use App\Services\PlanService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,6 +33,23 @@ class RunPipeline implements ShouldQueue
         public int $pipelineId,
         public int $organizationId,
     ) {}
+
+    /**
+     * Notify opted-in members when the job exhausts its retries.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $pipeline = Pipeline::withoutGlobalScopes()->find($this->pipelineId);
+
+        User::withoutGlobalScopes()
+            ->where('organization_id', $this->organizationId)
+            ->get()
+            ->filter(fn (User $user): bool => $user->wantsNotification('run_failures'))
+            ->each(fn (User $user) => $user->notify(new RunFailed(
+                $pipeline?->name ?? "Pipeline #{$this->pipelineId}",
+                $exception?->getMessage() ?? 'The run did not complete.',
+            )));
+    }
 
     public function handle(): void
     {
@@ -56,6 +77,23 @@ class RunPipeline implements ShouldQueue
             $limit = $this->resolveRowCount($pipeline);
 
             $dataset = $this->resolveDataset($pipeline);
+
+            if (PlanService::wouldExceedRecords($this->organizationId, $limit)) {
+                $organization = Organization::withoutGlobalScopes()->find($this->organizationId);
+                $plan = $organization !== null ? PlanService::currentFor($organization) : 'free';
+                $limit = PlanService::limits($plan)['records'];
+                $alreadyHave = DataRecord::withoutGlobalScopes()
+                    ->whereHas('dataset', fn ($query) => $query->where('organization_id', $this->organizationId))
+                    ->count();
+
+                throw new IngestionException(
+                    sprintf(
+                        'Plan record limit reached (%s of %s records used). Upgrade to ingest more.',
+                        number_format((int) $alreadyHave),
+                        number_format((int) $limit),
+                    )
+                );
+            }
 
             $inserted = DB::transaction(function () use ($connector, $connection, $source, $mapping, $limit, $dataset): int {
                 $schema = is_array($dataset->schema_json) ? $dataset->schema_json : [];

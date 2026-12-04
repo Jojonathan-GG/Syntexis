@@ -9,11 +9,11 @@ defineProps({
 <template>
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-            <p v-if="eyebrow" class="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-indigo-500">
+            <p v-if="eyebrow" class="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
                 {{ eyebrow }}
             </p>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{{ title }}</h1>
-            <p v-if="subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ subtitle }}</p>
+            <h1 class="text-2xl font-extrabold leading-tight tracking-[-0.03em] text-foreground">{{ title }}</h1>
+            <p v-if="subtitle" class="mt-1 text-sm text-muted-foreground">{{ subtitle }}</p>
         </div>
         <div class="flex items-center gap-2">
             <slot name="actions" />

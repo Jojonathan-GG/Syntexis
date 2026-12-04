@@ -8,6 +8,7 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+            cn: fileURLToPath(new URL('./resources/js/lib/utils.js', import.meta.url)),
         },
     },
     plugins: [

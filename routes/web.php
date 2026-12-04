@@ -1,16 +1,26 @@
 <?php
 
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\ConnectionUploadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Declared before the resource so 'uploads' is not bound as a connection id.
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('connections/uploads', [ConnectionUploadController::class, 'store'])
+            ->name('connections.uploads.store');
+        Route::delete('connections/uploads', [ConnectionUploadController::class, 'destroy'])
+            ->name('connections.uploads.destroy');
+    });
 
     Route::resource('connections', ConnectionController::class);
     Route::post('connections/{connection}/test', [ConnectionController::class, 'test'])
@@ -28,11 +38,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('alerts/{alert}/acknowledge', [InsightController::class, 'acknowledge'])
         ->name('alerts.acknowledge');
 
-    Route::get('admin', [AdminController::class, 'index'])->name('admin.index');
+    Route::get('admin', fn () => redirect()->route('profile.edit', ['tab' => 'admin']))
+        ->middleware('admin')
+        ->name('admin.index');
+
+    Route::middleware('admin')->group(function () {
+        // Billing and administration live as tabs inside Settings.
+        Route::get('billing', fn () => redirect()->route('profile.edit', ['tab' => 'billing']))
+            ->name('billing.index');
+        Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
+        Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
+    });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('profile.appearance');
+    Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications');
+    Route::delete('/profile/sessions', [ProfileController::class, 'destroyOtherSessions'])->name('profile.sessions.destroy-others');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';
+
+// Stripe webhooks are signature-verified by Cashier's VerifyWebhookSignature
+// middleware, so they are registered outside the `web` group (no CSRF token).
+Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
+    ->name('cashier.webhook');

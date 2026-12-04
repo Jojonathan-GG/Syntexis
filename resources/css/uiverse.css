@@ -1,0 +1,246 @@
+/*
+ * Uiverse showpiece — auth only.
+ *
+ * Every selector is scoped under [data-uiverse] and this file is imported
+ * exclusively by GuestLayout.vue. It must never be imported from app.css
+ * or any app-side component (spec §7.10 quarantine rule).
+ */
+
+/* ------------------------------------------------------------------ */
+/* Mesh canvas                                                         */
+/* ------------------------------------------------------------------ */
+
+[data-uiverse] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: #0b0b0e;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-uiverse] .uv-mesh {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        radial-gradient(48rem 32rem at 12% 8%, rgba(214, 70, 47, 0.28), transparent 60%),
+        radial-gradient(40rem 28rem at 88% 12%, rgba(233, 105, 79, 0.18), transparent 55%),
+        radial-gradient(52rem 40rem at 78% 92%, rgba(120, 60, 160, 0.16), transparent 60%),
+        radial-gradient(36rem 26rem at 22% 88%, rgba(214, 70, 47, 0.12), transparent 55%),
+        #0b0b0e;
+}
+
+[data-uiverse] .uv-mesh::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(70% 70% at 50% 40%, black, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-uiverse] .uv-mesh {
+        animation: uv-mesh-drift 22s ease-in-out infinite alternate;
+    }
+
+    [data-uiverse] .uv-mesh::after {
+        animation: uv-grid-breathe 14s ease-in-out infinite;
+    }
+}
+
+@keyframes uv-mesh-drift {
+    from {
+        transform: scale(1) translateY(0);
+    }
+    to {
+        transform: scale(1.12) translateY(-2%);
+    }
+}
+
+@keyframes uv-grid-breathe {
+    0%,
+    100% {
+        opacity: 0.7;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Glass card                                                          */
+/* ------------------------------------------------------------------ */
+
+[data-uiverse] .uv-glass {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+}
+
+/* ------------------------------------------------------------------ */
+/* Glowing field focus                                                 */
+/* ------------------------------------------------------------------ */
+
+[data-uiverse] .uv-input {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: #f2f1ee;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+[data-uiverse] .uv-input::placeholder {
+    color: rgba(242, 241, 238, 0.45);
+}
+
+[data-uiverse] .uv-input:focus {
+    border-color: rgba(233, 105, 79, 0.85);
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 0 0 3px rgba(233, 105, 79, 0.25), 0 0 22px rgba(233, 105, 79, 0.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-uiverse] .uv-input {
+        transition: border-color 150ms ease, box-shadow 260ms ease, background 150ms ease;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Gradient button                                                     */
+/* ------------------------------------------------------------------ */
+
+[data-uiverse] .uv-button {
+    position: relative;
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 6px;
+    border: none;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #ffffff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #d6462f 0%, #e9694f 100%);
+    box-shadow: 0 10px 30px rgba(214, 70, 47, 0.35);
+    transition: transform 120ms ease, box-shadow 200ms ease, filter 150ms ease;
+}
+
+[data-uiverse] .uv-button:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 12px 36px rgba(214, 70, 47, 0.5);
+}
+
+[data-uiverse] .uv-button:focus-visible {
+    outline: 2px solid #f2f1ee;
+    outline-offset: 2px;
+}
+
+[data-uiverse] .uv-button:active {
+    transform: translateY(1px);
+}
+
+[data-uiverse] .uv-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-uiverse] .uv-button {
+        overflow: hidden;
+    }
+
+    [data-uiverse] .uv-button::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+        transform: translateX(-120%);
+        animation: uv-shimmer 4.5s ease-in-out infinite;
+        pointer-events: none;
+    }
+}
+
+@keyframes uv-shimmer {
+    0%,
+    55% {
+        transform: translateX(-120%);
+    }
+    85%,
+    100% {
+        transform: translateX(120%);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Live-stat side panel                                                */
+/* ------------------------------------------------------------------ */
+
+[data-uiverse] .uv-glow-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(70px);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-uiverse] .uv-glow-orb {
+        animation: uv-orb-pulse 9s ease-in-out infinite;
+    }
+
+    [data-uiverse] .uv-glow-orb--slow {
+        animation-duration: 14s;
+        animation-delay: -4s;
+    }
+}
+
+@keyframes uv-orb-pulse {
+    0%,
+    100% {
+        opacity: 0.75;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+}
+
+[data-uiverse] .uv-accent-rule {
+    background: linear-gradient(90deg, #e9694f, rgba(233, 105, 79, 0));
+    height: 2px;
+    width: 3rem;
+}
+
+[data-uiverse] .uv-stat-numeral {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion: strip every animation and transition                */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    [data-uiverse] *,
+    [data-uiverse] *::before,
+    [data-uiverse] *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
