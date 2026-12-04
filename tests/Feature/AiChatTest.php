@@ -276,6 +276,24 @@ class AiChatTest extends TestCase
         });
     }
 
+    public function test_chat_sends_the_configured_output_token_limit(): void
+    {
+        config(['ai.max_output_tokens' => 321]);
+
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        Http::assertSent(fn ($request): bool => ($request->data()['max_tokens'] ?? null) === 321);
+    }
+
     private function configure(Organization $organization): void
     {
         AiSetting::factory()->create([

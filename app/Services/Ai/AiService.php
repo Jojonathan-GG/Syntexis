@@ -80,6 +80,7 @@ class AiService
             $payload = [
                 'model' => $this->settings->model,
                 'messages' => $conversation,
+                'max_tokens' => max(1, (int) config('ai.max_output_tokens', 800)),
             ];
 
             if ($tools !== []) {
