@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\AiChatRequest;
+use App\Http\Requests\UpdateAiSettingsRequest;
+use App\Models\AiDigest;
+use App\Models\AiSetting;
+use App\Models\AiUsageLog;
+use App\Models\AuditLog;
+use App\Models\Organization;
+use App\Services\Ai\AiException;
+use App\Services\Ai\AiService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class AiController extends Controller
+{
+    public function index(): Response
+    {
+        $digest = AiDigest::current();
+
+        return Inertia::render('Ai/Index', [
+            'configured' => (new AiService)->isConfigured(),
+            'digest' => $digest === null ? null : [
+                'summary' => $digest->summary,
+                'generated_at' => $digest->generated_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    public function update(UpdateAiSettingsRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if (blank($validated['api_key'] ?? null)) {
+            unset($validated['api_key']);
+        }
+
+        $settings = AiSetting::current() ?? new AiSetting([
+            'organization_id' => Organization::currentId(),
+        ]);
+
+        $settings->fill($validated)->save();
+
+        $this->audit($request, 'ai.settings.updated', 'AI settings updated');
+
+        return back()->with('success', 'AI settings saved.');
+    }
+
+    public function test(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+
+        $service = new AiService;
+        $started = hrtime(true);
+
+        try {
+            $service->testConnection();
+        } catch (AiException $exception) {
+            $this->logUsage('test', 'error', $started, $exception->getMessage(), $service);
+            $this->audit($request, 'ai.connection.failed', 'AI provider connection failed');
+
+            return back()->with('error', $exception->getMessage());
+        }
+
+        $this->logUsage('test', 'ok', $started, null, $service);
+        $this->audit($request, 'ai.connection.tested', 'AI provider connection verified');
+
+        return back()->with('success', 'AI provider connected successfully.');
+    }
+
+    public function chat(AiChatRequest $request): StreamedResponse
+    {
+        $service = new AiService;
+
+        abort_unless($service->isConfigured(), 422, 'AI is not configured yet.');
+
+        $this->ensureWithinRateLimit();
+
+        $messages = [
+            ['role' => 'system', 'content' => AiService::SYSTEM_PROMPT],
+            ...$request->validated('messages'),
+        ];
+        $started = hrtime(true);
+
+        return response()->stream(function () use ($service, $messages, $started): void {
+            try {
+                $service->run($messages, true, function (string $delta): void {
+                    echo 'event: token'.PHP_EOL;
+                    echo 'data: '.json_encode(['delta' => $delta]).PHP_EOL.PHP_EOL;
+
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+
+                    flush();
+                });
+
+                $this->logUsage('chat', 'ok', $started, null, $service);
+
+                echo 'event: done'.PHP_EOL;
+                echo 'data: {}'.PHP_EOL.PHP_EOL;
+            } catch (AiException $exception) {
+                $this->logUsage('chat', 'error', $started, $exception->getMessage(), $service);
+
+                echo 'event: error'.PHP_EOL;
+                echo 'data: '.json_encode(['message' => $exception->getMessage()]).PHP_EOL.PHP_EOL;
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    public function analyze(Request $request): JsonResponse
+    {
+        $this->ensureWithinRateLimit();
+
+        $service = new AiService;
+        $started = hrtime(true);
+
+        try {
+            $result = $service->analyze();
+        } catch (AiException $exception) {
+            $this->logUsage('analyze', 'error', $started, $exception->getMessage(), $service);
+
+            return response()->json(['error' => $exception->getMessage()], 422);
+        }
+
+        $this->logUsage('analyze', 'ok', $started, null, $service);
+
+        return response()->json($result);
+    }
+
+    public function usage(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+
+        $logs = AiUsageLog::query();
+        $total = (clone $logs)->count();
+        $errors = (clone $logs)->where('status', 'error')->count();
+
+        return response()->json([
+            'requests' => $total,
+            'errors' => $errors,
+            'success_rate' => $total === 0 ? null : (int) round((($total - $errors) / $total) * 100),
+            'last_request_at' => (clone $logs)->latest('created_at')->value('created_at'),
+        ]);
+    }
+
+    public function digest(Request $request): JsonResponse
+    {
+        $digest = AiDigest::current();
+
+        return response()->json([
+            'summary' => $digest?->summary,
+            'generated_at' => $digest?->generated_at?->toIso8601String(),
+        ]);
+    }
+
+    private function logUsage(string $kind, string $status, int $started, ?string $error, AiService $service): void
+    {
+        AiUsageLog::record(
+            $kind,
+            $status,
+            (int) round((hrtime(true) - $started) / 1_000_000),
+            $error,
+            $service->model(),
+        );
+    }
+
+    private function ensureWithinRateLimit(): void
+    {
+        $key = 'ai:'.(Organization::currentId() ?? auth()->id() ?? 'guest');
+        $max = max(1, (int) config('ai.rate_limit_per_minute', 20));
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            abort(429, 'Too many AI requests. Please wait a minute and try again.');
+        }
+
+        RateLimiter::hit($key, 60);
+    }
+
+    private function audit(Request $request, string $action, string $description): void
+    {
+        AuditLog::create([
+            'organization_id' => Organization::currentId(),
+            'user_id' => $request->user()?->id,
+            'action' => $action,
+            'description' => $description,
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+        ]);
+    }
+}

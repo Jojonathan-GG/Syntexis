@@ -37,6 +37,7 @@ class ProfileController extends Controller
             'activeTab' => $this->activeTab($request),
             'billing' => $request->user()->isAdmin() ? BillingPresenter::props() : [],
             'admin' => $request->user()->isAdmin() ? AdminPresenter::props() : [],
+            'aiSettings' => $request->user()->isAdmin() ? AdminController::aiSettingsProps() : null,
         ]);
     }
 

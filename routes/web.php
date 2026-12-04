@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ConnectionUploadController;
@@ -50,6 +51,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
         Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
     });
+
+    Route::middleware('admin')->group(function () {
+        // AI provider settings live with billing and administration as admin tabs.
+        Route::put('ai/settings', [AiController::class, 'update'])->name('ai.settings.update');
+        Route::post('ai/test', [AiController::class, 'test'])->name('ai.test');
+    });
+
+    Route::get('ai', [AiController::class, 'index'])->name('ai.index');
+    Route::post('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+    Route::post('ai/analyze', [AiController::class, 'analyze'])->name('ai.analyze');
+    Route::get('ai/usage', [AiController::class, 'usage'])->name('ai.usage');
+    Route::get('ai/digest', [AiController::class, 'digest'])->name('ai.digest');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 Schedule::command('notifications:digest')->sundays()->at('18:00');
 Schedule::command('billing:reconcile')->dailyAt('03:00');
 Schedule::command('uploads:prune')->dailyAt('04:00');
+Schedule::command('ai:digest')->dailyAt('06:00');
+Schedule::command('ai:prune-usage')->weeklyOn(1, '03:00');

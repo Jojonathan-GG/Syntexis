@@ -75,6 +75,18 @@ class SyntexisMvpTest extends TestCase
             ->assertSessionHasErrors('type');
     }
 
+    public function test_navigation_includes_ai_copilot(): void
+    {
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))->get('/')->assertInertia(
+            fn (AssertableInertia $page) => $page->where(
+                'navigation',
+                fn ($navigation) => collect($navigation)->contains('route', 'ai.index')
+            )
+        );
+    }
+
     private function organization(): Organization
     {
         return Organization::factory()->create([

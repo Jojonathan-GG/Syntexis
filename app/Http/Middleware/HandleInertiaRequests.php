@@ -61,6 +61,7 @@ class HandleInertiaRequests extends Middleware
             ['label' => 'Pipelines', 'route' => 'pipelines.index', 'icon' => 'workflow'],
             ['label' => 'Datasets', 'route' => 'datasets.index', 'icon' => 'database'],
             ['label' => 'Insights', 'route' => 'insights.index', 'icon' => 'chart'],
+            ['label' => 'AI Copilot', 'route' => 'ai.index', 'icon' => 'sparkles'],
         ];
 
         return $items;
