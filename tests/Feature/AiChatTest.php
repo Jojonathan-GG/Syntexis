@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class AiChatTest extends TestCase
@@ -175,6 +176,51 @@ class AiChatTest extends TestCase
             'kind' => 'analyze',
             'status' => 'ok',
         ]);
+    }
+
+    public function test_chat_is_rate_limited_per_organization(): void
+    {
+        config(['ai.rate_limit_per_minute' => 2]);
+
+        $organization = $this->organization();
+        RateLimiter::clear('ai:'.$organization->id);
+
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n", 200),
+        ]);
+
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->actingAs($user)
+                ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+                ->assertStatus(200)
+                ->streamedContent();
+        }
+
+        $this->actingAs($user)
+            ->postJson(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->assertStatus(429);
+    }
+
+    public function test_rate_limit_is_shared_with_analyze(): void
+    {
+        config(['ai.rate_limit_per_minute' => 1]);
+
+        $organization = $this->organization();
+        RateLimiter::clear('ai:'.$organization->id);
+
+        Http::fake([
+            '*' => Http::response(['choices' => [['message' => ['content' => 'All good']]]], 200),
+        ]);
+
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $this->actingAs($user)->post(route('ai.analyze'))->assertOk();
+
+        $this->actingAs($user)->postJson(route('ai.analyze'))->assertStatus(429);
     }
 
     private function configure(Organization $organization): void

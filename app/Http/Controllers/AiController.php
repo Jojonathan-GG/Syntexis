@@ -12,6 +12,7 @@ use App\Services\Ai\AiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -68,6 +69,8 @@ class AiController extends Controller
 
         abort_unless($service->isConfigured(), 422, 'AI is not configured yet.');
 
+        $this->ensureWithinRateLimit();
+
         $messages = $request->validated('messages');
         $started = hrtime(true);
 
@@ -103,6 +106,8 @@ class AiController extends Controller
 
     public function analyze(Request $request): JsonResponse
     {
+        $this->ensureWithinRateLimit();
+
         $service = new AiService;
         $started = hrtime(true);
 
@@ -128,5 +133,17 @@ class AiController extends Controller
             $error,
             $service->model(),
         );
+    }
+
+    private function ensureWithinRateLimit(): void
+    {
+        $key = 'ai:'.(Organization::currentId() ?? auth()->id() ?? 'guest');
+        $max = max(1, (int) config('ai.rate_limit_per_minute', 20));
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            abort(429, 'Too many AI requests. Please wait a minute and try again.');
+        }
+
+        RateLimiter::hit($key, 60);
     }
 }
