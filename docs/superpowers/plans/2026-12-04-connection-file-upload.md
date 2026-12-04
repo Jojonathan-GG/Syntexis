@@ -23,7 +23,7 @@
 - Prune counts references from connections **and** pipeline `source.path` (ruling 2).
 - Connector label becomes "CSV Upload"; its `path` field becomes `type: 'file'`. `CsvFileConnector` logic is not modified.
 - GATE-A: `npm.cmd run build` → `✓ built in`. GATE-B: `php artisan test --compact` → all green (92 baseline + new). GATE-C: `php vendor/bin/pint --dirty --format agent` when PHP changed.
-- Every commit ends with `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` via HEREDOC.
+- One focused commit per task, written via HEREDOC.
 - PHP: prepend `C:\Users\Dino\AppData\Local\Microsoft\WinGet\Packages\PHP.PHP.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe` to PATH; use `npm.cmd`; never run GATE-A and GATE-B concurrently.
 
 ## Review Focus

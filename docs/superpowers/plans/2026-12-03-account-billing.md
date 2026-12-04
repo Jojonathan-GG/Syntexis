@@ -27,7 +27,7 @@
 - **GATE-A:** `npm.cmd run build` — expect `✓ built in`, no unresolved imports.
 - **GATE-B:** `php artisan test --compact` — expect all test files green (54 baseline + new).
 - **GATE-C:** `php vendor/bin/pint --dirty --format agent` — only when PHP files changed.
-- **Commit convention:** every commit message ends with `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` via HEREDOC. Each task's final step is its own commit.
+- **Commit convention:** one focused commit per task, written via HEREDOC. Each task's final step is its own commit.
 - PHP is not on PATH by default: prepend `C:\Users\Dino\AppData\Local\Microsoft\WinGet\Packages\PHP.PHP.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe` to PATH. Use `npm.cmd` on this machine. Do not run GATE-A and GATE-B in parallel (Vite manifest race).
 
 ## Review Focus
