@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('alerts.acknowledge');
 
     Route::get('admin', [AdminController::class, 'index'])->name('admin.index');
+
+    Route::get('ai', [AiController::class, 'index'])->name('ai.index');
+    Route::put('ai/settings', [AiController::class, 'update'])->name('ai.settings.update');
+    Route::post('ai/test', [AiController::class, 'test'])->name('ai.test');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
