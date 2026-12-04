@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\ConnectionUploadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
@@ -12,6 +13,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Declared before the resource so 'uploads' is not bound as a connection id.
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('connections/uploads', [ConnectionUploadController::class, 'store'])
+            ->name('connections.uploads.store');
+        Route::delete('connections/uploads', [ConnectionUploadController::class, 'destroy'])
+            ->name('connections.uploads.destroy');
+    });
 
     Route::resource('connections', ConnectionController::class);
     Route::post('connections/{connection}/test', [ConnectionController::class, 'test'])
