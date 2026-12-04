@@ -146,3 +146,33 @@ Accessibility: visible focus ring via the token layer, drop target is not the on
 - The spinner implementation (CSS only, no dependency).
 - Whether Create shows a skeleton while the upload metadata resolves (not required).
 - Prune command's output verbosity.
+
+## 10. Rulings on the builder's questions
+
+Settled by the author; recorded here so the plan can be written straight from it.
+
+**1. Submit-time trust boundary for `config.path` — in scope, org-prefix rule.**
+The builder is right that without this the isolation claim is false. `StoreConnectionRequest` gains a rule for `csv_upload` connections: `config.path`, when present and non-empty, must either be empty, or be one of
+  - a path inside `organizations/{current org id}/uploads/` (the upload case), or
+  - a path that the submitted connection already had (preserved on edit, so legacy raw-path connections keep working), or
+  - an absolute OS path **only** when the platform explicitly permits it (default: not permitted).
+Anything else fails validation with "That file does not belong to this workspace." The absolute-path branch is disabled because `CsvFileConnector` accepting arbitrary OS paths is the traversal hole; cron-dropped files can still be placed under the org's uploads directory. `pipeline.config.source.path` gets the same treatment: it must share the connection's org-uploads prefix (or be empty). This narrows "raw paths keep working" to "paths inside your own workspace", which is the honest version of the guarantee — recorded as a deliberate behavioural change, not a regression.
+
+**2. Prune references — connection config AND pipeline source paths.**
+`uploads:prune` collects referenced paths from both `connections.config->path` and every `pipelines.config->source->path`, walking the JSON in PHP (sqlite-friendly). Otherwise a pipeline pinning `source.path` loses its file.
+
+**3. Remove/Replace on Edit — deferred to Save.**
+The dropzone never deletes on Edit. Remove clears `form.config.path` (and `original_name`) and marks the file as pending-deletion; `update` performs the delete after a successful save, so cancelling leaves the connection and its file intact. On Create, Remove simply clears the field (the orphan is reclaimed by prune). The delete endpoint therefore serves the "pending" and Create-orphan cases only, and never has to reason about live references.
+
+**4. `original_name` persistence — the dropzone emits a metadata object.**
+`modelValue` stays the `path` string for binding simplicity, and the component additionally emits `update:meta` with `{ path, original_name, rows, columns, size }` or `null`. Create/Edit bind both: `form.config.path` and `form.config.original_name`. `StoreConnectionRequest` allows `config.original_name` (`nullable|string|max:255`). The existing `watch(() => form.type)` reset clears both keys. (Server-side allow-listing of `original_name` is display-only; it never participates in path resolution.)
+
+**5. Edit row count — not required.**
+No third endpoint. Edit's `initial` shows `{ path, original_name }` only; rows and columns appear after a Replace. The spec's earlier `rows` in `initial` is dropped from the contract. (Re-inspecting an existing path is a code path with its own isolation surface for no user benefit here.)
+
+**6. Throttling — in scope, cheap.**
+`connections/uploads` and its delete sibling get `throttle:20,1` per user alongside `auth`. One middleware line and one test asserting a 429 after the limit; recorded because unbounded 10 MB uploads are a trivial disk-exhaustion vector even with a 24h prune.
+
+### Revised anti-goal wording
+
+Anti-goal 2 becomes: "A stored path can be manipulated into reading outside the workspace's upload directory — including at submit time, not only via the upload endpoint." Anti-goals 1 and 3 are unchanged. Constraint 3's "raw paths still work" is narrowed by ruling 1 to workspace-internal paths.
