@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Exceptions\PlanLimitReachedException;
 use App\Http\Requests\StoreConnectionRequest;
 use App\Models\Connection;
+use App\Models\Organization;
 use App\Services\AuditService;
 use App\Services\ConnectorCatalog;
 use App\Services\PlanService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -73,10 +75,31 @@ class ConnectionController extends Controller
         $data = $request->validated();
         $data['config'] = $data['config'] ?? [];
 
+        $previousPath = data_get($connection->config, 'path');
+
         $connection->update($data);
+
+        $this->deleteReplacedUpload($previousPath, data_get($data, 'config.path'));
+
         AuditService::record('updated', $connection, "Updated connection {$connection->name}.");
 
         return to_route('connections.index')->with('success', 'Connection updated successfully.');
+    }
+
+    /**
+     * Remove a replaced upload only after the connection saved successfully.
+     */
+    private function deleteReplacedUpload(?string $previousPath, ?string $newPath): void
+    {
+        if ($previousPath === null || $previousPath === '' || $previousPath === $newPath) {
+            return;
+        }
+
+        $prefix = ConnectionUploadController::directoryFor(Organization::currentId()).'/';
+
+        if (str_starts_with($previousPath, $prefix)) {
+            Storage::disk('local')->delete($previousPath);
+        }
     }
 
     public function destroy(Connection $connection): RedirectResponse
