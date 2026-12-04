@@ -33,10 +33,10 @@ class AiDashboardCurator implements ShouldQueue
         $prompts = $promptBuilder->build($this->organizationId);
 
         try {
-            $response = $ai->run([
+            $response = $ai->runForJson([
                 ['role' => 'system', 'content' => $prompts['system']],
                 ['role' => 'user', 'content' => $prompts['user']],
-            ], false);
+            ]);
         } catch (AiException $exception) {
             Log::warning('AI dashboard curation failed for organization '.$this->organizationId.': '.$exception->getMessage());
 

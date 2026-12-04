@@ -102,7 +102,7 @@ class AiDashboardCuratorTest extends TestCase
         [$organization, $dashboard] = $this->workspaceWithDashboard();
         $stub = new class(null) extends AiService
         {
-            public function run(array $messages, bool $stream, ?callable $emit = null): string
+            public function runForJson(array $messages): string
             {
                 throw new AiException('Provider down.');
             }
@@ -166,7 +166,7 @@ class AiDashboardCuratorTest extends TestCase
                 parent::__construct(null);
             }
 
-            public function run(array $messages, bool $stream, ?callable $emit = null): string
+            public function runForJson(array $messages): string
             {
                 return $this->responseJson;
             }
