@@ -148,11 +148,17 @@ final class CuratorResponseParser
 
     /**
      * @param  array<string, mixed>  $entry
-     * @return array{action: string, template: string|null, title: string, dataset_id: int|null, params: array|null, rationale: string, position: int|null}|null
+     * @return array{action: string, template: string|null, title: string, dataset_id: int|null, params: array|null, rationale: string, position: int|null, widget?: array<string, mixed>}|null
      */
     private static function validateRetitle(array $entry, string $title, string $rationale): ?array
     {
         if (($entry['template'] ?? null) !== null || ($entry['params'] ?? null) !== null) {
+            return null;
+        }
+
+        $targetTitle = $entry['target_title'] ?? null;
+
+        if (! is_string($targetTitle) || $targetTitle === '') {
             return null;
         }
 
@@ -164,12 +170,13 @@ final class CuratorResponseParser
             'params' => null,
             'rationale' => $rationale,
             'position' => null,
+            'target_title' => $targetTitle,
         ];
     }
 
     /**
      * @param  array<string, mixed>  $entry
-     * @return array{action: string, template: string|null, title: string, dataset_id: int|null, params: array|null, rationale: string, position: int|null}|null
+     * @return array{action: string, template: string|null, title: string, dataset_id: int|null, params: array|null, rationale: string, position: int|null, widget?: array<string, mixed>}|null
      */
     private static function validateReorder(array $entry, string $title, string $rationale): ?array
     {
@@ -183,6 +190,12 @@ final class CuratorResponseParser
             return null;
         }
 
+        $targetTitle = $entry['target_title'] ?? null;
+
+        if (! is_string($targetTitle) || $targetTitle === '') {
+            return null;
+        }
+
         return [
             'action' => 'reorder',
             'template' => null,
@@ -191,6 +204,7 @@ final class CuratorResponseParser
             'params' => null,
             'rationale' => $rationale,
             'position' => $position,
+            'target_title' => $targetTitle,
         ];
     }
 }
