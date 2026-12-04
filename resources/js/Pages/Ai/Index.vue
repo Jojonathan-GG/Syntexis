@@ -102,6 +102,8 @@ async function consumeStream(response, onToken) {
     }
 }
 
+let controller = null;
+
 async function send() {
     const content = input.value.trim();
 
@@ -121,6 +123,7 @@ async function send() {
 
     input.value = '';
     streaming.value = true;
+    controller = new AbortController();
     scrollToBottom();
 
     try {
@@ -128,6 +131,7 @@ async function send() {
             method: 'POST',
             headers: requestHeaders(),
             body: JSON.stringify({ messages: history }),
+            signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -139,14 +143,21 @@ async function send() {
             scrollToBottom();
         });
     } catch (exception) {
-        error.value = exception.message;
+        if (exception.name !== 'AbortError') {
+            error.value = exception.message;
 
-        if (!assistant.content) {
-            messages.value.pop();
+            if (!assistant.content) {
+                messages.value.pop();
+            }
         }
     } finally {
         streaming.value = false;
+        controller = null;
     }
+}
+
+function stop() {
+    controller?.abort();
 }
 
 async function analyze() {
@@ -268,9 +279,13 @@ async function analyze() {
                             :disabled="streaming"
                             @keydown.enter.exact.prevent="send"
                         />
-                        <Button type="submit" :disabled="!canSend">
+                        <Button v-if="streaming" type="button" variant="outline" @click="stop">
+                            <Icon name="x" :size="16" />
+                            Stop
+                        </Button>
+                        <Button v-else type="submit" :disabled="!canSend">
                             <Icon name="arrow-up" :size="16" />
-                            {{ streaming ? 'Streaming...' : 'Send' }}
+                            Send
                         </Button>
                     </form>
                 </CardContent>
