@@ -5,6 +5,8 @@ import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
+import WidgetRenderer from '../../Components/DashboardWidgets/WidgetRenderer.vue';
+import EmptyState from '../../Components/Ui/EmptyState.vue';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import {
@@ -15,11 +17,13 @@ import {
     TableHeader,
     TableRow,
 } from '@/Components/Ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/Components/Ui/tabs';
 
 const props = defineProps({
     dataset: { type: Object, required: true },
     records: { type: Array, default: () => [] },
     pipelines: { type: Array, default: () => [] },
+    dashboard: { type: Object, default: null },
 });
 
 function formatDate(value) {
@@ -68,6 +72,13 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
             </CardContent></Card>
         </div>
 
+        <Tabs default-value="overview" class="space-y-4">
+            <TabsList>
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview" class="grid grid-cols-1 gap-5 xl:grid-cols-4">
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-4">
             <div class="space-y-5 xl:col-span-3">
                 <Card class="overflow-hidden">
@@ -156,5 +167,22 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                 </Card>
             </aside>
         </div>
+            </TabsContent>
+
+            <TabsContent value="dashboard">
+                <div v-if="dashboard?.widgets?.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <WidgetRenderer v-for="widget in dashboard.widgets" :key="widget.id" :widget="widget" />
+                </div>
+                <Card v-else>
+                    <CardContent class="p-0">
+                        <EmptyState
+                            icon="activity"
+                            title="Dashboard is being prepared"
+                            description="A generated dashboard will appear here once this dataset has been analyzed."
+                        />
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        </Tabs>
     </AppShell>
 </template>
