@@ -31,6 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'stripe/webhook',
         ]);
+
+        // The dropzone reads XSRF-TOKEN from the cookie to send X-XSRF-TOKEN,
+        // which requires an unencrypted value (the standard Laravel AJAX setup).
+        $middleware->encryptCookies(except: [
+            'XSRF-TOKEN',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

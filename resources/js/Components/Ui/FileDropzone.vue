@@ -68,14 +68,18 @@ async function upload(candidate) {
     body.append('file', candidate);
 
     try {
+        const xsrfToken = document.cookie
+            .split('; ')
+            .find((row) => row.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1];
+
         const response = await fetch(route('connections.uploads.store'), {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
-                'X-XSRF-TOKEN': decodeURIComponent(
-                    document.cookie.split('; ').find((row) => row.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? ''
-                ),
+                ...(xsrfToken ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrfToken) } : {}),
             },
+            credentials: 'same-origin',
             body,
         });
 
