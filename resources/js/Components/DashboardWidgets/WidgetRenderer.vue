@@ -14,6 +14,7 @@ import RunVolumeChartWidget from './RunVolumeChartWidget.vue';
 import AlertsFeedWidget from './AlertsFeedWidget.vue';
 import ActivityFeedWidget from './ActivityFeedWidget.vue';
 import TopDatasetsWidget from './TopDatasetsWidget.vue';
+import AnomalyFlagWidget from './AnomalyFlagWidget.vue';
 
 const props = defineProps({
     widget: { type: Object, required: true },
@@ -34,6 +35,7 @@ const renderers = {
     alerts_feed: markRaw(AlertsFeedWidget),
     activity_feed: markRaw(ActivityFeedWidget),
     top_datasets: markRaw(TopDatasetsWidget),
+    anomaly_flag: markRaw(AnomalyFlagWidget),
 };
 </script>
 

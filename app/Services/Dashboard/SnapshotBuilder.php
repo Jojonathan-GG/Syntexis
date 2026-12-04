@@ -43,6 +43,7 @@ final class SnapshotBuilder
             'alerts_feed' => $this->alertsFeed(),
             'activity_feed' => $this->activityFeed(),
             'top_datasets' => $this->topDatasets(),
+            'anomaly_flag' => $this->anomalyFlag($widget),
             default => null,
         };
 
@@ -232,6 +233,36 @@ final class SnapshotBuilder
     private function topDatasets(): array
     {
         return ['datasets' => Dataset::orderByDesc('record_count')->limit(5)->get(['id', 'name', 'record_count'])->toArray()];
+    }
+
+    /**
+     * Detect a spike or dip of the metric's recent average against the sampled baseline.
+     *
+     * @param  array<string, mixed>  $widget
+     * @return array{metric: string, value: float|int, baseline: float|int, deviation: float, direction: string|null, sample_size: int}|null
+     */
+    private function anomalyFlag(array $widget): ?array
+    {
+        $rows = $this->recordsFor($widget);
+        $values = $this->numericValues($rows, (string) $widget['params']['metric']);
+
+        if ($values === []) {
+            return null;
+        }
+
+        $baseline = array_sum($values) / count($values);
+        $recent = array_slice($values, 0, 10);
+        $value = array_sum($recent) / count($recent);
+        $deviation = $baseline == 0.0 ? 0.0 : ($value - $baseline) / $baseline;
+
+        return [
+            'metric' => (string) $widget['params']['metric'],
+            'value' => $value,
+            'baseline' => $baseline,
+            'deviation' => $deviation,
+            'direction' => $deviation > 0.25 ? 'spike' : ($deviation < -0.25 ? 'dip' : null),
+            'sample_size' => count($values),
+        ];
     }
 
     /** @param array<string, mixed> $widget

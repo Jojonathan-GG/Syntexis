@@ -71,6 +71,12 @@ final class WidgetTemplates
             'dataset' => false,
             'params' => [],
         ],
+        'anomaly_flag' => [
+            'dataset' => true,
+            'params' => [
+                'metric' => 'string',
+            ],
+        ],
     ];
 
     private const ORIGINS = ['generated', 'user', 'ai_accepted', 'system'];
