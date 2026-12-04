@@ -50,6 +50,32 @@ class AiDigestCommandTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_command_records_digest_usage(): void
+    {
+        Http::fake([
+            '*' => Http::response(['choices' => [['message' => ['content' => 'All good']]]], 200),
+        ]);
+
+        $organization = Organization::factory()->create(['slug' => 'digest-usage-'.uniqid()]);
+
+        AiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]);
+
+        $this->artisan('ai:digest')->assertSuccessful();
+
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'organization_id' => $organization->id,
+            'kind' => 'digest',
+            'status' => 'ok',
+            'model' => 'm',
+        ]);
+    }
+
     public function test_digest_endpoint_returns_the_latest_digest(): void
     {
         $organization = Organization::factory()->create(['slug' => 'digest-api-'.uniqid()]);

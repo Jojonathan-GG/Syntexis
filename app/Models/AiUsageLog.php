@@ -18,8 +18,26 @@ class AiUsageLog extends Model
         ?string $error = null,
         ?string $model = null,
     ): self {
+        return static::recordFor(
+            (int) Organization::currentId(),
+            $kind,
+            $status,
+            $durationMs,
+            $error,
+            $model,
+        );
+    }
+
+    public static function recordFor(
+        int $organizationId,
+        string $kind,
+        string $status,
+        int $durationMs,
+        ?string $error = null,
+        ?string $model = null,
+    ): self {
         return static::create([
-            'organization_id' => Organization::currentId(),
+            'organization_id' => $organizationId,
             'user_id' => auth()->id(),
             'kind' => $kind,
             'status' => $status,

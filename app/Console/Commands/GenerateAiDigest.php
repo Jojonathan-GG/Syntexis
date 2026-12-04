@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AiDigest;
 use App\Models\AiSetting;
+use App\Models\AiUsageLog;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiService;
 use Illuminate\Console\Command;
@@ -25,6 +26,7 @@ class GenerateAiDigest extends Command
 
         foreach ($settings as $setting) {
             $service = new AiService($setting);
+            $started = hrtime(true);
 
             if (! $service->isConfigured()) {
                 continue;
@@ -33,10 +35,28 @@ class GenerateAiDigest extends Command
             try {
                 $result = $service->analyze();
             } catch (AiException $exception) {
+                AiUsageLog::recordFor(
+                    $setting->organization_id,
+                    'digest',
+                    'error',
+                    $this->elapsedMs($started),
+                    $exception->getMessage(),
+                    $setting->model,
+                );
+
                 $this->error("Organization {$setting->organization_id}: {$exception->getMessage()}");
 
                 continue;
             }
+
+            AiUsageLog::recordFor(
+                $setting->organization_id,
+                'digest',
+                'ok',
+                $this->elapsedMs($started),
+                null,
+                $setting->model,
+            );
 
             AiDigest::withoutGlobalScopes()->updateOrCreate(
                 ['organization_id' => $setting->organization_id],
@@ -49,5 +69,10 @@ class GenerateAiDigest extends Command
         $this->info("Generated {$generated} AI digest(s).");
 
         return self::SUCCESS;
+    }
+
+    private function elapsedMs(int $started): int
+    {
+        return (int) round((hrtime(true) - $started) / 1_000_000);
     }
 }
