@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateAiSettingsRequest;
 use App\Models\AiDigest;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
+use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiService;
@@ -47,6 +48,8 @@ class AiController extends Controller
 
         $settings->fill($validated)->save();
 
+        $this->audit($request, 'ai.settings.updated', 'AI settings updated');
+
         return back()->with('success', 'AI settings saved.');
     }
 
@@ -61,11 +64,13 @@ class AiController extends Controller
             $service->testConnection();
         } catch (AiException $exception) {
             $this->logUsage('test', 'error', $started, $exception->getMessage(), $service);
+            $this->audit($request, 'ai.connection.failed', 'AI provider connection failed');
 
             return back()->with('error', $exception->getMessage());
         }
 
         $this->logUsage('test', 'ok', $started, null, $service);
+        $this->audit($request, 'ai.connection.tested', 'AI provider connection verified');
 
         return back()->with('success', 'AI provider connected successfully.');
     }
@@ -155,5 +160,17 @@ class AiController extends Controller
         }
 
         RateLimiter::hit($key, 60);
+    }
+
+    private function audit(Request $request, string $action, string $description): void
+    {
+        AuditLog::create([
+            'organization_id' => Organization::currentId(),
+            'user_id' => $request->user()?->id,
+            'action' => $action,
+            'description' => $description,
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+        ]);
     }
 }

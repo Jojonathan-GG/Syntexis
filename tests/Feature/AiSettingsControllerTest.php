@@ -177,6 +177,52 @@ class AiSettingsControllerTest extends TestCase
                 ->has('digest.generated_at'));
     }
 
+    public function test_saving_ai_settings_writes_an_audit_log(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+
+        $this->actingAs($user)->put(route('ai.settings.update'), [
+            'provider' => 'openai',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+            'api_key' => 'sk-abc',
+            'is_enabled' => true,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'action' => 'ai.settings.updated',
+        ]);
+    }
+
+    public function test_successful_connection_test_writes_an_audit_log(): void
+    {
+        Http::fake([
+            '*' => Http::response(['choices' => [['message' => ['content' => 'pong']]]], 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+
+        AiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]);
+
+        $this->actingAs($user)->post(route('ai.test'))->assertRedirect();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'action' => 'ai.connection.tested',
+        ]);
+    }
+
     private function organization(): Organization
     {
         return Organization::factory()->create([
