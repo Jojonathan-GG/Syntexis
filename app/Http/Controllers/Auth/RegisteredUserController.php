@@ -43,8 +43,8 @@ class RegisteredUserController extends Controller
         $organization = Organization::create([
             'name' => $workspaceName,
             'slug' => (Str::slug($request->name) ?: 'workspace').'-'.Str::lower(Str::random(6)),
-            'plan' => 'starter',
-            'brand_color' => '#6366f1',
+            'plan' => 'free',
+            'brand_color' => '#D6462F',
         ]);
 
         $user = User::create([
@@ -52,8 +52,8 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'organization_id' => $organization->id,
-            'role' => 'viewer',
-            'avatar_color' => '#6366f1',
+            'role' => 'admin',
+            'avatar_color' => '#D6462F',
         ]);
 
         event(new Registered($user));

@@ -32,6 +32,7 @@ import {
     Search,
     Settings,
     Shield,
+    Sparkles,
     SquarePen,
     Sun,
     Trash2,
@@ -41,7 +42,7 @@ import {
     X,
     Zap,
     Funnel,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 
 const props = defineProps({
     name: { type: String, required: true },
@@ -56,6 +57,7 @@ const icons = {
     database: Database,
     chart: ChartLine,
     shield: Shield,
+    sparkles: Sparkles,
     search: Search,
     bell: Bell,
     'chevron-down': ChevronDown,

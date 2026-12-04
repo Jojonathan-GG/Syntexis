@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureOrganizationContext;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -21,7 +22,21 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        //
+        $middleware->alias([
+            'admin' => EnsureAdmin::class,
+        ]);
+
+        // Stripe cannot send a CSRF token; Cashier's VerifyWebhookSignature
+        // middleware authenticates the request instead.
+        $middleware->validateCsrfTokens(except: [
+            'stripe/webhook',
+        ]);
+
+        // The dropzone reads XSRF-TOKEN from the cookie to send X-XSRF-TOKEN,
+        // which requires an unencrypted value (the standard Laravel AJAX setup).
+        $middleware->encryptCookies(except: [
+            'XSRF-TOKEN',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

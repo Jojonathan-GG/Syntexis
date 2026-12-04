@@ -49,12 +49,12 @@ class ConnectorCatalog
             ],
             [
                 'type' => 'csv_upload',
-                'label' => 'CSV / Excel Upload',
+                'label' => 'CSV Upload',
                 'category' => 'File',
                 'icon' => 'file',
-                'description' => 'Upload flat files and infer their schema automatically.',
+                'description' => 'Upload a CSV file and infer its schema automatically.',
                 'fields' => [
-                    ['key' => 'path', 'label' => 'Storage path', 'placeholder' => 'uploads/orders.csv', 'type' => 'text'],
+                    ['key' => 'path', 'label' => 'Data file', 'type' => 'file'],
                 ],
             ],
             [

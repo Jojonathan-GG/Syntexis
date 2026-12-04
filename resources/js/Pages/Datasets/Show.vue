@@ -5,6 +5,16 @@ import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
+import { Button } from '@/Components/Ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/Components/Ui/table';
 
 const props = defineProps({
     dataset: { type: Object, required: true },
@@ -27,97 +37,123 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
             :subtitle="dataset.description ?? 'Unified dataset'"
         >
             <template #actions>
-                <Link :href="route('datasets.index')" class="sx-btn-secondary"><Icon name="x" :size="15" /> Back</Link>
+                <Button variant="outline" as-child>
+                    <Link :href="route('datasets.index')">
+                        <Icon name="x" :size="15" /> Back
+                    </Link>
+                </Button>
             </template>
         </PageHeader>
 
         <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div class="sx-card-pad">
-                <p class="sx-label">Total records</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-slate-900 dark:text-white">{{ dataset.record_count.toLocaleString() }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Canonical fields</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-indigo-600">{{ dataset.schema_json?.length ?? 0 }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Source</p>
-                <p class="mt-3 truncate text-sm font-semibold text-slate-800 dark:text-slate-200">{{ dataset.connection?.name ?? '—' }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="sx-label">Freshness</p>
-                <p class="mt-3"><Badge :label="formatDate(dataset.freshness_at)" tone="success" dot /></p>
-            </div>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Total records</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ dataset.record_count.toLocaleString() }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Canonical fields</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ dataset.schema_json?.length ?? 0 }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Source</p>
+                <p class="mt-2 truncate text-sm font-semibold">{{ dataset.connection?.name ?? '—' }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Freshness</p>
+                <p class="mt-2">
+                    <Badge variant="outline" class="border-transparent bg-success/10 text-success">
+                        <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ formatDate(dataset.freshness_at) }}
+                    </Badge>
+                </p>
+            </CardContent></Card>
         </div>
 
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-4">
             <div class="space-y-5 xl:col-span-3">
-                <div class="sx-card overflow-hidden">
-                    <div class="border-b px-5 py-4 dark:border-slate-800">
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-white">Record preview</h2>
-                        <p class="mt-0.5 text-xs text-slate-400">Most recent normalized records</p>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="sx-table">
-                            <thead>
-                                <tr>
-                                    <th class="sx-th">External ID</th>
-                                    <th v-for="column in columns" :key="column" class="sx-th capitalize">{{ column }}</th>
-                                    <th class="sx-th">Created</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="record in records" :key="record.id" class="sx-row-hover">
-                                    <td class="sx-td sx-num text-xs font-semibold text-indigo-600">{{ record.external_id }}</td>
-                                    <td v-for="column in columns" :key="column" class="sx-td text-xs text-slate-600 dark:text-slate-300">
-                                        {{ record.data?.[column] ?? '—' }}
-                                    </td>
-                                    <td class="sx-td text-xs text-slate-400">{{ formatDate(record.created_at) }}</td>
-                                </tr>
-                                <tr v-if="!records.length">
-                                    <td :colspan="columns.length + 2" class="sx-td py-12 text-center text-sm text-slate-400">No records yet.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="sx-card-pad">
-                    <h2 class="mb-4 text-sm font-bold text-slate-800 dark:text-white">Canonical schema</h2>
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        <div v-for="field in dataset.schema_json ?? []" :key="field.name" class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ field.name }}</span>
-                            <Badge :label="field.type" tone="info" />
+                <Card class="overflow-hidden">
+                    <CardHeader class="flex flex-row items-start justify-between space-y-0">
+                        <div>
+                            <CardTitle class="text-sm font-bold tracking-[-0.015em]">Record preview</CardTitle>
+                            <p class="mt-0.5 text-xs text-muted-foreground">Most recent normalized records</p>
                         </div>
-                    </div>
-                </div>
+                        <span class="font-mono tabular-nums text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} total</span>
+                    </CardHeader>
+                    <Table v-if="records.length">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>External ID</TableHead>
+                                <TableHead v-for="column in columns" :key="column" class="capitalize">{{ column }}</TableHead>
+                                <TableHead class="text-right">Created</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow v-for="record in records" :key="record.id">
+                                <TableCell class="font-mono tabular-nums text-xs font-semibold text-accent">{{ record.external_id }}</TableCell>
+                                <TableCell v-for="column in columns" :key="column" class="text-xs text-muted-foreground">
+                                    {{ record.data?.[column] ?? '—' }}
+                                </TableCell>
+                                <TableCell class="text-right text-xs text-muted-foreground">{{ formatDate(record.created_at) }}</TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                    <p v-else class="py-10 text-center text-sm text-muted-foreground">No records yet.</p>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Canonical schema</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div v-for="field in dataset.schema_json ?? []" :key="field.name" class="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
+                                <span class="text-xs font-semibold">{{ field.name }}</span>
+                                <Badge variant="outline" class="border-transparent bg-muted text-muted-foreground">{{ field.type }}</Badge>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
 
             <aside class="space-y-5">
-                <div class="sx-card-pad">
-                    <h2 class="mb-4 text-sm font-bold text-slate-800 dark:text-white">Producing pipelines</h2>
-                    <div class="space-y-2">
-                        <Link
-                            v-for="pipeline in pipelines"
-                            :key="pipeline.id"
-                            :href="route('pipelines.show', pipeline.id)"
-                            class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 text-xs transition hover:border-indigo-200 dark:border-slate-800"
-                        >
-                            <span class="font-semibold text-slate-700 dark:text-slate-200">{{ pipeline.name }}</span>
-                            <Badge :label="pipeline.status" :tone="pipeline.status === 'active' ? 'success' : 'neutral'" />
-                        </Link>
-                        <p v-if="!pipelines.length" class="py-6 text-center text-xs text-slate-400">No pipelines target this dataset.</p>
-                    </div>
-                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Producing pipelines</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div class="space-y-2">
+                            <Link
+                                v-for="pipeline in pipelines"
+                                :key="pipeline.id"
+                                :href="route('pipelines.show', pipeline.id)"
+                                class="flex items-center justify-between rounded-md border border-border px-3 py-2.5 text-xs transition hover:border-accent"
+                            >
+                                <span class="font-semibold">{{ pipeline.name }}</span>
+                                <Badge
+                                    variant="outline"
+                                    :class="pipeline.status === 'active'
+                                        ? 'border-transparent bg-success/10 text-success'
+                                        : 'border-transparent bg-muted text-muted-foreground'"
+                                >
+                                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ pipeline.status }}
+                                </Badge>
+                            </Link>
+                            <p v-if="!pipelines.length" class="py-6 text-center text-xs text-muted-foreground">No pipelines target this dataset.</p>
+                        </div>
+                    </CardContent>
+                </Card>
 
-                <div class="sx-card-pad">
-                    <h2 class="mb-4 text-sm font-bold text-slate-800 dark:text-white">Dataset metadata</h2>
-                    <dl class="space-y-3 text-xs">
-                        <div class="flex justify-between"><dt class="text-slate-400">ID</dt><dd class="sx-num text-slate-700 dark:text-slate-200">#{{ dataset.id }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-400">Created</dt><dd class="text-slate-700 dark:text-slate-200">{{ formatDate(dataset.created_at) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-400">Source ID</dt><dd class="sx-num text-slate-700 dark:text-slate-200">#{{ dataset.connection_id ?? '—' }}</dd></div>
-                    </dl>
-                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Dataset metadata</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <dl class="space-y-3 text-xs">
+                            <div class="flex justify-between"><dt class="text-muted-foreground">ID</dt><dd class="font-mono tabular-nums">#{{ dataset.id }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-muted-foreground">Created</dt><dd>{{ formatDate(dataset.created_at) }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-muted-foreground">Source ID</dt><dd class="font-mono tabular-nums">#{{ dataset.connection_id ?? '—' }}</dd></div>
+                        </dl>
+                    </CardContent>
+                </Card>
             </aside>
         </div>
     </AppShell>

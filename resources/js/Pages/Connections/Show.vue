@@ -3,7 +3,10 @@ import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import { Badge } from '@/Components/Ui/badge';
+import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
+import { Button } from '@/Components/Ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
 const props = defineProps({
     connection: { type: Object, required: true },
@@ -12,6 +15,12 @@ const props = defineProps({
 
 function formatDate(value) {
     return value ? new Date(value).toLocaleString() : 'Never';
+}
+
+function statusBadge(status) {
+    return status === 'active'
+        ? 'border-transparent bg-success/10 text-success'
+        : 'border-transparent bg-muted text-muted-foreground';
 }
 </script>
 
@@ -23,97 +32,111 @@ function formatDate(value) {
             :subtitle="definition?.description ?? 'External data source'"
         >
             <template #actions>
-                <Link :href="route('connections.index')" class="sx-btn-secondary"><Icon name="x" :size="15" /> Back</Link>
-                <Link :href="route('connections.test', connection.id)" method="post" as="button" class="sx-btn-secondary">
-                    <Icon name="activity" :size="15" /> Test connection
-                </Link>
-                <Link :href="route('connections.edit', connection.id)" class="sx-btn-primary">
-                    <Icon name="edit" :size="15" /> Edit
-                </Link>
+                <Button variant="outline" as-child><Link :href="route('connections.index')"><Icon name="x" :size="15" /> Back</Link></Button>
+                <Button variant="outline" as-child>
+                    <Link :href="route('connections.test', connection.id)" method="post" as="button">
+                        <Icon name="activity" :size="15" /> Test connection
+                    </Link>
+                </Button>
+                <Button as-child>
+                    <Link :href="route('connections.edit', connection.id)"><Icon name="edit" :size="15" /> Edit</Link>
+                </Button>
             </template>
         </PageHeader>
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <div class="space-y-5 lg:col-span-2">
-                <div class="sx-card-pad">
-                    <div class="mb-5 flex items-center justify-between">
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-white">Configuration</h2>
-                        <Badge :label="connection.status" :tone="connection.status === 'active' ? 'success' : 'neutral'" dot />
-                    </div>
-                    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <dt class="sx-label">Connector type</dt>
-                            <dd class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ definition?.label ?? connection.type }}</dd>
-                        </div>
-                        <div>
-                            <dt class="sx-label">Last tested</dt>
-                            <dd class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ formatDate(connection.last_tested_at) }}</dd>
-                        </div>
-                        <div>
-                            <dt class="sx-label">Created by</dt>
-                            <dd class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ connection.creator?.name ?? 'System' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="sx-label">Added</dt>
-                            <dd class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ formatDate(connection.created_at) }}</dd>
-                        </div>
-                    </dl>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div class="space-y-4 lg:col-span-2">
+                <Card>
+                    <CardHeader class="flex flex-row items-center justify-between space-y-0">
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Configuration</CardTitle>
+                        <Badge variant="outline" :class="statusBadge(connection.status)">
+                            <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ connection.status }}
+                        </Badge>
+                    </CardHeader>
+                    <CardContent>
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Connector type</dt>
+                                <dd class="text-sm font-medium">{{ definition?.label ?? connection.type }}</dd>
+                            </div>
+                            <div>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Last tested</dt>
+                                <dd class="text-sm font-medium">{{ formatDate(connection.last_tested_at) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Created by</dt>
+                                <dd class="text-sm font-medium">{{ connection.creator?.name ?? 'System' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="mb-2 block text-xs font-semibold text-muted-foreground">Added</dt>
+                                <dd class="text-sm font-medium">{{ formatDate(connection.created_at) }}</dd>
+                            </div>
+                        </dl>
 
-                    <div class="mt-6 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">
-                        <p class="sx-label mb-3">Stored configuration</p>
-                        <pre class="sx-num overflow-x-auto text-xs leading-relaxed text-slate-600 dark:text-slate-300">{{ JSON.stringify(connection.config ?? {}, null, 2) }}</pre>
-                    </div>
-                </div>
+                        <div class="mt-6 rounded-md bg-muted p-4">
+                            <p class="mb-2 block text-xs font-semibold text-muted-foreground mb-3">Stored configuration</p>
+                            <pre class="font-mono tabular-nums overflow-x-auto text-xs leading-relaxed text-muted-foreground">{{ JSON.stringify(connection.config ?? {}, null, 2) }}</pre>
+                        </div>
+                    </CardContent>
+                </Card>
 
-                <div class="sx-card overflow-hidden">
-                    <div class="border-b px-5 py-4 dark:border-slate-800">
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-white">Downstream datasets</h2>
-                    </div>
-                    <div v-if="connection.datasets?.length" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <Card class="overflow-hidden">
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Downstream datasets</CardTitle>
+                    </CardHeader>
+                    <div v-if="connection.datasets?.length" class="divide-y divide-border">
                         <Link
                             v-for="dataset in connection.datasets"
                             :key="dataset.id"
                             :href="route('datasets.show', dataset.id)"
-                            class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                            class="flex items-center gap-3 px-5 py-3 transition hover:bg-muted/60"
                         >
-                            <Icon name="database" :size="16" class="text-indigo-500" />
-                            <span class="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200">{{ dataset.name }}</span>
-                            <span class="sx-num text-xs text-slate-400">{{ dataset.record_count.toLocaleString() }} rows</span>
-                            <Icon name="chevron-right" :size="14" class="text-slate-300" />
+                            <Icon name="database" :size="16" class="text-accent" />
+                            <span class="flex-1 text-sm font-medium">{{ dataset.name }}</span>
+                            <span class="font-mono tabular-nums text-xs text-muted-foreground">{{ dataset.record_count.toLocaleString() }} rows</span>
+                            <Icon name="chevron-right" :size="14" class="text-muted-foreground" />
                         </Link>
                     </div>
-                    <p v-else class="px-5 py-10 text-center text-sm text-slate-400">No datasets are using this connection yet.</p>
-                </div>
+                    <EmptyState v-else icon="database" title="No datasets" description="No datasets are using this connection yet." />
+                </Card>
             </div>
 
-            <aside class="space-y-5">
-                <div class="sx-card-pad">
-                    <h2 class="mb-4 text-sm font-bold text-slate-800 dark:text-white">Pipelines</h2>
-                    <div class="space-y-2">
-                        <Link
-                            v-for="pipeline in connection.pipelines ?? []"
-                            :key="pipeline.id"
-                            :href="route('pipelines.show', pipeline.id)"
-                            class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 text-sm transition hover:border-indigo-200 dark:border-slate-800"
-                        >
-                            <span class="font-medium text-slate-700 dark:text-slate-200">{{ pipeline.name }}</span>
-                            <Badge :label="pipeline.status" :tone="pipeline.status === 'active' ? 'success' : 'neutral'" />
-                        </Link>
-                        <p v-if="!connection.pipelines?.length" class="py-6 text-center text-xs text-slate-400">No pipelines yet.</p>
-                    </div>
-                </div>
+            <aside class="space-y-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em]">Pipelines</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div class="space-y-2">
+                            <Link
+                                v-for="pipeline in connection.pipelines ?? []"
+                                :key="pipeline.id"
+                                :href="route('pipelines.show', pipeline.id)"
+                                class="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm transition hover:border-accent"
+                            >
+                                <span class="font-medium">{{ pipeline.name }}</span>
+                                <Badge variant="outline" :class="statusBadge(pipeline.status)">{{ pipeline.status }}</Badge>
+                            </Link>
+                            <p v-if="!connection.pipelines?.length" class="py-6 text-center text-xs text-muted-foreground">No pipelines yet.</p>
+                        </div>
+                    </CardContent>
+                </Card>
 
-                <div class="sx-card-pad border-rose-100 dark:border-rose-950/60">
-                    <h2 class="text-sm font-bold text-rose-700 dark:text-rose-400">Danger zone</h2>
-                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Removing a connection cannot be undone. Pipelines using it will stop working.</p>
-                    <button
-                        type="button"
-                        class="sx-btn-danger mt-4 w-full"
-                        @click=" router.delete(route('connections.destroy', connection.id))"
-                    >
-                        <Icon name="trash" :size="15" /> Delete connection
-                    </button>
-                </div>
+                <Card class="border-destructive/40">
+                    <CardHeader>
+                        <CardTitle class="text-sm font-bold tracking-[-0.015em] text-destructive">Danger zone</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p class="text-xs text-muted-foreground">Removing a connection cannot be undone. Pipelines using it will stop working.</p>
+                        <Button
+                            variant="destructive"
+                            class="mt-4 w-full"
+                            @click="router.delete(route('connections.destroy', connection.id))"
+                        >
+                            <Icon name="trash" :size="15" /> Delete connection
+                        </Button>
+                    </CardContent>
+                </Card>
             </aside>
         </div>
     </AppShell>

@@ -2,22 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AuditLog;
-use App\Models\Organization;
-use App\Models\User;
-use Inertia\Inertia;
-use Inertia\Response;
+use App\Models\AiSetting;
+use App\Services\Ai\AiService;
 
 class AdminController extends Controller
 {
-    public function index(): Response
+    // Administration is presented as a tab inside Settings (ProfileController).
+
+    /**
+     * AI provider settings shape shared by the admin tab surface.
+     *
+     * @return array<string, mixed>
+     */
+    public static function aiSettingsProps(): array
     {
-        return Inertia::render('Admin/Index', [
-            'organization' => Organization::current(),
-            'users' => User::where('organization_id', Organization::currentId())
-                ->latest()
-                ->get(['id', 'name', 'email', 'role', 'created_at']),
-            'auditLogs' => AuditLog::with('user')->latest('created_at')->limit(30)->get(),
-        ]);
+        $aiSettings = AiSetting::current();
+
+        return [
+            'provider' => $aiSettings?->provider,
+            'base_url' => $aiSettings?->base_url,
+            'model' => $aiSettings?->model,
+            'is_enabled' => (bool) ($aiSettings?->is_enabled ?? false),
+            'has_api_key' => filled($aiSettings?->api_key),
+            'configured' => (new AiService($aiSettings))->isConfigured(),
+        ];
     }
 }
