@@ -40,6 +40,28 @@ class RegistrationRolesTest extends TestCase
         $this->assertSame('#D6462F', $user->fresh()->avatar_color);
     }
 
+    public function test_a_workspace_without_an_admin_gets_its_founder_promoted(): void
+    {
+        $organization = Organization::factory()->create();
+        $founder = User::factory()->create(['organization_id' => $organization->id, 'role' => 'viewer']);
+        $later = User::factory()->create(['organization_id' => $organization->id, 'role' => 'viewer']);
+
+        $this->promotionMigration()->up();
+
+        $this->assertSame('admin', $founder->fresh()->role, 'Without an admin, billing is unreachable.');
+        $this->assertSame('viewer', $later->fresh()->role);
+    }
+
+    private function promotionMigration(): object
+    {
+        $path = collect(glob(database_path('migrations/*.php')))
+            ->first(fn (string $file) => str_contains(file_get_contents($file), 'Every workspace needs an admin'));
+
+        $this->assertNotNull($path, 'The founder-promotion migration must exist.');
+
+        return require $path;
+    }
+
     private function backfillMigration(): object
     {
         $path = collect(glob(database_path('migrations/*.php')))
