@@ -21,6 +21,9 @@ import {
 } from '@/Components/Ui/table';
 
 const props = defineProps({
+    dashboard: { type: Object, default: null },
+    proposals: { type: Array, default: () => [] },
+    datasets: { type: Array, default: () => [] },
     stats: { type: Object, required: true },
     metrics: { type: Array, default: () => [] },
     runVolume: { type: Array, default: () => [] },
