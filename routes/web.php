@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('dashboard/layout', [DashboardCurationController::class, 'updateLayout'])->name('dashboard.layout.update');
     Route::post('dashboard/widgets', [DashboardCurationController::class, 'storeWidget'])->name('dashboard.widgets.store');
     Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
+    Route::post('dashboard/proposals/{proposal}/accept', [DashboardCurationController::class, 'acceptProposal'])->name('dashboard.proposals.accept');
+    Route::post('dashboard/proposals/{proposal}/dismiss', [DashboardCurationController::class, 'dismissProposal'])->name('dashboard.proposals.dismiss');
 
     // Declared before the resource so 'uploads' is not bound as a connection id.
     Route::middleware('throttle:20,1')->group(function () {

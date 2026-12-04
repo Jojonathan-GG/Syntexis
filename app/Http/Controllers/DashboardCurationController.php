@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dashboard;
+use App\Models\DashboardProposal;
 use App\Models\Dataset;
 use App\Services\Dashboard\SnapshotBuilder;
 use App\Services\Dashboard\WidgetTemplates;
@@ -130,6 +131,39 @@ class DashboardCurationController extends Controller
         ])->save();
 
         return back()->with('success', 'Widget removed.');
+    }
+
+    public function acceptProposal(DashboardProposal $proposal, SnapshotBuilder $snapshotBuilder): RedirectResponse
+    {
+        $dashboard = $this->centralDashboard();
+
+        abort_unless($proposal->dashboard_id === $dashboard->id, 404);
+        abort_unless($proposal->status === 'pending', 404);
+
+        $widget = $proposal->payload;
+        $widget['origin'] = 'ai_accepted';
+        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $layout['widgets'] = [...($layout['widgets'] ?? []), $widget];
+        $dashboard->forceFill([
+            'layout' => $layout,
+            'version' => $dashboard->version + 1,
+        ])->save();
+        $proposal->forceFill(['status' => 'accepted'])->save();
+        $snapshotBuilder->buildWidget($dashboard, $widget);
+
+        return back()->with('success', 'Suggested widget added to your dashboard.');
+    }
+
+    public function dismissProposal(DashboardProposal $proposal): RedirectResponse
+    {
+        $dashboard = $this->centralDashboard();
+
+        abort_unless($proposal->dashboard_id === $dashboard->id, 404);
+        abort_unless($proposal->status === 'pending', 404);
+
+        $proposal->forceFill(['status' => 'dismissed'])->save();
+
+        return back()->with('success', 'Suggestion dismissed.');
     }
 
     private function centralDashboard(): Dashboard
