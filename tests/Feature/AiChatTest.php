@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AiSetting;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class AiChatTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_chat_returns_422_when_not_configured(): void
+    {
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->assertStatus(422);
+    }
+
+    public function test_chat_streams_tokens_from_provider(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $response = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]]);
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('Hello', $response->streamedContent());
+    }
+
+    public function test_chat_runs_tool_calls_before_final_answer(): void
+    {
+        Http::fake([
+            '*' => Http::sequence()
+                ->push("data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_metrics\",\"arguments\":\"{}\"}}]}}]}\n\ndata: [DONE]\n\n", 200)
+                ->push("data: {\"choices\":[{\"delta\":{\"content\":\"Done\"}}]}\n\ndata: [DONE]\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $response = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'metrics?']]]);
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('Done', $response->streamedContent());
+
+        Http::assertSent(function ($request): bool {
+            $messages = $request->data()['messages'] ?? [];
+
+            return collect($messages)->contains(fn ($message): bool => ($message['role'] ?? null) === 'tool');
+        });
+    }
+
+    public function test_analyze_returns_summary_json(): void
+    {
+        Http::fake([
+            '*' => Http::response(['choices' => [['message' => ['content' => 'All good']]]], 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.analyze'))
+            ->assertOk()
+            ->assertJsonPath('summary', 'All good')
+            ->assertJsonStructure(['summary', 'generated_at']);
+    }
+
+    public function test_analyze_returns_422_when_not_configured(): void
+    {
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.analyze'))
+            ->assertStatus(422);
+    }
+
+    private function configure(Organization $organization): void
+    {
+        AiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]);
+    }
+
+    private function organization(): Organization
+    {
+        return Organization::factory()->create([
+            'name' => 'Test Workspace',
+            'slug' => 'test-workspace-'.uniqid(),
+        ]);
+    }
+
+    private function user(Organization $organization): User
+    {
+        return User::factory()->create([
+            'organization_id' => $organization->id,
+            'role' => 'admin',
+            'email_verified_at' => now(),
+            'password' => Hash::make('password'),
+        ]);
+    }
+}

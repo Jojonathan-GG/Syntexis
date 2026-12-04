@@ -34,6 +34,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('ai', [AiController::class, 'index'])->name('ai.index');
     Route::put('ai/settings', [AiController::class, 'update'])->name('ai.settings.update');
     Route::post('ai/test', [AiController::class, 'test'])->name('ai.test');
+    Route::post('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+    Route::post('ai/analyze', [AiController::class, 'analyze'])->name('ai.analyze');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

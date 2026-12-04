@@ -32,23 +32,216 @@ class AiService
 
     public function testConnection(): void
     {
-        if (! $this->isConfigured()) {
-            throw new AiException('AI is not configured yet. Add a provider, base URL, model and API key first.');
-        }
+        $this->ensureConfigured();
 
-        try {
-            $response = Http::withToken((string) $this->settings->api_key)
-                ->post($this->endpoint(), [
-                    'model' => $this->settings->model,
-                    'messages' => [['role' => 'user', 'content' => 'ping']],
-                    'max_tokens' => 1,
-                ]);
-        } catch (ConnectionException $exception) {
-            throw new AiException('Could not reach the AI provider. Check the base URL and your network connection.', 0, $exception);
-        }
+        $response = $this->send([
+            'model' => $this->settings->model,
+            'messages' => [['role' => 'user', 'content' => 'ping']],
+            'max_tokens' => 1,
+        ], false);
 
         if ($response->failed()) {
             throw new AiException($this->providerMessage($response));
+        }
+    }
+
+    /**
+     * Run the tool-calling loop until the model returns a final answer.
+     *
+     * @param  array<int, array<string, mixed>>  $messages
+     */
+    public function run(array $messages, bool $stream, ?callable $emit = null): string
+    {
+        $this->ensureConfigured();
+
+        $registry = new ToolRegistry($this->settings);
+        $tools = $registry->definitions();
+        $conversation = $messages;
+        $finalContent = '';
+
+        for ($iteration = 0; $iteration < 5; $iteration++) {
+            $payload = [
+                'model' => $this->settings->model,
+                'messages' => $conversation,
+            ];
+
+            if ($tools !== []) {
+                $payload['tools'] = $tools;
+            }
+
+            if ($stream) {
+                $payload['stream'] = true;
+            }
+
+            $response = $this->send($payload, $stream);
+
+            if ($response->failed()) {
+                throw new AiException($this->providerMessage($response));
+            }
+
+            if ($stream) {
+                [$content, $toolCalls] = $this->parseStream($response->body(), $emit);
+            } else {
+                [$content, $toolCalls] = $this->parseMessage($response);
+            }
+
+            if ($content !== '') {
+                $finalContent = $content;
+            }
+
+            if ($toolCalls === []) {
+                return $finalContent;
+            }
+
+            $conversation[] = [
+                'role' => 'assistant',
+                'content' => $content,
+                'tool_calls' => $toolCalls,
+            ];
+
+            foreach ($toolCalls as $toolCall) {
+                $conversation[] = [
+                    'role' => 'tool',
+                    'tool_call_id' => $toolCall['id'] ?? '',
+                    'content' => json_encode($registry->execute(
+                        $toolCall['function']['name'] ?? '',
+                        $this->decodeArguments($toolCall['function']['arguments'] ?? '{}'),
+                    )),
+                ];
+            }
+        }
+
+        return $finalContent;
+    }
+
+    /**
+     * @return array{summary: string, generated_at: string}
+     */
+    public function analyze(): array
+    {
+        $summary = $this->run([
+            [
+                'role' => 'system',
+                'content' => 'You are the Syntexis AI Copilot. Use the read-only tools to inspect workspace metrics, alerts, datasets and pipeline runs, then write a concise, factual analysis with actionable insights. Never invent data and never attempt to modify records.',
+            ],
+            [
+                'role' => 'user',
+                'content' => 'Analyze this workspace: summarize the key metrics, pipeline run trends and open alerts, and highlight anything that needs attention.',
+            ],
+        ], false);
+
+        return [
+            'summary' => $summary,
+            'generated_at' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function send(array $payload, bool $stream): Response
+    {
+        try {
+            return Http::withToken((string) $this->settings->api_key)
+                ->withHeaders($stream ? ['Accept' => 'text/event-stream'] : [])
+                ->asJson()
+                ->post($this->endpoint(), $payload);
+        } catch (ConnectionException $exception) {
+            throw new AiException('Could not reach the AI provider. Check the base URL and your network connection.', 0, $exception);
+        }
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, array<string, mixed>>}
+     */
+    private function parseMessage(Response $response): array
+    {
+        $message = $response->json('choices.0.message', []);
+
+        $content = is_string($message['content'] ?? null) ? $message['content'] : '';
+        $toolCalls = is_array($message['tool_calls'] ?? null) ? $message['tool_calls'] : [];
+
+        return [$content, $toolCalls];
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, array<string, mixed>>}
+     */
+    private function parseStream(string $body, ?callable $emit): array
+    {
+        $content = '';
+        $toolCalls = [];
+
+        foreach (preg_split('/\r?\n/', $body) ?: [] as $line) {
+            $line = trim($line);
+
+            if (! str_starts_with($line, 'data:')) {
+                continue;
+            }
+
+            $data = trim(substr($line, 5));
+
+            if ($data === '' || $data === '[DONE]') {
+                continue;
+            }
+
+            $json = json_decode($data, true);
+
+            if (! is_array($json)) {
+                continue;
+            }
+
+            $delta = $json['choices'][0]['delta'] ?? [];
+
+            if (is_string($delta['content'] ?? null) && $delta['content'] !== '') {
+                $content .= $delta['content'];
+
+                if ($emit !== null) {
+                    $emit($delta['content']);
+                }
+            }
+
+            foreach ($delta['tool_calls'] ?? [] as $deltaCall) {
+                $index = $deltaCall['index'] ?? count($toolCalls);
+
+                $toolCalls[$index] ??= [
+                    'id' => '',
+                    'type' => 'function',
+                    'function' => ['name' => '', 'arguments' => ''],
+                ];
+
+                if (! empty($deltaCall['id'])) {
+                    $toolCalls[$index]['id'] = $deltaCall['id'];
+                }
+
+                $toolCalls[$index]['function']['name'] .= $deltaCall['function']['name'] ?? '';
+                $toolCalls[$index]['function']['arguments'] .= $deltaCall['function']['arguments'] ?? '';
+            }
+        }
+
+        ksort($toolCalls);
+
+        return [$content, array_values($toolCalls)];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decodeArguments(string|array $arguments): array
+    {
+        if (is_array($arguments)) {
+            return $arguments;
+        }
+
+        $decoded = json_decode($arguments, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function ensureConfigured(): void
+    {
+        if (! $this->isConfigured()) {
+            throw new AiException('AI is not configured yet. Add a provider, base URL, model and API key first.');
         }
     }
 
