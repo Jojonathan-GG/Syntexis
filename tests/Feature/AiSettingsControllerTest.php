@@ -121,6 +121,10 @@ class AiSettingsControllerTest extends TestCase
 
         $this->actingAs($this->user($organization))
             ->get(route('admin.index'))
+            ->assertRedirect(route('profile.edit', ['tab' => 'admin']));
+
+        $this->actingAs($this->user($organization))
+            ->get(route('profile.edit', ['tab' => 'admin']))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('aiSettings')
                 ->where('aiSettings.provider', 'openai')

@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'organization' => Organization::current(),
             ],
-            'navigation' => $this->navigation(),
+            'navigation' => $this->navigation($request),
             'ziggy' => fn (): array => (new Ziggy)->toArray(),
             'openAlertCount' => fn () => $request->user()
                 ? Alert::where('status', 'open')->count()
@@ -53,16 +53,17 @@ class HandleInertiaRequests extends Middleware
     /**
      * @return array<int, array<string, string>>
      */
-    private function navigation(): array
+    private function navigation(Request $request): array
     {
-        return [
+        $items = [
             ['label' => 'Overview', 'route' => 'dashboard', 'icon' => 'grid'],
             ['label' => 'Connections', 'route' => 'connections.index', 'icon' => 'plug'],
             ['label' => 'Pipelines', 'route' => 'pipelines.index', 'icon' => 'workflow'],
             ['label' => 'Datasets', 'route' => 'datasets.index', 'icon' => 'database'],
             ['label' => 'Insights', 'route' => 'insights.index', 'icon' => 'chart'],
             ['label' => 'AI Copilot', 'route' => 'ai.index', 'icon' => 'sparkles'],
-            ['label' => 'Admin', 'route' => 'admin.index', 'icon' => 'shield'],
         ];
+
+        return $items;
     }
 }

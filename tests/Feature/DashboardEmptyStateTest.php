@@ -59,13 +59,14 @@ class DashboardEmptyStateTest extends TestCase
         $user = $this->freshWorkspaceUser();
 
         $this->actingAs($user)
-            ->get(route('admin.index'))
+            ->get('/profile?tab=admin')
             ->assertOk()
             ->assertInertia(
                 fn (AssertableInertia $page) => $page
-                    ->component('Admin/Index')
-                    ->has('users', 1)
-                    ->where('auditLogs', [])
+                    ->component('Profile/Edit')
+                    ->where('activeTab', 'admin')
+                    ->has('admin.users', 1)
+                    ->where('admin.auditLogs', [])
             );
     }
 

@@ -4,6 +4,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import Icon from '../../Components/Ui/Icon.vue';
+import FileDropzone from '../../Components/Ui/FileDropzone.vue';
 import { Button } from '@/Components/Ui/button';
 import { Input } from '@/Components/Ui/input';
 import { Label } from '@/Components/Ui/label';
@@ -127,7 +128,15 @@ function submit() {
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div v-for="field in definition.fields" :key="field.key">
                                 <Label class="mb-2 block text-xs font-semibold text-muted-foreground" :for="`field-${field.key}`">{{ field.label }}</Label>
+                                <FileDropzone
+                                    v-if="field.type === 'file'"
+                                    :id="`field-${field.key}`"
+                                    :model-value="form.config[field.key] ?? ''"
+                                    @update:model-value="(value) => (form.config[field.key] = value)"
+                                    @update:meta="(value) => (form.config.original_name = value?.original_name ?? '')"
+                                />
                                 <Input
+                                    v-else
                                     :id="`field-${field.key}`"
                                     v-model="form.config[field.key]"
                                     :type="field.type"

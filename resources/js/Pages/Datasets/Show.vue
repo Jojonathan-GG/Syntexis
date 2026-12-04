@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import Icon from '../../Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
+import Icon from '../../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import {

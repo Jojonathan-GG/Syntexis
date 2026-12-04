@@ -4,6 +4,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import Icon from '../../Components/Ui/Icon.vue';
+import FileDropzone from '../../Components/Ui/FileDropzone.vue';
 import { Button } from '@/Components/Ui/button';
 import { Input } from '@/Components/Ui/input';
 import { Label } from '@/Components/Ui/label';
@@ -26,6 +27,22 @@ const form = useForm({
     type: props.connection.type,
     status: props.connection.status,
     config: { ...(props.connection.config ?? {}) },
+});
+
+// Existing uploads show their name; row counts appear after a Replace.
+const initialFile = computed(() => {
+    const path = props.connection.config?.path;
+
+    if (!path) {
+        return null;
+    }
+
+    return {
+        path,
+        original_name: props.connection.config?.original_name ?? path.split('/').pop(),
+        rows: null,
+        columns: [],
+    };
 });
 
 const definition = computed(() => props.catalog.find((item) => item.type === form.type));
@@ -95,7 +112,15 @@ function submit() {
                     <div v-if="definition" class="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
                         <div v-for="field in definition.fields" :key="field.key">
                             <Label class="mb-2 block text-xs font-semibold text-muted-foreground" :for="`field-${field.key}`">{{ field.label }}</Label>
-                            <Input :id="`field-${field.key}`" v-model="form.config[field.key]" :type="field.type" />
+                            <FileDropzone
+                                v-if="field.type === 'file'"
+                                :id="`field-${field.key}`"
+                                :model-value="form.config[field.key] ?? ''"
+                                :initial="initialFile"
+                                @update:model-value="(value) => (form.config[field.key] = value)"
+                                @update:meta="(value) => (form.config.original_name = value?.original_name ?? '')"
+                            />
+                            <Input v-else :id="`field-${field.key}`" v-model="form.config[field.key]" :type="field.type" />
                             <p v-if="form.errors[`config.${field.key}`]" class="mt-1 text-xs text-destructive">
                                 {{ form.errors[`config.${field.key}`] }}
                             </p>
