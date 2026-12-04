@@ -295,6 +295,11 @@ class AiService
             return $message;
         }
 
-        return 'The AI provider rejected the request. Check the model, base URL and API key.';
+        return match (true) {
+            in_array($response->status(), [401, 403], true) => 'The AI provider rejected the API key. Check the key in the Admin console.',
+            $response->status() === 429 => 'The AI provider is rate limiting requests. Wait a moment and try again.',
+            $response->serverError() => 'The AI provider is temporarily unavailable. Try again later.',
+            default => 'The AI provider rejected the request. Check the model, base URL and API key.',
+        };
     }
 }

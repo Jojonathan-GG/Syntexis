@@ -64,6 +64,42 @@ class AiServiceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_provider_auth_errors_are_friendly(): void
+    {
+        $this->assertProviderError(401, 'API key');
+    }
+
+    public function test_provider_rate_limits_are_friendly(): void
+    {
+        $this->assertProviderError(429, 'rate limiting');
+    }
+
+    public function test_provider_outages_are_friendly(): void
+    {
+        $this->assertProviderError(503, 'temporarily unavailable');
+    }
+
+    private function assertProviderError(int $status, string $needle): void
+    {
+        Http::fake([
+            '*' => Http::response(['error' => ['message' => '']], $status),
+        ]);
+
+        $service = new AiService(AiSetting::factory()->create([
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]));
+
+        try {
+            $service->testConnection();
+            $this->fail("Expected an AiException for status {$status}.");
+        } catch (AiException $exception) {
+            $this->assertStringContainsStringIgnoringCase($needle, $exception->getMessage());
+        }
+    }
+
     public function test_endpoint_appends_chat_completions(): void
     {
         $service = new AiService(AiSetting::factory()->create([
