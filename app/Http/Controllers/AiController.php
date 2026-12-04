@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AiChatRequest;
 use App\Http\Requests\UpdateAiSettingsRequest;
+use App\Models\AiDigest;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
 use App\Models\Organization;
@@ -21,8 +22,14 @@ class AiController extends Controller
 {
     public function index(): Response
     {
+        $digest = AiDigest::current();
+
         return Inertia::render('Ai/Index', [
             'configured' => (new AiService)->isConfigured(),
+            'digest' => $digest === null ? null : [
+                'summary' => $digest->summary,
+                'generated_at' => $digest->generated_at?->toIso8601String(),
+            ],
         ]);
     }
 

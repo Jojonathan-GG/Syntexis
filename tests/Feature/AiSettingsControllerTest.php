@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiDigest;
 use App\Models\AiSetting;
 use App\Models\Organization;
 use App\Models\User;
@@ -157,6 +158,23 @@ class AiSettingsControllerTest extends TestCase
                 ])
                 ->assertSessionHasErrors('base_url');
         }
+    }
+
+    public function test_ai_page_exposes_the_latest_digest(): void
+    {
+        $organization = $this->organization();
+
+        AiDigest::create([
+            'organization_id' => $organization->id,
+            'summary' => 'Weekly summary',
+            'generated_at' => now(),
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->get(route('ai.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('digest.summary', 'Weekly summary')
+                ->has('digest.generated_at'));
     }
 
     private function organization(): Organization

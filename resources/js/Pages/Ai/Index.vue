@@ -8,15 +8,16 @@ import Icon from '../../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
-defineProps({
+const props = defineProps({
     configured: { type: Boolean, default: false },
+    digest: { type: Object, default: null },
 });
 
 const messages = ref([]);
 const input = ref('');
 const streaming = ref(false);
 const analyzing = ref(false);
-const summary = ref('');
+const summary = ref(props.digest?.summary ?? '');
 const error = ref('');
 const scroller = ref(null);
 
