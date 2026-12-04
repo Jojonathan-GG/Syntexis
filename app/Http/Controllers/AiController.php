@@ -155,6 +155,16 @@ class AiController extends Controller
         ]);
     }
 
+    public function digest(Request $request): JsonResponse
+    {
+        $digest = AiDigest::current();
+
+        return response()->json([
+            'summary' => $digest?->summary,
+            'generated_at' => $digest?->generated_at?->toIso8601String(),
+        ]);
+    }
+
     private function logUsage(string $kind, string $status, int $started, ?string $error, AiService $service): void
     {
         AiUsageLog::record(

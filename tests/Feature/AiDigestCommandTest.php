@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiDigest;
 use App\Models\AiSetting;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -46,5 +48,41 @@ class AiDigestCommandTest extends TestCase
 
         $this->assertDatabaseCount('ai_digests', 0);
         Http::assertNothingSent();
+    }
+
+    public function test_digest_endpoint_returns_the_latest_digest(): void
+    {
+        $organization = Organization::factory()->create(['slug' => 'digest-api-'.uniqid()]);
+
+        AiDigest::create([
+            'organization_id' => $organization->id,
+            'summary' => 'Latest digest',
+            'generated_at' => now(),
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->getJson(route('ai.digest'))
+            ->assertOk()
+            ->assertJsonPath('summary', 'Latest digest')
+            ->assertJsonStructure(['summary', 'generated_at']);
+    }
+
+    public function test_digest_endpoint_returns_null_when_missing(): void
+    {
+        $organization = Organization::factory()->create(['slug' => 'digest-empty-'.uniqid()]);
+
+        $this->actingAs($this->user($organization))
+            ->getJson(route('ai.digest'))
+            ->assertOk()
+            ->assertJsonPath('summary', null);
+    }
+
+    private function user(Organization $organization): User
+    {
+        return User::factory()->create([
+            'organization_id' => $organization->id,
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ]);
     }
 }
