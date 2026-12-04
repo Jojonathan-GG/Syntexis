@@ -103,6 +103,74 @@
     }
 }
 
+@layer components {
+    .sx-card,
+    .sx-card-pad {
+        @apply rounded-md border bg-card text-card-foreground;
+        border-color: var(--border);
+    }
+
+    .sx-card-pad {
+        @apply p-6;
+    }
+
+    .sx-label {
+        @apply mb-2 block text-xs font-semibold text-muted-foreground;
+    }
+
+    .sx-input {
+        @apply w-full rounded-md border bg-card px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30;
+        border-color: var(--input);
+    }
+
+    .sx-btn,
+    .sx-btn-primary,
+    .sx-btn-secondary,
+    .sx-btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-50;
+    }
+
+    .sx-btn-primary {
+        @apply bg-primary text-primary-foreground hover:opacity-90;
+    }
+
+    .sx-btn-secondary {
+        @apply border bg-card text-foreground hover:bg-muted;
+        border-color: var(--input);
+    }
+
+    .sx-btn-danger {
+        @apply bg-destructive text-destructive-foreground hover:opacity-90;
+    }
+
+    .sx-table {
+        @apply w-full text-left text-sm;
+    }
+
+    .sx-th {
+        @apply border-b px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground;
+        border-color: var(--border);
+    }
+
+    .sx-td {
+        @apply border-b px-4 py-3 align-middle;
+        border-color: var(--border);
+    }
+
+    .sx-row-hover {
+        @apply transition hover:bg-muted/60;
+    }
+
+    .sx-link {
+        @apply font-medium text-accent hover:opacity-80;
+    }
+
+    .sx-num {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
 ::-webkit-scrollbar {
     width: 9px;
     height: 9px;

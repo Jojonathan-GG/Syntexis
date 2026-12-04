@@ -3,12 +3,13 @@ import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import EmptyState from '../../Components/Ui/EmptyState.vue';
-import Icon from '../../Components/Ui/Icon.vue';
-import BarChart from '../../Components/Ui/BarChart.vue';
-import Sparkline from '../../Components/Ui/Sparkline.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
+import BarChart from '../../Components/Ui/BarChart.vue';
+import EmptyState from '../../Components/Ui/EmptyState.vue';
+import Icon from '../../Components/Ui/Icon.vue';
+import { Pagination } from '@/Components/Ui/pagination';
+import Sparkline from '../../Components/Ui/Sparkline.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import { Skeleton } from '@/Components/Ui/skeleton';
 

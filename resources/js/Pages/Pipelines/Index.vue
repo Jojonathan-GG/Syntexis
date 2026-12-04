@@ -2,11 +2,8 @@
 import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
-import EmptyState from '../../Components/Ui/EmptyState.vue';
-import Icon from '../../Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
-import { Card, CardContent } from '@/Components/Ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,6 +11,10 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/Components/Ui/dropdown-menu';
+import EmptyState from '../../Components/Ui/EmptyState.vue';
+import Icon from '../../Components/Ui/Icon.vue';
+import { Pagination } from '@/Components/Ui/pagination';
+import { Card, CardContent } from '@/Components/Ui/card';
 import {
     Table,
     TableBody,
