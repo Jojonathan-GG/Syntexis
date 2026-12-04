@@ -2,11 +2,15 @@
 
 namespace App\Services\Dashboard;
 
+use App\Jobs\AiDashboardCurator;
 use App\Models\Dashboard;
 use App\Models\DashboardProposal;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Pipeline;
+use App\Services\Ai\AiService;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class DashboardGenerator
 {
@@ -91,6 +95,8 @@ final class DashboardGenerator
                 'version' => 1,
                 'layout' => ['widgets' => $widgets],
             ])->save();
+
+            $this->maybeCurate($organizationId);
 
             return;
         }
@@ -345,5 +351,18 @@ final class DashboardGenerator
             $widget['dataset_id'] ?? '',
             sha1(json_encode($widget['params'] ?? [], JSON_THROW_ON_ERROR)),
         ]);
+    }
+
+    private function maybeCurate(int $organizationId): void
+    {
+        if (! AiService::forOrganization($organizationId)->isConfigured()) {
+            return;
+        }
+
+        try {
+            dispatch_sync(new AiDashboardCurator($organizationId));
+        } catch (Throwable $exception) {
+            Log::warning('AI dashboard curation failed for organization '.$organizationId.': '.$exception->getMessage());
+        }
     }
 }
