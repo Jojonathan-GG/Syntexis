@@ -112,6 +112,71 @@ class AiChatTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_chat_records_usage_log(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $response = $this->actingAs($user)
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]]);
+
+        $response->streamedContent();
+
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'kind' => 'chat',
+            'status' => 'ok',
+            'model' => 'm',
+        ]);
+    }
+
+    public function test_failed_chat_records_error_usage_log(): void
+    {
+        Http::fake([
+            '*' => Http::response(['error' => ['message' => 'Rejected']], 500),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $response = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]]);
+
+        $response->streamedContent();
+
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'organization_id' => $organization->id,
+            'kind' => 'chat',
+            'status' => 'error',
+        ]);
+    }
+
+    public function test_analyze_records_usage_log(): void
+    {
+        Http::fake([
+            '*' => Http::response(['choices' => [['message' => ['content' => 'All good']]]], 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.analyze'))
+            ->assertOk();
+
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'organization_id' => $organization->id,
+            'kind' => 'analyze',
+            'status' => 'ok',
+        ]);
+    }
+
     private function configure(Organization $organization): void
     {
         AiSetting::factory()->create([

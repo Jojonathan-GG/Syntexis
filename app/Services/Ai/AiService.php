@@ -30,6 +30,11 @@ class AiService
         return rtrim((string) $this->settings?->base_url, '/').'/chat/completions';
     }
 
+    public function model(): ?string
+    {
+        return $this->settings?->model;
+    }
+
     public function testConnection(): void
     {
         $this->ensureConfigured();

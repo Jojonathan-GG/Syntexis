@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AiChatRequest;
 use App\Http\Requests\UpdateAiSettingsRequest;
 use App\Models\AiSetting;
+use App\Models\AiUsageLog;
 use App\Models\Organization;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiService;
@@ -45,11 +46,18 @@ class AiController extends Controller
     {
         abort_unless($request->user()?->isAdmin(), 403);
 
+        $service = new AiService;
+        $started = hrtime(true);
+
         try {
-            (new AiService)->testConnection();
+            $service->testConnection();
         } catch (AiException $exception) {
+            $this->logUsage('test', 'error', $started, $exception->getMessage(), $service);
+
             return back()->with('error', $exception->getMessage());
         }
+
+        $this->logUsage('test', 'ok', $started, null, $service);
 
         return back()->with('success', 'AI provider connected successfully.');
     }
@@ -61,8 +69,9 @@ class AiController extends Controller
         abort_unless($service->isConfigured(), 422, 'AI is not configured yet.');
 
         $messages = $request->validated('messages');
+        $started = hrtime(true);
 
-        return response()->stream(function () use ($service, $messages): void {
+        return response()->stream(function () use ($service, $messages, $started): void {
             try {
                 $service->run($messages, true, function (string $delta): void {
                     echo 'event: token'.PHP_EOL;
@@ -75,9 +84,13 @@ class AiController extends Controller
                     flush();
                 });
 
+                $this->logUsage('chat', 'ok', $started, null, $service);
+
                 echo 'event: done'.PHP_EOL;
                 echo 'data: {}'.PHP_EOL.PHP_EOL;
             } catch (AiException $exception) {
+                $this->logUsage('chat', 'error', $started, $exception->getMessage(), $service);
+
                 echo 'event: error'.PHP_EOL;
                 echo 'data: '.json_encode(['message' => $exception->getMessage()]).PHP_EOL.PHP_EOL;
             }
@@ -90,10 +103,30 @@ class AiController extends Controller
 
     public function analyze(Request $request): JsonResponse
     {
+        $service = new AiService;
+        $started = hrtime(true);
+
         try {
-            return response()->json((new AiService)->analyze());
+            $result = $service->analyze();
         } catch (AiException $exception) {
+            $this->logUsage('analyze', 'error', $started, $exception->getMessage(), $service);
+
             return response()->json(['error' => $exception->getMessage()], 422);
         }
+
+        $this->logUsage('analyze', 'ok', $started, null, $service);
+
+        return response()->json($result);
+    }
+
+    private function logUsage(string $kind, string $status, int $started, ?string $error, AiService $service): void
+    {
+        AiUsageLog::record(
+            $kind,
+            $status,
+            (int) round((hrtime(true) - $started) / 1_000_000),
+            $error,
+            $service->model(),
+        );
     }
 }
