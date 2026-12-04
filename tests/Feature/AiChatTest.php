@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AiSetting;
+use App\Models\Metric;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -221,6 +222,58 @@ class AiChatTest extends TestCase
         $this->actingAs($user)->post(route('ai.analyze'))->assertOk();
 
         $this->actingAs($user)->postJson(route('ai.analyze'))->assertStatus(429);
+    }
+
+    public function test_chat_prepends_a_server_side_system_prompt(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        Http::assertSent(function ($request): bool {
+            $messages = $request->data()['messages'] ?? [];
+
+            return ($messages[0]['role'] ?? null) === 'system'
+                && str_contains(strtolower($messages[0]['content'] ?? ''), 'untrusted');
+        });
+    }
+
+    public function test_chat_wraps_tool_results_and_truncates_them(): void
+    {
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        Metric::factory()->count(50)->create([
+            'organization_id' => $organization->id,
+            'name' => str_repeat('Long metric name ', 6),
+        ]);
+
+        Http::fake([
+            '*' => Http::sequence()
+                ->push("data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_metrics\",\"arguments\":\"{}\"}}]}}]}\n\ndata: [DONE]\n\n", 200)
+                ->push("data: {\"choices\":[{\"delta\":{\"content\":\"Done\"}}]}\n\ndata: [DONE]\n\n", 200),
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'metrics?']]])
+            ->streamedContent();
+
+        Http::assertSent(function ($request): bool {
+            $messages = $request->data()['messages'] ?? [];
+            $tool = collect($messages)->firstWhere('role', 'tool');
+
+            return is_array($tool)
+                && str_starts_with($tool['content'], '<tool_output>')
+                && str_contains($tool['content'], 'untrusted')
+                && str_contains($tool['content'], 'truncated');
+        });
     }
 
     private function configure(Organization $organization): void

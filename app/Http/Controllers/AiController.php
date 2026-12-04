@@ -71,7 +71,10 @@ class AiController extends Controller
 
         $this->ensureWithinRateLimit();
 
-        $messages = $request->validated('messages');
+        $messages = [
+            ['role' => 'system', 'content' => AiService::SYSTEM_PROMPT],
+            ...$request->validated('messages'),
+        ];
         $started = hrtime(true);
 
         return response()->stream(function () use ($service, $messages, $started): void {
