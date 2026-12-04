@@ -1,8 +1,6 @@
 <script setup>
-import AppShell from '../../Layouts/AppShell.vue';
-import PageHeader from '../../Components/Ui/PageHeader.vue';
-import EmptyState from '../../Components/Ui/EmptyState.vue';
-import Icon from '../../Components/Ui/Icon.vue';
+import EmptyState from '../../../Components/Ui/EmptyState.vue';
+import Icon from '../../../Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
@@ -39,13 +37,7 @@ function badgeTone(tone) {
 </script>
 
 <template>
-    <AppShell>
-        <PageHeader
-            eyebrow="Administration"
-            title="Admin console"
-            subtitle="Workspace, team access and the immutable activity trail."
-        />
-
+    <div>
         <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card class="lg:col-span-2">
                 <CardContent class="p-6">
@@ -130,5 +122,5 @@ function badgeTone(tone) {
                 </div>
             </Card>
         </div>
-    </AppShell>
+    </div>
 </template>

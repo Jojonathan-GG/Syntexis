@@ -63,11 +63,6 @@ class HandleInertiaRequests extends Middleware
             ['label' => 'Insights', 'route' => 'insights.index', 'icon' => 'chart'],
         ];
 
-        if ($request->user()?->isAdmin()) {
-            $items[] = ['label' => 'Billing', 'route' => 'billing.index', 'icon' => 'card'];
-            $items[] = ['label' => 'Admin', 'route' => 'admin.index', 'icon' => 'shield'];
-        }
-
         return $items;
     }
 }

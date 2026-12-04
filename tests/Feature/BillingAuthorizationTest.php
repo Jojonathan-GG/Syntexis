@@ -40,12 +40,17 @@ class BillingAuthorizationTest extends TestCase
         $this->post('/billing/checkout', ['plan' => 'pro'])->assertForbidden();
     }
 
-    public function test_an_admin_can_view_the_billing_page(): void
+    public function test_billing_redirects_admins_into_the_settings_billing_tab(): void
     {
         $this->userWithRole('admin');
 
-        $this->get('/billing')->assertOk()->assertInertia(
-            fn (AssertableInertia $page) => $page->component('Billing/Index')
+        $this->get('/billing')->assertRedirect('/profile?tab=billing');
+
+        $this->get('/profile?tab=billing')->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->component('Profile/Edit')
+                ->where('activeTab', 'billing')
+                ->has('billing.plan')
         );
     }
 
@@ -56,22 +61,20 @@ class BillingAuthorizationTest extends TestCase
         $this->get('/admin')->assertForbidden();
     }
 
-    public function test_only_admins_see_the_billing_navigation_item(): void
+    public function test_only_admins_receive_billing_and_admin_props(): void
     {
         $this->userWithRole('viewer');
-        $this->get('/')->assertInertia(
-            fn (AssertableInertia $page) => $page->where(
-                'navigation',
-                fn ($navigation) => collect($navigation)->pluck('route')->doesntContain('billing.index')
-            )
+        $this->get('/profile')->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('billing', [])
+                ->where('admin', [])
         );
 
         $this->userWithRole('admin');
-        $this->get('/')->assertInertia(
-            fn (AssertableInertia $page) => $page->where(
-                'navigation',
-                fn ($navigation) => collect($navigation)->pluck('route')->contains('billing.index')
-            )
+        $this->get('/profile')->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->has('billing.plan')
+                ->has('admin.users')
         );
     }
 }

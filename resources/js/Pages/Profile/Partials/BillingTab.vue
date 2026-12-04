@@ -1,8 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import AppShell from '@/Layouts/AppShell.vue';
-import PageHeader from '@/Components/Ui/PageHeader.vue';
 import EmptyState from '@/Components/Ui/EmptyState.vue';
 import Icon from '@/Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
@@ -111,13 +109,7 @@ const paymentLabel = computed(() => {
 </script>
 
 <template>
-    <AppShell>
-        <PageHeader
-            eyebrow="Workspace"
-            title="Billing"
-            subtitle="Your plan, usage and invoices."
-        />
-
+    <div class="space-y-4">
         <div v-if="!billingConfigured" class="mb-4">
             <div class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning">
                 Billing is not configured. Add your Stripe test keys to <code class="font-mono">.env</code> to enable checkout and invoices.
@@ -271,5 +263,5 @@ const paymentLabel = computed(() => {
             </Table>
             <EmptyState v-else icon="card" title="No invoices yet" description="Invoices appear here after your first paid billing period." />
         </Card>
-    </AppShell>
+    </div>
 </template>

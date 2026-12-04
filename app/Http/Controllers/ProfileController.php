@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\AdminPresenter;
+use App\Support\BillingPresenter;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +34,27 @@ class ProfileController extends Controller
             ],
             'sessions' => $this->otherSessions($request),
             'currentSessionId' => $request->session()->getId(),
+            'activeTab' => $this->activeTab($request),
+            'billing' => $request->user()->isAdmin() ? BillingPresenter::props() : [],
+            'admin' => $request->user()->isAdmin() ? AdminPresenter::props() : [],
         ]);
+    }
+
+    /**
+     * Which settings tab to open first.
+     */
+    private function activeTab(Request $request): string
+    {
+        $allowed = ['profile', 'security', 'notifications'];
+
+        if ($request->user()->isAdmin()) {
+            $allowed[] = 'billing';
+            $allowed[] = 'admin';
+        }
+
+        $tab = (string) $request->query('tab', 'profile');
+
+        return in_array($tab, $allowed, true) ? $tab : 'profile';
     }
 
     /**

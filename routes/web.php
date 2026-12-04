@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
@@ -30,10 +29,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('alerts/{alert}/acknowledge', [InsightController::class, 'acknowledge'])
         ->name('alerts.acknowledge');
 
-    Route::get('admin', [AdminController::class, 'index'])->middleware('admin')->name('admin.index');
+    Route::get('admin', fn () => redirect()->route('profile.edit', ['tab' => 'admin']))
+        ->middleware('admin')
+        ->name('admin.index');
 
     Route::middleware('admin')->group(function () {
-        Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
+        // Billing and administration live as tabs inside Settings.
+        Route::get('billing', fn () => redirect()->route('profile.edit', ['tab' => 'billing']))
+            ->name('billing.index');
         Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
         Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
         Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
