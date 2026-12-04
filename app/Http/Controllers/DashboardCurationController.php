@@ -140,7 +140,31 @@ class DashboardCurationController extends Controller
         abort_unless($proposal->dashboard_id === $dashboard->id, 404);
         abort_unless($proposal->status === 'pending', 404);
 
-        $widget = $proposal->payload;
+        $applied = match ($proposal->kind) {
+            'widget', 'insight' => $this->appendWidget($dashboard, $proposal->payload),
+            'retitle' => $this->retitleWidget($dashboard, $proposal->payload),
+            'reorder' => $this->reorderWidget($dashboard, $proposal->payload),
+            default => false,
+        };
+
+        if (! $applied) {
+            // The dashboard changed under the proposal (no matching widget);
+            // dismiss it instead of failing.
+            $proposal->forceFill(['status' => 'dismissed'])->save();
+
+            return back()->with('success', 'Suggestion no longer applies and was dismissed.');
+        }
+
+        $proposal->forceFill(['status' => 'accepted'])->save();
+
+        return back()->with('success', 'Suggested widget added to your dashboard.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $widget
+     */
+    private function appendWidget(Dashboard $dashboard, array $widget): bool
+    {
         $widget['origin'] = 'ai_accepted';
         $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
         $layout['widgets'] = [...($layout['widgets'] ?? []), $widget];
@@ -148,10 +172,57 @@ class DashboardCurationController extends Controller
             'layout' => $layout,
             'version' => $dashboard->version + 1,
         ])->save();
-        $proposal->forceFill(['status' => 'accepted'])->save();
-        $snapshotBuilder->buildWidget($dashboard, $widget);
+        app(SnapshotBuilder::class)->buildWidget($dashboard, $widget);
 
-        return back()->with('success', 'Suggested widget added to your dashboard.');
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function retitleWidget(Dashboard $dashboard, array $payload): bool
+    {
+        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $widgets = $layout['widgets'] ?? [];
+
+        foreach ($widgets as $index => $widget) {
+            if (($widget['title'] ?? null) === ($payload['target_title'] ?? null)) {
+                $widgets[$index]['title'] = (string) ($payload['title'] ?? $widget['title']);
+                $dashboard->forceFill([
+                    'layout' => [...$layout, 'widgets' => $widgets],
+                    'version' => $dashboard->version + 1,
+                ])->save();
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function reorderWidget(Dashboard $dashboard, array $payload): bool
+    {
+        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $widgets = array_values($layout['widgets'] ?? []);
+
+        foreach ($widgets as $index => $widget) {
+            if (($widget['title'] ?? null) === ($payload['target_title'] ?? null)) {
+                $targetIndex = min((int) ($payload['position'] ?? 0), count($widgets) - 1);
+                [$moved] = array_splice($widgets, $index, 1);
+                array_splice($widgets, $targetIndex, 0, [$moved]);
+                $dashboard->forceFill([
+                    'layout' => [...$layout, 'widgets' => $widgets],
+                    'version' => $dashboard->version + 1,
+                ])->save();
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function dismissProposal(DashboardProposal $proposal): RedirectResponse
