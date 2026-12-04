@@ -19,6 +19,15 @@ class AiService
         $this->settings = $settings ?? AiSetting::current();
     }
 
+    public static function forOrganization(int $organizationId): self
+    {
+        return new self(
+            AiSetting::withoutGlobalScopes()
+                ->where('organization_id', $organizationId)
+                ->first(),
+        );
+    }
+
     public function isConfigured(): bool
     {
         return $this->settings !== null
