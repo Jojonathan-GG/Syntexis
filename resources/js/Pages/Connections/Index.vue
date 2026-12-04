@@ -6,6 +6,31 @@ import PageHeader from '../../Components/Ui/PageHeader.vue';
 import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
+import { Button } from '@/Components/Ui/button';
+import { Input } from '@/Components/Ui/input';
+import { Card, CardContent } from '@/Components/Ui/card';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/Ui/select';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/Components/Ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/Components/Ui/table';
 
 const props = defineProps({
     connections: { type: Object, required: true },
@@ -55,103 +80,125 @@ function destroyConnection(connection) {
             subtitle="External systems available to your pipelines."
         >
             <template #actions>
-                <Link :href="route('connections.create')" class="sx-btn-primary">
-                    <Icon name="plus" :size="16" /> New connection
-                </Link>
+                <Button as-child>
+                    <Link :href="route('connections.create')">
+                        <Icon name="plus" :size="16" /> New connection
+                    </Link>
+                </Button>
             </template>
         </PageHeader>
 
-        <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div class="sx-card-pad">
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total sources</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-slate-900 dark:text-white">{{ connections.total }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Active</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-emerald-600">{{ connections.data.filter((c) => c.status === 'active').length }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Connector types</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-indigo-600">{{ new Set(connections.data.map((c) => c.type)).size }}</p>
-            </div>
-            <div class="sx-card-pad">
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total pipelines</p>
-                <p class="sx-num mt-2 text-2xl font-bold text-sky-600">{{ connections.data.reduce((sum, c) => sum + c.pipelines_count, 0) }}</p>
-            </div>
+        <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Total sources</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em]">{{ connections.total }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Active</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-success">{{ connections.data.filter((c) => c.status === 'active').length }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Connector types</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-accent">{{ new Set(connections.data.map((c) => c.type)).size }}</p>
+            </CardContent></Card>
+            <Card><CardContent class="p-6">
+                <p class="text-[11px] font-medium text-muted-foreground">Total pipelines</p>
+                <p class="font-mono tabular-nums mt-2 text-2xl font-bold tracking-[-0.04em] text-warning">{{ connections.data.reduce((sum, c) => sum + c.pipelines_count, 0) }}</p>
+            </CardContent></Card>
         </div>
 
-        <div class="sx-card overflow-hidden">
-            <div class="flex flex-wrap items-center gap-3 border-b px-4 py-3 dark:border-slate-800">
+        <Card class="overflow-hidden">
+            <div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
                 <div class="relative min-w-[220px] flex-1">
-                    <Icon name="search" :size="15" class="absolute left-3 top-2.5 text-slate-400" />
-                    <input v-model="search" type="search" placeholder="Search connections..." class="sx-input pl-9" />
+                    <Icon name="search" :size="15" class="absolute left-3 top-2.5 text-muted-foreground" />
+                    <Input v-model="search" type="search" placeholder="Search connections..." class="pl-9" />
                 </div>
-                <select v-model="statusFilter" class="sx-input w-auto">
-                    <option value="all">All statuses</option>
-                    <option value="active">Active</option>
-                    <option value="paused">Paused</option>
-                </select>
+                <Select v-model="statusFilter">
+                    <SelectTrigger class="w-auto">
+                        <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All statuses</SelectItem>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="paused">Paused</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
 
-            <div v-if="filtered.length" class="overflow-x-auto">
-                <table class="sx-table">
-                    <thead>
-                        <tr>
-                            <th class="sx-th">Source</th>
-                            <th class="sx-th">Type</th>
-                            <th class="sx-th">Datasets</th>
-                            <th class="sx-th">Pipelines</th>
-                            <th class="sx-th">Last tested</th>
-                            <th class="sx-th">Status</th>
-                            <th class="sx-th text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="connection in filtered" :key="connection.id" class="sx-row-hover">
-                            <td class="sx-td">
-                                <Link :href="route('connections.show', connection.id)" class="flex items-center gap-3">
-                                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10">
-                                        <Icon :name="definitionFor(connection.type)?.icon ?? 'plug'" :size="17" />
-                                    </span>
-                                    <span>
-                                        <span class="block text-sm font-semibold text-slate-800 dark:text-slate-200">{{ connection.name }}</span>
-                                        <span class="block text-[11px] text-slate-400">#{{ connection.id }}</span>
-                                    </span>
-                                </Link>
-                            </td>
-                            <td class="sx-td text-xs text-slate-600 dark:text-slate-300">{{ definitionFor(connection.type)?.label ?? connection.type }}</td>
-                            <td class="sx-td sx-num text-slate-600 dark:text-slate-300">{{ connection.datasets_count }}</td>
-                            <td class="sx-td sx-num text-slate-600 dark:text-slate-300">{{ connection.pipelines_count }}</td>
-                            <td class="sx-td text-xs text-slate-400">{{ relativeTime(connection.last_tested_at) }}</td>
-                            <td class="sx-td">
-                                <Badge :label="connection.status" :tone="connection.status === 'active' ? 'success' : 'neutral'" dot />
-                            </td>
-                            <td class="sx-td">
-                                <div class="flex items-center justify-end gap-1">
-                                    <Link
-                                        :href="route('connections.test', connection.id)"
-                                        method="post"
-                                        as="button"
-                                        class="rounded-lg p-2 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600"
-                                        title="Test connection"
-                                    >
-                                        <Icon name="activity" :size="15" />
-                                    </Link>
-                                    <Link :href="route('connections.edit', connection.id)" class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600" title="Edit">
-                                        <Icon name="edit" :size="15" />
-                                    </Link>
-                                    <button type="button" class="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" title="Delete" @click="destroyConnection(connection)">
-                                        <Icon name="trash" :size="15" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <Table v-if="filtered.length">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Datasets</TableHead>
+                        <TableHead>Pipelines</TableHead>
+                        <TableHead>Last tested</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="connection in filtered" :key="connection.id">
+                        <TableCell>
+                            <Link :href="route('connections.show', connection.id)" class="flex items-center gap-3">
+                                <span class="flex h-9 w-9 items-center justify-center rounded-md bg-accent/10 text-accent">
+                                    <Icon :name="definitionFor(connection.type)?.icon ?? 'plug'" :size="17" />
+                                </span>
+                                <span>
+                                    <span class="block text-sm font-semibold">{{ connection.name }}</span>
+                                    <span class="block text-[11px] text-muted-foreground">#{{ connection.id }}</span>
+                                </span>
+                            </Link>
+                        </TableCell>
+                        <TableCell class="text-xs text-muted-foreground">{{ definitionFor(connection.type)?.label ?? connection.type }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-muted-foreground">{{ connection.datasets_count }}</TableCell>
+                        <TableCell class="font-mono tabular-nums text-muted-foreground">{{ connection.pipelines_count }}</TableCell>
+                        <TableCell class="text-xs text-muted-foreground">{{ relativeTime(connection.last_tested_at) }}</TableCell>
+                        <TableCell>
+                            <Badge
+                                variant="outline"
+                                :class="connection.status === 'active'
+                                    ? 'border-transparent bg-success/10 text-success'
+                                    : 'border-transparent bg-muted text-muted-foreground'"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ connection.status }}
+                            </Badge>
+                        </TableCell>
+                        <TableCell>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
+                                    <Button variant="ghost" size="icon" class="ml-auto" aria-label="Actions">
+                                        <Icon name="settings" :size="16" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem as-child>
+                                        <Link :href="route('connections.test', connection.id)" method="post" as="button" class="flex items-center gap-2">
+                                            <Icon name="activity" :size="15" /> Test connection
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem as-child>
+                                        <Link :href="route('connections.edit', connection.id)" class="flex items-center gap-2">
+                                            <Icon name="edit" :size="15" /> Edit
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem as-child variant="destructive">
+                                        <button type="button" class="flex w-full items-center gap-2" @click="destroyConnection(connection)">
+                                            <Icon name="trash" :size="15" /> Delete
+                                        </button>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
             <EmptyState v-else icon="plug" title="No connections found" description="Adjust your filters or add a new source to get started.">
-                <Link :href="route('connections.create')" class="sx-btn-primary"><Icon name="plus" :size="15" /> Add connection</Link>
+                <Button as-child>
+                    <Link :href="route('connections.create')"><Icon name="plus" :size="15" /> Add connection</Link>
+                </Button>
             </EmptyState>
-        </div>
+        </Card>
     </AppShell>
 </template>

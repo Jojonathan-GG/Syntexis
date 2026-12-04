@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Pipeline;
+use App\Rules\WorkspaceOwnedPath;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePipelineRequest extends FormRequest
@@ -29,10 +31,24 @@ class StorePipelineRequest extends FormRequest
             'source.query' => ['nullable', 'string', 'max:4000'],
             'source.json_path' => ['nullable', 'string', 'max:255'],
             'source.endpoint' => ['nullable', 'url', 'max:1000'],
-            'source.path' => ['nullable', 'string', 'max:1000'],
+            'source.path' => ['nullable', 'string', 'max:1000', new WorkspaceOwnedPath($this->existingSourcePath())],
             'source.delimiter' => ['nullable', 'string', 'size:1'],
             'mapping' => ['nullable', 'array'],
             'mapping.*' => ['nullable', 'string', 'max:120'],
         ];
+    }
+
+    /**
+     * A pipeline's already-saved source path stays acceptable on edit.
+     */
+    private function existingSourcePath(): ?string
+    {
+        $pipeline = $this->route('pipeline');
+
+        if (! $pipeline instanceof Pipeline) {
+            return null;
+        }
+
+        return data_get($pipeline->config, 'source.path');
     }
 }

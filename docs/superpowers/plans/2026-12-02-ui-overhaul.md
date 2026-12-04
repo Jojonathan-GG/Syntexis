@@ -29,7 +29,7 @@ Values below are copied from the spec. Every task's requirements implicitly incl
 - **GATE-A:** `npm run build` — expect `✓ built in`, no Vite manifest errors, no unresolved import errors.
 - **GATE-B:** `php artisan test` — expect all 11 test files green, 0 failures.
 - **GATE-C:** `vendor/bin/pint --dirty --format agent` — run only when PHP files were touched; expect no reformat needed or Pint reports fixes applied.
-- **Commit convention:** every commit message ends with `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` and is passed via HEREDOC (`git commit -F - <<'EOF' … EOF`). Each task's final step is its own commit.
+- **Commit convention:** one focused commit per task, message written via HEREDOC (`git commit -F - <<'EOF' … EOF`) so multi-line bodies are safe. Each task's final step is its own commit.
 
 ## Review Focus
 

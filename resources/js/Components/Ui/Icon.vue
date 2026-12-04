@@ -41,7 +41,7 @@ import {
     X,
     Zap,
     Funnel,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 
 const props = defineProps({
     name: { type: String, required: true },

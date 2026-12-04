@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'organization_id', 'role', 'avatar_color'])]
+#[Fillable(['name', 'email', 'password', 'organization_id', 'role', 'avatar_color', 'settings'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,7 +28,26 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'settings' => 'array',
         ];
+    }
+
+    /**
+     * Whether the user opted in to a given notification.
+     */
+    public function wantsNotification(string $key): bool
+    {
+        return (bool) data_get($this->settings, "notifications.{$key}", false);
+    }
+
+    /**
+     * The Ledger-consistent avatar swatches a user may choose from.
+     *
+     * @return array<int, string>
+     */
+    public static function avatarSwatches(): array
+    {
+        return ['#D6462F', '#1F8A5B', '#C98A18', '#783CA0', '#14161A', '#2563EB'];
     }
 
     public function organization(): BelongsTo

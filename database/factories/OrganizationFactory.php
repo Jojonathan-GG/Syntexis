@@ -17,8 +17,18 @@ class OrganizationFactory extends Factory
         return [
             'name' => $name,
             'slug' => str($name)->slug()->append('-'.fake()->unique()->numberBetween(100, 999))->value(),
-            'plan' => fake()->randomElement(['starter', 'growth', 'enterprise']),
-            'brand_color' => fake()->randomElement(['#6366f1', '#0ea5e9', '#14b8a6', '#f59e0b']),
+            'plan' => 'free',
+            'brand_color' => '#D6462F',
         ];
+    }
+
+    /**
+     * An unlimited internal plan, for owners and demos.
+     */
+    public function internal(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'plan' => 'internal',
+        ]);
     }
 }
