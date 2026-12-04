@@ -139,6 +139,22 @@ class AiController extends Controller
         return response()->json($result);
     }
 
+    public function usage(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+
+        $logs = AiUsageLog::query();
+        $total = (clone $logs)->count();
+        $errors = (clone $logs)->where('status', 'error')->count();
+
+        return response()->json([
+            'requests' => $total,
+            'errors' => $errors,
+            'success_rate' => $total === 0 ? null : (int) round((($total - $errors) / $total) * 100),
+            'last_request_at' => (clone $logs)->latest('created_at')->value('created_at'),
+        ]);
+    }
+
     private function logUsage(string $kind, string $status, int $started, ?string $error, AiService $service): void
     {
         AiUsageLog::record(
