@@ -79,6 +79,30 @@ class AiChatTest extends TestCase
             ->assertJsonStructure(['summary', 'generated_at']);
     }
 
+    public function test_chat_rejects_more_than_forty_messages(): void
+    {
+        $organization = $this->organization();
+
+        $messages = array_fill(0, 41, ['role' => 'user', 'content' => 'hi']);
+
+        $this->actingAs($this->user($organization))
+            ->postJson(route('ai.chat'), ['messages' => $messages])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('messages');
+    }
+
+    public function test_chat_rejects_oversized_conversation(): void
+    {
+        $organization = $this->organization();
+
+        $messages = array_fill(0, 5, ['role' => 'user', 'content' => str_repeat('a', 8000)]);
+
+        $this->actingAs($this->user($organization))
+            ->postJson(route('ai.chat'), ['messages' => $messages])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('messages');
+    }
+
     public function test_analyze_returns_422_when_not_configured(): void
     {
         $organization = $this->organization();
