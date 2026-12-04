@@ -5,6 +5,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ConnectionUploadController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\PipelineController;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('dashboard/confirm', [DashboardCurationController::class, 'confirm'])->name('dashboard.confirm');
+    Route::patch('dashboard/layout', [DashboardCurationController::class, 'updateLayout'])->name('dashboard.layout.update');
+    Route::post('dashboard/widgets', [DashboardCurationController::class, 'storeWidget'])->name('dashboard.widgets.store');
+    Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
 
     // Declared before the resource so 'uploads' is not bound as a connection id.
     Route::middleware('throttle:20,1')->group(function () {
