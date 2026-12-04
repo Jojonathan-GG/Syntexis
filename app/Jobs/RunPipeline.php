@@ -11,6 +11,7 @@ use App\Models\Pipeline;
 use App\Models\PipelineRun;
 use App\Models\User;
 use App\Notifications\RunFailed;
+use App\Services\Dashboard\DashboardGenerator;
 use App\Services\Ingestion\ConnectorManager;
 use App\Services\Ingestion\IngestionException;
 use App\Services\Ingestion\SchemaInferrer;
@@ -148,6 +149,8 @@ class RunPipeline implements ShouldQueue
                 'duration_ms' => (int) ((microtime(true) - $startedAt) * 1000),
                 'finished_at' => now(),
             ])->save();
+
+            (new DashboardGenerator)->generateForOrganization($this->organizationId);
         } catch (Throwable $exception) {
             $run->forceFill([
                 'status' => 'failed',
