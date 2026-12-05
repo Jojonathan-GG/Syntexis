@@ -92,11 +92,14 @@ class PlanServiceTest extends TestCase
             'cashier.key' => 'pk_test',
             'cashier.secret' => 'sk_test',
             'plans.plans.pro.price' => 'price_pro_test',
-            'plans.plans.scale.price' => 'price_scale_test',
+            'plans.plans.pro_plus.price' => 'price_pro_plus_test',
+            'plans.plans.apex.price' => 'price_apex_test',
         ]);
 
         $this->assertTrue(PlanService::billingConfigured());
         $this->assertSame('pro', PlanService::planForPrice('price_pro_test'));
+        $this->assertSame('pro_plus', PlanService::planForPrice('price_pro_plus_test'));
+        $this->assertSame('apex', PlanService::planForPrice('price_apex_test'));
         $this->assertNull(PlanService::planForPrice('price_unknown'));
     }
 }

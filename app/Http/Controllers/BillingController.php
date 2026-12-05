@@ -12,7 +12,7 @@ class BillingController extends Controller
 {
     public function checkout(Request $request): RedirectResponse
     {
-        $request->validate(['plan' => ['required', 'in:pro,scale']]);
+        $request->validate(['plan' => ['required', 'in:pro,pro_plus,apex']]);
 
         if (! PlanService::billingConfigured()) {
             return back()->with('error', 'Billing is not configured yet. Add your Stripe test keys to continue.');
@@ -35,7 +35,7 @@ class BillingController extends Controller
 
     public function swap(Request $request): RedirectResponse
     {
-        $request->validate(['plan' => ['required', 'in:pro,scale']]);
+        $request->validate(['plan' => ['required', 'in:pro,pro_plus,apex']]);
 
         if (! PlanService::billingConfigured()) {
             return back()->with('error', 'Billing is not configured yet. Add your Stripe test keys to continue.');

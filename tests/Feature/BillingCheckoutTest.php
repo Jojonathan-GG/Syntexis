@@ -79,7 +79,7 @@ class BillingCheckoutTest extends TestCase
     {
         $this->subscribe('price_pro_test');
 
-        $this->post('/billing/checkout', ['plan' => 'scale'])->assertForbidden();
+        $this->post('/billing/checkout', ['plan' => 'pro_plus'])->assertForbidden();
     }
 
     public function test_swapping_a_plan_keeps_exactly_one_subscription(): void
@@ -94,12 +94,12 @@ class BillingCheckoutTest extends TestCase
             'items' => ['object' => 'list', 'data' => [[
                 'id' => 'si_test_123',
                 'object' => 'subscription_item',
-                'stripe_product' => 'prod_test_pro',
-                'price' => ['id' => 'price_scale_test', 'object' => 'price', 'product' => 'prod_test_scale'],
+                'stripe_product' => 'prod_test_apex',
+                'price' => ['id' => 'price_apex_test', 'object' => 'price', 'product' => 'prod_test_apex'],
             ]]],
         ]);
 
-        $this->post('/billing/swap', ['plan' => 'scale'])->assertRedirect();
+        $this->post('/billing/swap', ['plan' => 'apex'])->assertRedirect();
 
         $this->assertSame(1, Subscription::where('organization_id', $this->organization->id)->count());
     }
@@ -122,7 +122,8 @@ class BillingCheckoutTest extends TestCase
             'cashier.key' => null,
             'cashier.secret' => null,
             'plans.plans.pro.price' => null,
-            'plans.plans.scale.price' => null,
+            'plans.plans.pro_plus.price' => null,
+            'plans.plans.apex.price' => null,
         ]);
 
         $this->post('/billing/checkout', ['plan' => 'pro'])
@@ -147,7 +148,7 @@ class BillingCheckoutTest extends TestCase
                     'id' => 'si_test_123',
                     'object' => 'subscription_item',
                     'quantity' => 1,
-                    'price' => ['id' => 'price_scale_test', 'object' => 'price', 'product' => 'prod_test_scale'],
+                    'price' => ['id' => 'price_apex_test', 'object' => 'price', 'product' => 'prod_test_apex'],
                 ]]],
             ]],
         ], JSON_THROW_ON_ERROR);
@@ -160,7 +161,7 @@ class BillingCheckoutTest extends TestCase
             'CONTENT_TYPE' => 'application/json',
         ], $payload)->assertOk();
 
-        $this->assertSame('scale', $this->organization->fresh()->plan);
+        $this->assertSame('apex', $this->organization->fresh()->plan);
         $this->assertDatabaseHas('audit_logs', [
             'organization_id' => $this->organization->id,
             'action' => 'billing.plan_changed',
@@ -181,7 +182,8 @@ class BillingCheckoutTest extends TestCase
     {
         config([
             'plans.plans.pro.price' => 'price_pro_test',
-            'plans.plans.scale.price' => 'price_scale_test',
+            'plans.plans.pro_plus.price' => 'price_pro_plus_test',
+            'plans.plans.apex.price' => 'price_apex_test',
         ]);
     }
 
