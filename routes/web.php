@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StripeWebhookController;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 Route::domain(config('app.domains.marketing'))->group(function () {
-    Route::get('/', fn () => view('placeholder', ['title' => config('app.name')]))
+    Route::get('/', [LandingController::class, 'index'])
         ->middleware(RedirectAuthenticatedFromLanding::class)
         ->name('landing.index');
 

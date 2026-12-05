@@ -78,6 +78,7 @@ return [
                 'runs_per_month' => 10000,
             ],
             'features' => [
+                'Weekly digest email',
                 '100 source connections',
                 '50 pipelines',
                 '10,000,000 canonical records',
