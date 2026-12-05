@@ -107,13 +107,17 @@ const captions = [
 
 <template>
     <section ref="root" class="conn">
-        <div class="mx-auto w-full max-w-6xl px-5 sm:px-8">
-            <div class="conn__pin">
-                <!-- Stage markers: invisible, they only drive the choreography. -->
-                <span data-stage="0" class="conn__marker" />
-                <span data-stage="1" class="conn__marker" />
-                <span data-stage="2" class="conn__marker" />
+        <div class="conn__track mx-auto w-full max-w-6xl px-5 sm:px-8">
+            <!--
+                Stage markers: invisible triggers in the scrolling track. They must
+                NOT live inside the sticky pin, or they travel with it and never
+                cross the observer's band.
+            -->
+            <span data-stage="0" class="conn__marker" />
+            <span data-stage="1" class="conn__marker" />
+            <span data-stage="2" class="conn__marker" />
 
+            <div class="conn__pin">
                 <div class="conn__head">
                     <h2 class="text-[26px] leading-[1.12] font-extrabold tracking-[-0.035em] sm:text-[32px]">
                         All of it arriving as one readable stream.
@@ -387,9 +391,14 @@ const captions = [
 
 /* The pin: plain CSS, so it works without scroll-timeline support. */
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    .conn {
+    /*
+     * The track height belongs to the sticky element's DIRECT parent. Putting it
+     * on an outer wrapper leaves the parent exactly as tall as the pin, so the
+     * pin has no distance to travel and never sticks.
+     */
+    .conn__track {
+        position: relative;
         min-height: 210vh;
-        padding-block: 0;
     }
 
     .conn__pin {
@@ -403,12 +412,13 @@ const captions = [
         padding-block: 3rem;
     }
 
+    /* Thirds of the track, each tall enough to own a slice of the pin. */
     .conn__marker {
         display: block;
         position: absolute;
         left: 0;
         width: 1px;
-        height: 33%;
+        height: 33.33%;
     }
 
     .conn__marker[data-stage='0'] {
@@ -416,11 +426,11 @@ const captions = [
     }
 
     .conn__marker[data-stage='1'] {
-        top: 33%;
+        top: 33.33%;
     }
 
     .conn__marker[data-stage='2'] {
-        top: 66%;
+        top: 66.66%;
     }
 }
 
