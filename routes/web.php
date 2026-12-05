@@ -4,6 +4,7 @@ use App\Http\Controllers\AiController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ConnectionUploadController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
@@ -30,8 +31,10 @@ Route::domain(config('app.domains.marketing'))->group(function () {
         ->middleware(RedirectAuthenticatedFromLanding::class)
         ->name('landing.index');
 
-    Route::get('contact', fn () => view('placeholder', ['title' => 'Contact']))
-        ->name('contact.show');
+    Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
+    Route::post('contact', [ContactController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('contact.store');
 
     Route::get('terms', fn () => view('placeholder', ['title' => 'Terms of Service']))
         ->name('legal.terms');
