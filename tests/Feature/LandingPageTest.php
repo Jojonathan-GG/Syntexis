@@ -56,4 +56,12 @@ class LandingPageTest extends TestCase
     {
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('authUser', false));
     }
+
+    public function test_hero_states_the_lowest_paid_price_from_config(): void
+    {
+        // The hero and closing CTA print this number; it must track config, not copy.
+        $response = $this->get('/');
+
+        $response->assertInertia(fn (Assert $page) => $page->where('fromPrice', 19));
+    }
 }

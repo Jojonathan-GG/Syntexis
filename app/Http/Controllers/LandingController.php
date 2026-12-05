@@ -22,8 +22,24 @@ class LandingController extends Controller
     {
         return Inertia::render('Landing/Index', [
             'plans' => $this->paidPlans(),
+            'fromPrice' => $this->fromPrice(),
             'authUser' => $request->user() !== null,
         ]);
+    }
+
+    /**
+     * The cheapest paid monthly price, shown in the hero and the closing CTA.
+     */
+    private function fromPrice(): int
+    {
+        $prices = array_map(
+            fn (string $key): int => (int) config("plans.plans.{$key}.monthly", 0),
+            self::PAID_PLANS,
+        );
+
+        $prices = array_filter($prices, fn (int $price): bool => $price > 0);
+
+        return $prices === [] ? 0 : min($prices);
     }
 
     /**

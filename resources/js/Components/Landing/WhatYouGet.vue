@@ -1,76 +1,59 @@
 <script setup>
 import Icon from '@/Components/Ui/Icon.vue';
-
-const features = [
-    {
-        title: 'An AI copilot that reads your data, not the internet',
-        body: 'Ask a question in plain language. The copilot answers from your connections, pipelines, and metrics — and shows which ones it used.',
-        icon: 'sparkles',
-    },
-    {
-        title: 'A dashboard that rearranges itself',
-        body: 'Instead of you choosing widgets, Syntexis proposes a layout for what your data actually looks like, and revises it as the data moves.',
-        icon: 'grid',
-    },
-    {
-        title: 'Alerts that say what broke, not just that it broke',
-        body: 'Failed runs, anomalous metrics, and gaps in ingestion surface as named events with an owner and a fix, not a red dot.',
-        icon: 'bell',
-    },
-];
 </script>
 
 <template>
-    <section class="border-t border-border bg-secondary/40">
-        <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
-            <h2 class="max-w-2xl text-[26px] leading-[1.15] font-extrabold tracking-[-0.03em] sm:text-[32px]">
-                What you get once the data is flowing.
+    <section class="border-b border-border">
+        <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
+            <h2 class="max-w-xl text-[28px] leading-[1.1] font-extrabold tracking-[-0.035em] sm:text-[34px]">
+                Once the data is flowing, three things stop being your job.
             </h2>
 
-            <div class="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-                <article
-                    v-for="feature in features"
-                    :key="feature.title"
-                    class="flex flex-col rounded-md border border-border bg-card p-5"
-                >
-                    <span class="grid size-8 place-items-center rounded-[5px] bg-secondary text-accent">
-                        <Icon :name="feature.icon" :size="16" />
-                    </span>
+            <div class="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-3">
+                <article class="border-t-2 border-accent pt-5">
+                    <Icon name="sparkles" :size="18" class="text-accent" />
                     <h3 class="mt-4 text-[15px] leading-snug font-bold tracking-[-0.015em]">
-                        {{ feature.title }}
+                        Reading the data
                     </h3>
-                    <p class="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">{{ feature.body }}</p>
+                    <p class="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                        Ask in plain language. The copilot answers from your own connections,
+                        pipelines and metrics, and names what it used.
+                    </p>
+                </article>
+
+                <article class="border-t-2 border-border pt-5">
+                    <Icon name="grid" :size="18" class="text-muted-foreground" />
+                    <h3 class="mt-4 text-[15px] leading-snug font-bold tracking-[-0.015em]">
+                        Choosing the widgets
+                    </h3>
+                    <p class="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                        The dashboard proposes a layout for the shape your data actually has, and
+                        revises it as the data moves.
+                    </p>
+                </article>
+
+                <article class="border-t-2 border-border pt-5">
+                    <Icon name="bell" :size="18" class="text-muted-foreground" />
+                    <h3 class="mt-4 text-[15px] leading-snug font-bold tracking-[-0.015em]">
+                        Watching for breakage
+                    </h3>
+                    <p class="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                        Failed runs and anomalous metrics arrive as named events with an owner, not
+                        as a red dot you have to go hunting for.
+                    </p>
                 </article>
             </div>
 
-            <!-- The copilot exchange, as the one real fragment in this section. -->
-            <div class="mt-5 rounded-md border border-border bg-card p-5 sm:p-6">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-                    <div class="flex-1">
-                        <p class="text-[11px] font-semibold text-muted-foreground">You asked</p>
-                        <p class="mt-1.5 text-[14px] font-medium">
-                            Which regions lost revenue last month, and by how much?
-                        </p>
-                    </div>
-                    <div class="hidden h-12 w-px bg-border sm:block" aria-hidden="true" />
-                    <div class="flex-1">
-                        <p class="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                            <Icon name="sparkles" :size="11" class="text-accent" />
-                            Copilot
-                        </p>
-                        <p class="mt-1.5 text-[14px] leading-relaxed">
-                            Two regions fell: <span class="font-semibold">West −8.2%</span> and
-                            <span class="font-semibold">DACH −3.1%</span>. West tracks a billing failure on
-                            Aug 11; DACH is seasonal.
-                        </p>
-                        <p class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-muted-foreground">
-                            <span>metrics.revenue</span>
-                            <span aria-hidden="true">·</span>
-                            <span>pipelines.stripe_sync</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <!-- The copilot exchange, at scale: the one place the product speaks. -->
+            <figure class="mt-14 border-l-2 border-accent pl-6 sm:pl-8">
+                <blockquote class="max-w-2xl text-[19px] leading-[1.45] font-medium tracking-[-0.015em] sm:text-[22px]">
+                    Two regions fell last month: West by 8.2% and DACH by 3.1%. West tracks a billing
+                    failure on the 11th; DACH is seasonal and will recover in September.
+                </blockquote>
+                <figcaption class="mt-4 text-[12.5px] text-muted-foreground">
+                    Syntexis copilot, asked <span class="font-medium text-foreground">“which regions lost revenue last month?”</span>
+                </figcaption>
+            </figure>
         </div>
     </section>
 </template>
