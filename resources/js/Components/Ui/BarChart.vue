@@ -19,7 +19,7 @@ function barHeight(value) {
 <template>
     <div class="w-full">
         <div class="flex items-end gap-1" :style="{ height: `${height}px` }">
-            <div v-for="(item, index) in data" :key="index" class="group flex h-full flex-1 flex-col justify-end">
+            <div v-for="(item, index) in data" :key="index" class="group flex h-full min-w-0 flex-1 flex-col justify-end">
                 <div class="flex h-full items-end justify-center gap-0.5">
                     <div
                         class="w-1/3 rounded-t bg-accent transition group-hover:opacity-80"
