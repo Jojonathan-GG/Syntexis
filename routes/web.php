@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\RedirectAuthenticatedFromLanding;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
@@ -36,11 +37,9 @@ Route::domain(config('app.domains.marketing'))->group(function () {
         ->middleware('throttle:10,1')
         ->name('contact.store');
 
-    Route::get('terms', fn () => view('placeholder', ['title' => 'Terms of Service']))
-        ->name('legal.terms');
+    Route::get('terms', fn () => Inertia::render('Landing/Legal/Terms'))->name('legal.terms');
 
-    Route::get('privacy', fn () => view('placeholder', ['title' => 'Privacy Policy']))
-        ->name('legal.privacy');
+    Route::get('privacy', fn () => Inertia::render('Landing/Legal/Privacy'))->name('legal.privacy');
 });
 
 /*
