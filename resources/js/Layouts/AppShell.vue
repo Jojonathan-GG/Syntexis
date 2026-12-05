@@ -352,7 +352,7 @@ onUnmounted(() => {
                 </CommandList>
             </CommandDialog>
 
-            <Toaster :duration="5000" />
+            <Toaster position="bottom-right" :duration="5000" :style="{ zIndex: 100 }" />
         </div>
     </TooltipProvider>
 </template>
