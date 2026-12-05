@@ -46,20 +46,48 @@ class LandingRoutingTest extends TestCase
 
     public function test_app_domain_root_redirects_to_dashboard(): void
     {
-        $this->bootWithAppDomain('app.test.local');
+        $this->bootWithDomains(app: 'app.test.local');
 
         $this->get('http://app.test.local/')
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect('http://app.test.local/dashboard');
+    }
+
+    public function test_marketing_and_app_hosts_only_serve_their_own_routes(): void
+    {
+        $this->bootWithDomains(app: 'app.test.local', marketing: 'test.local');
+
+        $this->get('http://test.local/')->assertOk();
+        $this->get('http://test.local/contact')->assertOk();
+        $this->get('http://app.test.local/contact')->assertNotFound();
+        $this->get('http://test.local/dashboard')->assertNotFound();
+        $this->get('http://test.local/login')->assertNotFound();
+        $this->get('http://app.test.local/login')->assertOk();
+    }
+
+    public function test_auth_urls_point_at_the_app_domain(): void
+    {
+        $this->bootWithDomains(app: 'app.test.local', marketing: 'test.local');
+
+        // Post-auth redirects are relative ('/dashboard'), so they only reach the
+        // dashboard when the sign-in page itself lives on the app host.
+        $this->assertSame('app.test.local', parse_url(route('login'), PHP_URL_HOST));
+        $this->assertSame('app.test.local', parse_url(route('dashboard'), PHP_URL_HOST));
+        $this->assertSame('test.local', parse_url(route('landing.index'), PHP_URL_HOST));
     }
 
     /**
-     * The app-domain root only exists once a domain split is configured, and routes
-     * are registered during boot, so the env var must be set before rebooting.
+     * Domains are read during route registration, so the env vars must be set
+     * before rebooting the application.
      */
-    private function bootWithAppDomain(string $domain): void
+    private function bootWithDomains(string $app, ?string $marketing = null): void
     {
-        putenv("APP_DOMAIN={$domain}");
-        $_ENV['APP_DOMAIN'] = $domain;
+        putenv("APP_DOMAIN={$app}");
+        $_ENV['APP_DOMAIN'] = $app;
+
+        if ($marketing !== null) {
+            putenv("MARKETING_DOMAIN={$marketing}");
+            $_ENV['MARKETING_DOMAIN'] = $marketing;
+        }
 
         $this->refreshApplication();
     }
@@ -67,7 +95,8 @@ class LandingRoutingTest extends TestCase
     protected function tearDown(): void
     {
         putenv('APP_DOMAIN');
-        unset($_ENV['APP_DOMAIN']);
+        putenv('MARKETING_DOMAIN');
+        unset($_ENV['APP_DOMAIN'], $_ENV['MARKETING_DOMAIN']);
 
         parent::tearDown();
     }

@@ -45,7 +45,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
 |--------------------------------------------------------------------------
 |
 | Everything that existed before the marketing split, unchanged, served on
-| the app subdomain.
+| the app subdomain. Auth routes live here too, so signing in only ever
+| happens on the app host and post-auth redirects to '/dashboard' resolve.
 |
 */
 Route::domain(config('app.domains.app'))->group(function () {
@@ -124,9 +125,9 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::delete('/profile/sessions', [ProfileController::class, 'destroyOtherSessions'])->name('profile.sessions.destroy-others');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     });
-});
 
-require __DIR__.'/auth.php';
+    require __DIR__.'/auth.php';
+});
 
 // Stripe webhooks are signature-verified by Cashier's VerifyWebhookSignature
 // middleware, so they are registered outside the `web` group (no CSRF token).
