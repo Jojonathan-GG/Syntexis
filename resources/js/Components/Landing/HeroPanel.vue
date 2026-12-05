@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import HeroNumberField from '@/Components/Landing/HeroNumberField.vue';
+import HeroShaderText from '@/Components/Landing/HeroShaderText.vue';
 
 defineProps({
     /** Lowest paid monthly price, from config — never hardcoded here. */
@@ -18,8 +19,7 @@ defineProps({
         <div class="relative mx-auto flex w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8 sm:py-24 lg:min-h-[560px] lg:py-28">
             <div class="max-w-[34rem]">
                 <h1 class="hero-head text-[42px] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-[58px] lg:text-[66px]">
-                    Insights,<br />
-                    not dashboards.
+                    <HeroShaderText :lines="['Insights,', 'not dashboards.']" :font-weight="800" />
                 </h1>
 
                 <p class="hero-lede mt-6 max-w-md text-[16px] leading-relaxed">
