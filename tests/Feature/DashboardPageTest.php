@@ -36,7 +36,7 @@ class DashboardPageTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Dashboard')
@@ -51,7 +51,7 @@ class DashboardPageTest extends TestCase
         [$organization, $user] = $this->workspace();
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Dashboard')
@@ -79,7 +79,7 @@ class DashboardPageTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('proposals', 1)
@@ -99,7 +99,7 @@ class DashboardPageTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('dashboard.status', 'draft')
@@ -115,7 +115,7 @@ class DashboardPageTest extends TestCase
         Dataset::withoutGlobalScopes()->whereKey($dataset->id)->delete();
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('dashboard.widgets.0.data', null));

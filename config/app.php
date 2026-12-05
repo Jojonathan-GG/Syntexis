@@ -5,6 +5,14 @@ return [
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),
+
+    // Empty/null means "no domain constraint", so local development serves every
+    // route on a single host. Production sets the apex and app subdomain hosts.
+    'domains' => [
+        'app' => env('APP_DOMAIN'),
+        'marketing' => env('MARKETING_DOMAIN'),
+    ],
+
     'timezone' => 'UTC',
     'locale' => env('APP_LOCALE', 'en'),
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),

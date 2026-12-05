@@ -28,7 +28,7 @@ class DashboardEmptyStateTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(
                 fn (AssertableInertia $page) => $page
