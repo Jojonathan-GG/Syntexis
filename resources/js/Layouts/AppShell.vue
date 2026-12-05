@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
+import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
 import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
