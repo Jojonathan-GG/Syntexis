@@ -117,7 +117,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                 </div>
 
                 <div class="flow__panes">
-                    <figure class="flow__pane" data-index="0">
+                    <figure class="flow__pane" :class="{ 'is-active': activeIndex === 0 }" data-index="0">
                         <div class="rounded-md border border-border bg-card p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">You asked</p>
                             <p class="mt-1.5 text-[14px] font-medium">
@@ -140,7 +140,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                         </figcaption>
                     </figure>
 
-                    <figure class="flow__pane" data-index="1">
+                    <figure class="flow__pane" :class="{ 'is-active': activeIndex === 1 }" data-index="1">
                         <div class="rounded-md border border-border bg-card p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">Proposed layout</p>
                             <div class="mt-3 grid grid-cols-3 gap-2">
@@ -168,7 +168,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                         </figcaption>
                     </figure>
 
-                    <figure class="flow__pane" data-index="2">
+                    <figure class="flow__pane" :class="{ 'is-active': activeIndex === 2 }" data-index="2">
                         <div class="rounded-md border border-border bg-card p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">Open alerts</p>
 
@@ -245,8 +245,14 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
         min-height: 220vh;
     }
 
-    .flow__grid {
-        align-items: start;
+    /*
+     * The copy column must stretch to the full row height, or the sticky child
+     * inside it has no distance to travel and never pins. Never align-items:
+     * start on this grid.
+     */
+    .flow__copy {
+        align-self: stretch;
+        grid-row: 1;
     }
 
     .flow__sticky {
@@ -314,15 +320,10 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
         transition: opacity 0.5s ease;
     }
 
-    .flow__pane:has(> div) {
-        opacity: 0.4;
+    .flow__pane.is-active {
+        opacity: 1;
     }
 }
 
 /* The fragment the pane is currently describing reads at full strength. */
-@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    .flow__panes:has(> .flow__pane:nth-child(1)) .flow__pane {
-        transition: opacity 0.5s ease;
-    }
-}
 </style>
