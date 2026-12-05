@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import LandingLayout from '@/Layouts/LandingLayout.vue';
 import HeroPanel from '@/Components/Landing/HeroPanel.vue';
+import LogoCarousel from '@/Components/Landing/LogoCarousel.vue';
 import HowItWorks from '@/Components/Landing/HowItWorks.vue';
 import WhatYouGet from '@/Components/Landing/WhatYouGet.vue';
 import PricingTiers from '@/Components/Landing/PricingTiers.vue';
@@ -18,6 +19,7 @@ defineProps({
 
     <LandingLayout>
         <HeroPanel :from-price="fromPrice" />
+        <LogoCarousel />
         <HowItWorks />
         <WhatYouGet />
         <PricingTiers :plans="plans" />
