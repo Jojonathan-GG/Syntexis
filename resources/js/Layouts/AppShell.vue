@@ -44,6 +44,8 @@ const user = computed(() => page.props.auth?.user);
 const openAlertCount = computed(() => page.props.openAlertCount ?? 0);
 
 const sidebarOpen = ref(false);
+const sidebarCollapsed = ref(false);
+const SIDEBAR_STORAGE_KEY = 'syntexis-sidebar-collapsed';
 const paletteOpen = ref(false);
 const searchQuery = ref('');
 const isDark = ref(false);
@@ -100,6 +102,10 @@ function selectPaletteItem(item) {
     router.visit(hrefFor(item));
 }
 
+function toggleSidebarCollapsed() {
+    sidebarCollapsed.value = !sidebarCollapsed.value;
+}
+
 function toggleTheme() {
     isDark.value = !isDark.value;
     document.documentElement.classList.toggle('dark', isDark.value);
@@ -116,6 +122,10 @@ function handleKeydown(event) {
         paletteOpen.value = false;
     }
 }
+
+watch(sidebarCollapsed, (collapsed) => {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? 'true' : 'false');
+});
 
 watch(
     () => [page.props.flash?.success, page.props.flash?.error],
@@ -135,6 +145,7 @@ watch(
 
 onMounted(() => {
     isDark.value = document.documentElement.classList.contains('dark');
+    sidebarCollapsed.value = localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
     window.addEventListener('keydown', handleKeydown);
 });
 
@@ -148,13 +159,25 @@ onUnmounted(() => {
         <div class="min-h-screen bg-background text-foreground">
             <!-- Desktop sidebar -->
             <aside
-                class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card lg:flex"
+                class="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex"
+                :class="sidebarCollapsed ? 'w-16' : 'w-64'"
             >
-                <div class="flex h-16 items-center px-5">
+                <div class="flex h-16 items-center" :class="sidebarCollapsed ? 'justify-center' : 'justify-between px-5'">
                     <Icon name="layers" :size="20" class="text-foreground" />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                        @click="toggleSidebarCollapsed"
+                    >
+                        <Icon :name="sidebarCollapsed ? 'chevron-right' : 'chevron-left'" :size="16" />
+                    </Button>
                 </div>
 
-                <div class="px-3 py-4">
+                <div
+                    v-if="!sidebarCollapsed"
+                    class="px-3 py-4"
+                >
                     <div class="flex items-center gap-2.5 rounded-md border border-border bg-muted px-3 py-2">
                         <div class="flex h-7 w-7 items-center justify-center rounded-sm bg-primary text-[11px] font-bold text-primary-foreground">
                             {{ organizationInitial }}
@@ -166,44 +189,69 @@ onUnmounted(() => {
                         <Icon name="chevron-down" :size="14" class="text-muted-foreground" />
                     </div>
                 </div>
+                <div
+                    v-else
+                    class="flex justify-center py-4"
+                >
+                    <div class="flex h-7 w-7 items-center justify-center rounded-sm bg-primary text-[11px] font-bold text-primary-foreground">
+                        {{ organizationInitial }}
+                    </div>
+                </div>
 
-                <nav class="flex-1 space-y-1 overflow-y-auto px-3">
-                    <p class="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Workspace</p>
-                    <Link
-                        v-for="item in navigation"
-                        :key="item.route"
-                        :href="hrefFor(item)"
-                        class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
-                        :class="isActive(item)
-                            ? 'bg-muted text-foreground shadow-sm'
-                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
-                    >
-                        <Icon :name="item.icon" :size="17" />
-                        <span class="flex-1">{{ item.label }}</span>
-                        <span
-                            v-if="item.route === 'insights.index' && openAlertCount"
-                            class="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground"
-                        >
-                            {{ openAlertCount }}
-                        </span>
-                    </Link>
+                <nav class="flex-1 space-y-1 overflow-y-auto px-3" :class="sidebarCollapsed ? 'px-2' : 'px-3'">
+                    <p
+                        v-if="!sidebarCollapsed"
+                        class="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                    >Workspace</p>
+                    <Tooltip v-for="item in navigation" :key="item.route">
+                        <TooltipTrigger as-child>
+                            <Link
+                                :href="hrefFor(item)"
+                                class="flex items-center rounded-md text-sm font-medium transition"
+                                :class="[
+                                    sidebarCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-3 py-2',
+                                    isActive(item)
+                                        ? 'bg-muted text-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                                ]"
+                            >
+                                <Icon :name="item.icon" :size="17" />
+                                <span
+                                    v-if="!sidebarCollapsed"
+                                    class="flex-1"
+                                >{{ item.label }}</span>
+                                <span
+                                    v-if="!sidebarCollapsed && item.route === 'insights.index' && openAlertCount"
+                                    class="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground"
+                                >
+                                    {{ openAlertCount }}
+                                </span>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent v-if="sidebarCollapsed" side="right">
+                            {{ item.label }}
+                        </TooltipContent>
+                    </Tooltip>
                 </nav>
 
-                <div class="border-t border-border p-3">
+                <div class="border-t border-border p-3" :class="sidebarCollapsed ? 'px-2' : ''">
                     <Link
                         :href="hrefFor({ route: 'profile.edit' })"
-                        class="flex items-center gap-3 rounded-md px-2 py-2 transition hover:bg-muted"
+                        class="flex items-center rounded-md transition hover:bg-muted"
+                        :class="sidebarCollapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2 py-2'"
                     >
                         <Avatar class="h-8 w-8">
                             <AvatarFallback :style="{ background: userAvatarColor }" class="text-xs font-bold text-white">
                                 {{ userInitial }}
                             </AvatarFallback>
                         </Avatar>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-xs font-semibold">{{ user?.name }}</p>
-                            <p class="truncate text-[10px] capitalize text-muted-foreground">{{ user?.role }}</p>
-                        </div>
-                        <Icon name="settings" :size="15" class="text-muted-foreground" />
+                        <template v-if="!sidebarCollapsed">
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-semibold">{{ user?.name }}</p>
+                                <p class="truncate text-[10px] capitalize text-muted-foreground">{{ user?.role }}</p>
+                            </div>
+                            <Icon name="settings" :size="15" class="text-muted-foreground" />
+                        </template>
                     </Link>
                 </div>
             </aside>
@@ -240,7 +288,7 @@ onUnmounted(() => {
             </Sheet>
 
             <!-- Main -->
-            <div class="lg:pl-64">
+            <div :class="sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'">
                 <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
                     <Button variant="ghost" size="icon" class="lg:hidden" aria-label="Toggle navigation" @click="sidebarOpen = true">
                         <Icon name="menu" :size="20" />
