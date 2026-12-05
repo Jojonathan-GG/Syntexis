@@ -1,10 +1,15 @@
 <script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from '@/Components/Ui/Icon.vue';
 
 /**
  * Three things Syntexis takes off your plate. The copy pane is pinned and swaps
- * as you scroll the fragments beside it — the content is a sequence, so it earns
- * the page's one scroll choreography (static and stacked without support).
+ * as you scroll the fragments beside it.
+ *
+ * The pin is plain CSS, so it works in every browser; only the swap needs
+ * observation. An IntersectionObserver decides which fragment owns the pane —
+ * no scroll listener, and the static stacked layout remains the base case for
+ * narrow screens and reduced motion.
  */
 const items = [
     {
@@ -12,32 +17,71 @@ const items = [
         title: 'Reading the data',
         body: 'Ask in plain language. The copilot answers from your own connections, pipelines and metrics — and names which ones it used.',
         icon: 'sparkles',
-        accordion: false,
     },
     {
         key: 'widgets',
         title: 'Choosing the widgets',
         body: 'The dashboard proposes a layout for the shape your data actually has, then revises it as the data moves. You approve or dismiss.',
         icon: 'grid',
-        accordion: false,
     },
     {
         key: 'breakage',
         title: 'Watching for breakage',
         body: 'Failed runs and anomalous metrics arrive as named events with an owner and a suggested fix — not a red dot you go hunting for.',
         icon: 'bell',
-        accordion: false,
     },
 ];
+
+const root = ref(null);
+const activeIndex = ref(0);
+
+let observer = null;
+
+/**
+ * The fragment nearest the middle of the viewport owns the pinned copy.
+ *
+ * @type {IntersectionObserverCallback}
+ */
+const handleIntersections = (entries) => {
+    const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+    if (visible.length > 0) {
+        activeIndex.value = Number(visible[0].target.dataset.index ?? 0);
+    }
+};
+
+onMounted(() => {
+    const element = root.value;
+
+    if (!element) {
+        return;
+    }
+
+    observer = new IntersectionObserver(handleIntersections, {
+        root: null,
+        // A narrow band across the middle: the fragment crossing it is the active one.
+        rootMargin: '-42% 0px -42% 0px',
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+    });
+
+    element.querySelectorAll('[data-index]').forEach((pane) => observer.observe(pane));
+});
+
+onBeforeUnmount(() => {
+    observer?.disconnect();
+});
+
+const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
 </script>
 
 <template>
-    <section class="flow" data-flow>
+    <section ref="root" class="flow">
         <div class="mx-auto w-full max-w-6xl px-5 sm:px-8">
-            <div class="flow__pin">
-                <div class="flow__grid">
-                    <!-- Pinned copy: one item visible at a time once choreography applies. -->
-                    <div class="flow__copy">
+            <div class="flow__grid">
+                <div class="flow__copy">
+                    <div class="flow__sticky">
                         <h2 class="flow__head text-[28px] leading-[1.1] font-extrabold tracking-[-0.035em] sm:text-[34px]">
                             Once the data is flowing, three things stop being your job.
                         </h2>
@@ -47,104 +91,110 @@ const items = [
                                 v-for="(item, index) in items"
                                 :key="item.key"
                                 class="flow__item"
-                                :class="`flow__item--${index + 1}`"
+                                :class="{ 'is-active': activeIndex === index }"
+                                :aria-hidden="activeIndex !== index ? 'true' : undefined"
                             >
                                 <Icon :name="item.icon" :size="18" class="text-accent" />
-                                <h3 class="mt-4 text-[17px] leading-snug font-bold tracking-[-0.015em]">
+                                <h3 class="mt-4 text-[18px] leading-snug font-bold tracking-[-0.015em]">
                                     {{ item.title }}
                                 </h3>
-                                <p class="mt-2 max-w-sm text-[14px] leading-relaxed text-muted-foreground">
+                                <p class="mt-2 max-w-sm text-[14.5px] leading-relaxed text-muted-foreground">
                                     {{ item.body }}
                                 </p>
                             </article>
                         </div>
+
+                        <!-- Position marker: which of the three is speaking. -->
+                        <div class="flow__marker" aria-hidden="true">
+                            <span
+                                v-for="(item, index) in items"
+                                :key="item.key"
+                                class="flow__tick"
+                                :class="{ 'is-active': activeIndex === index }"
+                            />
+                        </div>
                     </div>
+                </div>
 
-                    <!-- Scrolling fragments: what each claim looks like in the product. -->
-                    <div class="flow__panes">
-                        <figure class="flow__pane">
-                            <div class="rounded-md border border-border bg-card p-4">
-                                <p class="text-[11.5px] font-semibold text-muted-foreground">
-                                    You asked
-                                </p>
-                                <p class="mt-1.5 text-[14px] font-medium">
-                                    Which regions lost revenue last month, and by how much?
-                                </p>
+                <div class="flow__panes">
+                    <figure class="flow__pane" data-index="0">
+                        <div class="rounded-md border border-border bg-card p-4">
+                            <p class="text-[11.5px] font-semibold text-muted-foreground">You asked</p>
+                            <p class="mt-1.5 text-[14px] font-medium">
+                                Which regions lost revenue last month, and by how much?
+                            </p>
 
-                                <div class="mt-4 border-l-2 border-accent pl-4">
-                                    <p class="text-[13.5px] leading-relaxed">
-                                        Two regions fell: <span class="font-semibold">West −8.2%</span> and
-                                        <span class="font-semibold">DACH −3.1%</span>. West tracks a billing
-                                        failure on Aug 11; DACH is seasonal.
+                            <div class="mt-4 border-l-2 border-accent pl-4">
+                                <p class="text-[13.5px] leading-relaxed">
+                                    Two regions fell: <span class="font-semibold">West −8.2%</span> and
+                                    <span class="font-semibold">DACH −3.1%</span>. West tracks a billing
+                                    failure on Aug 11; DACH is seasonal.
+                                </p>
+                                <p class="mt-2.5 font-mono text-[10.5px] text-muted-foreground">
+                                    metrics.revenue · pipelines.stripe_sync
+                                </p>
+                            </div>
+                        </div>
+                        <figcaption class="mt-3 text-[12px] text-muted-foreground">
+                            The copilot answers from your data and cites what it read.
+                        </figcaption>
+                    </figure>
+
+                    <figure class="flow__pane" data-index="1">
+                        <div class="rounded-md border border-border bg-card p-4">
+                            <p class="text-[11.5px] font-semibold text-muted-foreground">Proposed layout</p>
+                            <div class="mt-3 grid grid-cols-3 gap-2">
+                                <div class="col-span-3 rounded-[4px] border border-border px-2.5 py-2">
+                                    <p class="font-mono text-[10.5px] text-muted-foreground">revenue_by_region</p>
+                                </div>
+                                <div class="col-span-2 rounded-[4px] border border-accent/40 bg-accent/[0.04] px-2.5 py-2">
+                                    <p class="font-mono text-[10.5px]">churn_trend</p>
+                                </div>
+                                <div class="rounded-[4px] border border-border px-2.5 py-2">
+                                    <p class="font-mono text-[10.5px] text-muted-foreground">run_health</p>
+                                </div>
+                            </div>
+                            <div class="mt-3 flex items-center gap-2">
+                                <span class="rounded-[4px] bg-primary px-2 py-1 text-[10.5px] font-semibold text-primary-foreground">
+                                    Accept
+                                </span>
+                                <span class="rounded-[4px] border border-border px-2 py-1 text-[10.5px] font-semibold text-muted-foreground">
+                                    Dismiss
+                                </span>
+                            </div>
+                        </div>
+                        <figcaption class="mt-3 text-[12px] text-muted-foreground">
+                            The dashboard suggests a shape for your data. You decide.
+                        </figcaption>
+                    </figure>
+
+                    <figure class="flow__pane" data-index="2">
+                        <div class="rounded-md border border-border bg-card p-4">
+                            <p class="text-[11.5px] font-semibold text-muted-foreground">Open alerts</p>
+
+                            <div class="mt-3 space-y-3">
+                                <div class="border-l-2 border-destructive pl-3">
+                                    <p class="text-[12.5px] leading-snug font-semibold">
+                                        stripe_sync failed: auth token expired
                                     </p>
-                                    <p class="mt-2.5 font-mono text-[10.5px] text-muted-foreground">
-                                        metrics.revenue · pipelines.stripe_sync
+                                    <p class="mt-1 text-[11px] text-muted-foreground">
+                                        Reconnect the Stripe key — owner: Dana
+                                    </p>
+                                </div>
+                                <div class="border-l-2 border-warning pl-3">
+                                    <p class="text-[12.5px] leading-snug font-semibold">
+                                        Churn anomalous in West (+8% vs. 30-day mean)
+                                    </p>
+                                    <p class="mt-1 text-[11px] text-muted-foreground">
+                                        Correlated with the Aug 11 billing failure
                                     </p>
                                 </div>
                             </div>
-                            <figcaption class="mt-3 text-[12px] text-muted-foreground">
-                                The copilot answers from your data and cites what it read.
-                            </figcaption>
-                        </figure>
-
-                        <figure class="flow__pane">
-                            <div class="rounded-md border border-border bg-card p-4">
-                                <p class="text-[11.5px] font-semibold text-muted-foreground">
-                                    Proposed layout
-                                </p>
-                                <div class="mt-3 grid grid-cols-3 gap-2">
-                                    <div class="col-span-3 rounded-[4px] border border-border px-2.5 py-2">
-                                        <p class="font-mono text-[10.5px] text-muted-foreground">revenue_by_region</p>
-                                    </div>
-                                    <div class="col-span-2 rounded-[4px] border border-accent/40 bg-accent/[0.04] px-2.5 py-2">
-                                        <p class="font-mono text-[10.5px]">churn_trend</p>
-                                    </div>
-                                    <div class="rounded-[4px] border border-border px-2.5 py-2">
-                                        <p class="font-mono text-[10.5px] text-muted-foreground">run_health</p>
-                                    </div>
-                                </div>
-                                <div class="mt-3 flex items-center gap-2">
-                                    <span class="rounded-[4px] bg-primary px-2 py-1 text-[10.5px] font-semibold text-primary-foreground">
-                                        Accept
-                                    </span>
-                                    <span class="rounded-[4px] border border-border px-2 py-1 text-[10.5px] font-semibold text-muted-foreground">
-                                        Dismiss
-                                    </span>
-                                </div>
-                            </div>
-                            <figcaption class="mt-3 text-[12px] text-muted-foreground">
-                                The dashboard suggests a shape for your data. You decide.
-                            </figcaption>
-                        </figure>
-
-                        <figure class="flow__pane">
-                            <div class="rounded-md border border-border bg-card p-4">
-                                <p class="text-[11.5px] font-semibold text-muted-foreground">Open alerts</p>
-
-                                <div class="mt-3 space-y-3">
-                                    <div class="border-l-2 border-destructive pl-3">
-                                        <p class="text-[12.5px] leading-snug font-semibold">
-                                            stripe_sync failed: auth token expired
-                                        </p>
-                                        <p class="mt-1 text-[11px] text-muted-foreground">
-                                            Reconnect the Stripe key — owner: Dana
-                                        </p>
-                                    </div>
-                                    <div class="border-l-2 border-warning pl-3">
-                                        <p class="text-[12.5px] leading-snug font-semibold">
-                                            Churn anomalous in West (+8% vs. 30-day mean)
-                                        </p>
-                                        <p class="mt-1 text-[11px] text-muted-foreground">
-                                            Correlated with the Aug 11 billing failure
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <figcaption class="mt-3 text-[12px] text-muted-foreground">
-                                Every breakage arrives named, with an owner and a next step.
-                            </figcaption>
-                        </figure>
-                    </div>
+                        </div>
+                        <figcaption class="mt-3 text-[12px] text-muted-foreground">
+                            Every breakage arrives named, with an owner and a next step.
+                        </figcaption>
+                    </figure>
                 </div>
             </div>
         </div>
@@ -153,9 +203,8 @@ const items = [
 
 <style scoped>
 /*
- * Base (no view-timeline, reduced motion, or narrow screens): the complete
- * static page — copy stacked above the three fragments. The choreography only
- * ever replaces this with the same content, never with less of it.
+ * Base: the complete static page — copy, then the three fragments. This is what
+ * narrow screens and reduced-motion visitors get, with no pin and no swap.
  */
 .flow {
     border-bottom: 1px solid var(--border);
@@ -169,7 +218,7 @@ const items = [
 
 .flow__items {
     display: grid;
-    gap: 2rem;
+    gap: 2.5rem;
     margin-top: 2rem;
 }
 
@@ -179,130 +228,101 @@ const items = [
     padding-bottom: 5rem;
 }
 
+.flow__marker {
+    display: none;
+}
+
 @media (min-width: 64rem) {
     .flow__grid {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
         gap: 4rem;
     }
 }
 
-@supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
-        /* The tall track owns the timeline the pinned copy consumes. */
-        .flow {
-            view-timeline: --flow block;
-            min-height: 240vh;
-        }
-
-        .flow__pin {
-            position: sticky;
-            top: 4.5rem;
-            display: flex;
-            align-items: center;
-            min-height: 100vh;
-            padding-block: 4rem;
-        }
-
-        /* Copy pane: three items share one cell and swap on the track's timeline. */
-        .flow__items {
-            display: grid;
-            margin-top: 2.5rem;
-        }
-
-        .flow__item {
-            grid-area: 1 / 1;
-            animation-timing-function: linear;
-            animation-fill-mode: both;
-            animation-timeline: --flow;
-            animation-range: contain 0% contain 100%;
-        }
-
-        .flow__item--1 {
-            animation-name: flow-first;
-        }
-
-        .flow__item--2 {
-            animation-name: flow-middle;
-        }
-
-        .flow__item--3 {
-            animation-name: flow-last;
-        }
-
-        /* Fragments scroll past the pinned copy, fading in on their own timeline. */
-        .flow__panes {
-            padding-block: 22vh;
-        }
-
-        .flow__pane {
-            min-height: 56vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            animation: flow-pane-in linear both;
-            animation-timeline: view();
-            animation-range: entry 5% cover 32%;
-        }
-    }
-}
-
-@keyframes flow-first {
-    0%,
-    26% {
-        opacity: 1;
-        transform: none;
+/* The pin: plain CSS, so it works without any modern timeline support. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    .flow {
+        min-height: 220vh;
     }
 
-    34%,
-    100% {
-        opacity: 0;
-        transform: translateY(-10px);
+    .flow__grid {
+        align-items: start;
     }
-}
 
-@keyframes flow-middle {
-    0%,
-    26% {
+    .flow__sticky {
+        position: sticky;
+        top: 0;
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+        justify-content: center;
+        padding-block: 4rem;
+    }
+
+    /* One cell each, stacked on top of one another, swapping by opacity. */
+    .flow__items {
+        display: grid;
+        margin-top: 2.5rem;
+        min-height: 11rem;
+    }
+
+    .flow__item {
+        grid-area: 1 / 1;
         opacity: 0;
         transform: translateY(10px);
+        transition:
+            opacity 0.45s ease,
+            transform 0.45s ease;
+        pointer-events: none;
     }
 
-    34%,
-    58% {
+    .flow__item.is-active {
         opacity: 1;
         transform: none;
+        pointer-events: auto;
     }
 
-    66%,
-    100% {
-        opacity: 0;
-        transform: translateY(-10px);
+    .flow__marker {
+        display: flex;
+        gap: 0.375rem;
+        margin-top: 1.75rem;
+    }
+
+    .flow__tick {
+        width: 1.5rem;
+        height: 2px;
+        background: var(--border);
+        transition: background-color 0.45s ease;
+    }
+
+    .flow__tick.is-active {
+        background: var(--accent);
+    }
+
+    .flow__panes {
+        display: grid;
+        gap: 0;
+        padding-block: 30vh;
+    }
+
+    .flow__pane {
+        display: flex;
+        min-height: 62vh;
+        flex-direction: column;
+        justify-content: center;
+        opacity: 0.4;
+        transition: opacity 0.5s ease;
+    }
+
+    .flow__pane:has(> div) {
+        opacity: 0.4;
     }
 }
 
-@keyframes flow-last {
-    0%,
-    58% {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    66%,
-    100% {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-@keyframes flow-pane-in {
-    from {
-        opacity: 0.35;
-        transform: translateY(16px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
+/* The fragment the pane is currently describing reads at full strength. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    .flow__panes:has(> .flow__pane:nth-child(1)) .flow__pane {
+        transition: opacity 0.5s ease;
     }
 }
 </style>
