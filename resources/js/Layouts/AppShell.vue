@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
+import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
 import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
@@ -352,7 +353,7 @@ onUnmounted(() => {
                 </CommandList>
             </CommandDialog>
 
-            <Toaster :duration="5000" />
+            <Toaster position="bottom-right" :duration="5000" :style="{ zIndex: 100 }" />
         </div>
     </TooltipProvider>
 </template>

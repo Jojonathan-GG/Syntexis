@@ -27,5 +27,6 @@ Homestead.yaml
 Thumbs.db
 
 .superpowers/
+.worktrees/
 
 .kilo/

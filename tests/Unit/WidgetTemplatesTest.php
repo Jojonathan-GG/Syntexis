@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class WidgetTemplatesTest extends TestCase
 {
-    public function test_catalog_contains_all_phase_one_templates(): void
+    public function test_catalog_contains_all_templates(): void
     {
         $expected = [
             'stat_card',
@@ -21,9 +21,39 @@ class WidgetTemplatesTest extends TestCase
             'alerts_feed',
             'activity_feed',
             'top_datasets',
+            'anomaly_flag',
         ];
 
         $this->assertSame($expected, WidgetTemplates::catalog());
+    }
+
+    public function test_anomaly_flag_rejects_unknown_template_params(): void
+    {
+        $errors = WidgetTemplates::validateInstance([
+            'id' => 'w_anomaly',
+            'template' => 'anomaly_flag',
+            'title' => 'Anomaly',
+            'dataset_id' => 1,
+            'params' => ['metric' => 123],
+            'origin' => 'ai_accepted',
+            'hidden' => false,
+            'section' => 'overview',
+        ]);
+
+        $this->assertNotEmpty(array_filter($errors, fn (string $error): bool => str_contains($error, 'metric')));
+
+        $errors = WidgetTemplates::validateInstance([
+            'id' => 'w_anomaly',
+            'template' => 'anomaly_flag',
+            'title' => 'Anomaly',
+            'dataset_id' => null,
+            'params' => ['metric' => 'amount'],
+            'origin' => 'ai_accepted',
+            'hidden' => false,
+            'section' => 'overview',
+        ]);
+
+        $this->assertNotEmpty(array_filter($errors, fn (string $error): bool => str_contains($error, 'dataset_id')));
     }
 
     public function test_validate_instance_rejects_unknown_template(): void

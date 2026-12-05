@@ -33,9 +33,9 @@ class DashboardEmptyStateTest extends TestCase
             ->assertInertia(
                 fn (AssertableInertia $page) => $page
                     ->component('Dashboard')
-                    ->where('recentRuns', [])
-                    ->where('alerts', [])
-                    ->where('topDatasets', [])
+                    ->where('dashboard', null)
+                    ->where('proposals', [])
+                    ->where('datasets', [])
             );
     }
 

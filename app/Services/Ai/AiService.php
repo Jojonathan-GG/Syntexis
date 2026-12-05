@@ -133,6 +133,31 @@ class AiService
     }
 
     /**
+     * Single non-streaming call with no tools, for structured-JSON consumers
+     * (e.g. the dashboard curator) that must not ride the tool-calling loop.
+     *
+     * @param  array<int, array<string, mixed>>  $messages
+     */
+    public function runForJson(array $messages): string
+    {
+        $this->ensureConfigured();
+
+        $response = $this->send([
+            'model' => $this->settings->model,
+            'messages' => $messages,
+            'max_tokens' => max(1, (int) config('ai.max_output_tokens', 800)),
+        ], false);
+
+        if ($response->failed()) {
+            throw new AiException($this->providerMessage($response));
+        }
+
+        $content = $response->json('choices.0.message.content');
+
+        return is_string($content) ? $content : '';
+    }
+
+    /**
      * @return array{summary: string, generated_at: string}
      */
     public function analyze(): array
