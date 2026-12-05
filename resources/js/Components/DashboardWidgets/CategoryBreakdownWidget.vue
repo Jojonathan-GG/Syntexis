@@ -4,12 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import EmptyState from '@/Components/Ui/EmptyState.vue';
 import { formatNumber } from './format';
 
-defineProps({
+const props = defineProps({
     widget: { type: Object, required: true },
     data: { type: Object, default: null },
 });
 
-const maxValue = computed(() => Math.max(1, ...((data?.segments ?? []).map((segment) => Number(segment.value) || 0))));
+const maxValue = computed(() => Math.max(1, ...((props.data?.segments ?? []).map((segment) => Number(segment.value) || 0))));
 </script>
 
 <template>

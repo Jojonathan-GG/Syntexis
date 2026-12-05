@@ -5,12 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import EmptyState from '@/Components/Ui/EmptyState.vue';
 import { formatNumber } from './format';
 
-defineProps({
+const props = defineProps({
     widget: { type: Object, required: true },
     data: { type: Object, default: null },
 });
 
-const maxRecords = computed(() => Math.max(1, ...((data?.datasets ?? []).map((dataset) => Number(dataset.record_count) || 0))));
+const maxRecords = computed(() => Math.max(1, ...((props.data?.datasets ?? []).map((dataset) => Number(dataset.record_count) || 0))));
 </script>
 
 <template>
