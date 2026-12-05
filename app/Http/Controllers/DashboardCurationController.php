@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\AiDashboardCurator;
 use App\Models\Dashboard;
 use App\Models\DashboardProposal;
 use App\Models\Dataset;
+use App\Services\Dashboard\AiDashboardCuratorAiResolver;
+use App\Services\Dashboard\PromptBuilder;
 use App\Services\Dashboard\SnapshotBuilder;
 use App\Services\Dashboard\WidgetTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class DashboardCurationController extends Controller
 {
@@ -235,6 +239,41 @@ class DashboardCurationController extends Controller
         $proposal->forceFill(['status' => 'dismissed'])->save();
 
         return back()->with('success', 'Suggestion dismissed.');
+    }
+
+    public function curate(AiDashboardCuratorAiResolver $resolver, PromptBuilder $promptBuilder): RedirectResponse
+    {
+        $dashboard = $this->centralDashboard();
+
+        $ai = $resolver->resolve((int) auth()->user()->organization_id);
+
+        if ($ai === null) {
+            return back()->with('error', 'AI is not configured yet. Add a provider and API key in Settings → Admin.');
+        }
+
+        $before = DashboardProposal::withoutGlobalScopes()
+            ->where('dashboard_id', $dashboard->id)
+            ->where('origin', 'ai')
+            ->count();
+
+        try {
+            (new AiDashboardCurator((int) auth()->user()->organization_id))->handle($resolver, $promptBuilder);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'The AI curator could not be reached. Try again in a moment.');
+        }
+
+        $after = DashboardProposal::withoutGlobalScopes()
+            ->where('dashboard_id', $dashboard->id)
+            ->where('origin', 'ai')
+            ->count();
+
+        if ($after === $before) {
+            return back()->with('success', 'No suggestions right now — your dashboard looks good.');
+        }
+
+        return back()->with('success', 'New suggestions are ready below.');
     }
 
     private function centralDashboard(): Dashboard

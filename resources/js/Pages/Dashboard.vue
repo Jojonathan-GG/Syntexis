@@ -31,12 +31,32 @@ const props = defineProps({
     dashboard: { type: Object, default: null },
     proposals: { type: Array, default: () => [] },
     datasets: { type: Array, default: () => [] },
+    aiConfigured: { type: Boolean, default: false },
 });
 
 const page = usePage();
 const firstName = computed(() => (page.props.auth?.user?.name ?? '').split(' ')[0]);
 const greeting = computed(() => (firstName.value ? `Good to see you, ${firstName.value}` : 'Workspace overview'));
 const editing = ref(false);
+const curating = ref(false);
+
+function requestSuggestions() {
+    if (curating.value) {
+        return;
+    }
+
+    curating.value = true;
+    router.post(
+        route('dashboard.curate'),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                curating.value = false;
+            },
+        },
+    );
+}
 const addDialogOpen = ref(false);
 const widgets = ref([]);
 const newWidget = ref({ template: 'stat_card', title: '', dataset_id: null, field: '' });
@@ -224,6 +244,9 @@ function dismissProposal(proposalId) {
                     <CardTitle class="flex items-center gap-2 text-sm font-bold tracking-[-0.015em]">
                         <Icon name="sparkles" :size="15" class="text-accent" /> Suggested for you
                         <Badge variant="outline">{{ proposals.length }}</Badge>
+                        <Button v-if="aiConfigured" class="ml-auto" size="sm" variant="outline" :disabled="curating" @click="requestSuggestions">
+                            <Icon name="sparkles" :size="13" :class="curating ? 'animate-pulse' : ''" /> {{ curating ? 'Thinking…' : 'Suggest improvements' }}
+                        </Button>
                     </CardTitle>
                 </CardHeader>
                 <CardContent class="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -242,6 +265,12 @@ function dismissProposal(proposalId) {
 
             <div v-if="editing" class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                 <Icon name="move" :size="14" /> Reorder widgets with the arrow controls. Hidden widgets will not appear on the dashboard.
+            </div>
+
+            <div v-if="!proposals.length && aiConfigured" class="flex justify-end">
+                <Button size="sm" variant="outline" :disabled="curating" @click="requestSuggestions">
+                    <Icon name="sparkles" :size="13" :class="curating ? 'animate-pulse' : ''" /> {{ curating ? 'AI is reviewing your dashboard…' : 'Suggest improvements with AI' }}
+                </Button>
             </div>
 
             <section v-if="overviewWidgets.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

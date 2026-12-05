@@ -12,6 +12,7 @@ use App\Models\Dataset;
 use App\Models\Metric;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
+use App\Services\Ai\AiService;
 use App\Services\Dashboard\SnapshotBuilder;
 use Carbon\Carbon;
 use Inertia\Inertia;
@@ -96,6 +97,7 @@ class DashboardController extends Controller
                 ->orderBy('id')
                 ->get(['id', 'kind', 'origin', 'payload', 'rationale']) ?? [],
             'datasets' => Dataset::query()->orderBy('name')->get(['id', 'name']),
+            'aiConfigured' => (new AiService)->isConfigured(),
             // Kept temporarily until Task 12 replaces the legacy dashboard template.
             'stats' => [
                 'connections' => Connection::count(),
