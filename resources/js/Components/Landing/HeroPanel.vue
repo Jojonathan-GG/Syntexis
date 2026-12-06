@@ -10,7 +10,7 @@ defineProps({
 
 <template>
     <section class="hero-surface relative isolate overflow-clip">
-        <HeroNumberField :on-dark="false" />
+        <HeroNumberField />
 
         <!-- Legibility scrim: the field stays visible on the right, the copy sits on ink. -->
         <div class="hero-scrim absolute inset-0" aria-hidden="true" />
@@ -52,57 +52,45 @@ defineProps({
 
 <style scoped>
 /*
- * The hero sits on the page surface and lets the digit field carry the
- * contrast, so it reads as the opening of the same light page rather than a
- * separate dark block.
+ * The hero is the app's inverted surface: it uses --foreground as its ground
+ * and --background as its ink, so it flips correctly in dark mode without a
+ * second palette.
  */
 .hero-surface {
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
 }
 
 .hero-scrim {
     background: linear-gradient(
         100deg,
-        var(--background) 0%,
-        var(--background) 34%,
-        color-mix(in oklab, var(--background) 88%, transparent) 52%,
-        color-mix(in oklab, var(--background) 22%, transparent) 78%,
+        var(--foreground) 0%,
+        var(--foreground) 34%,
+        color-mix(in oklab, var(--foreground) 88%, transparent) 52%,
+        color-mix(in oklab, var(--foreground) 22%, transparent) 78%,
         transparent 100%
     );
 }
 
 .hero-head {
-    color: var(--foreground);
+    color: var(--background);
 }
 
 .hero-lede {
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--background) 68%, transparent);
 }
 
 .hero-foot {
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--background) 52%, transparent);
 }
 
 .hero-ghost {
-    border-color: var(--border);
-    color: var(--foreground);
+    border-color: color-mix(in oklab, var(--background) 26%, transparent);
+    color: var(--background);
 }
 
 .hero-ghost:hover {
-    border-color: color-mix(in oklab, var(--foreground) 34%, transparent);
-    background: color-mix(in oklab, var(--foreground) 5%, transparent);
-}
-
-/*
- * On phones the field would run straight through the lede and the buttons, so
- * it is fenced into the upper right: the copy below reads on clean paper.
- */
-@media (max-width: 639px) {
-    .hero-scrim {
-        background:
-            linear-gradient(180deg, transparent 0%, transparent 30%, var(--background) 58%, var(--background) 100%),
-            linear-gradient(100deg, var(--background) 0%, var(--background) 42%, transparent 94%);
-    }
+    border-color: color-mix(in oklab, var(--background) 46%, transparent);
+    background: color-mix(in oklab, var(--background) 8%, transparent);
 }
 </style>

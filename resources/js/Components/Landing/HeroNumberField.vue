@@ -67,7 +67,7 @@ const readTokens = () => {
 const buildCells = () => {
     cells = [];
 
-    const chartFrom = Math.floor(cols * (window.innerWidth < 640 ? 0.52 : 0.42));
+    const chartFrom = Math.floor(cols * 0.42);
     const chartCols = Math.max(1, cols - chartFrom);
 
     for (let row = 0; row < rows; row += 1) {
@@ -267,21 +267,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="host" class="hero-field pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div ref="host" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <canvas ref="canvas" class="absolute top-0 left-0 block opacity-90" />
     </div>
 </template>
-
-<style scoped>
-/* Let the digit field dissolve into the page instead of ending on a hard edge. */
-.hero-field {
-    mask-image: linear-gradient(180deg, black 0%, black 74%, transparent 100%);
-}
-
-/* Phones have no room beside the copy, so the field drops to a watermark. */
-@media (max-width: 639px) {
-    .hero-field canvas {
-        opacity: 0.42;
-    }
-}
-</style>
