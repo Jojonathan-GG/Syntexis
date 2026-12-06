@@ -58,13 +58,14 @@ const brands = [
 
 <style scoped>
 /*
- * The strip is a quiet continuation of the hero: same page surface, one rule
- * underneath, so it does not split the light page in two.
+ * The connector strip continues the hero instead of interrupting it: it reuses
+ * the same inverted surface, so hero -> logos -> dark stack reads as one dark
+ * opening chapter rather than a light island between two blacks.
  */
 .connector-band {
-    background: var(--background);
-    color: var(--foreground);
-    border-bottom: 1px solid var(--border);
+    background: var(--foreground);
+    color: var(--background);
+    border-bottom: 1px solid color-mix(in oklab, var(--background) 10%, transparent);
 }
 
 .connector-label {
@@ -73,7 +74,7 @@ const brands = [
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--background) 46%, transparent);
 }
 
 .marquee {
@@ -95,7 +96,7 @@ const brands = [
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--background) 55%, transparent);
 }
 
 .marquee__mark {
