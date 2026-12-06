@@ -107,12 +107,17 @@ const tick = (now) => {
         const targetWeight = hovered.value >= 0 || reducedMotion ? 0 : 1;
         autoWeight += (targetWeight - autoWeight) * Math.min(1, elapsed / 180);
 
-        if (Math.abs(velocity) > 0.03) {
-            angle += velocity * (elapsed / 1000);
+        // Inertia is an offset on top of the auto rotation, never a separate
+        // mode. Switching modes when the fling decayed made the ring stall at
+        // near-zero and then snap back to auto speed — the visible "break".
+        angle += (AUTO_SPEED * autoWeight + velocity) * (elapsed / 1000);
+
+        if (velocity !== 0) {
             velocity *= Math.pow(0.94, elapsed / FRAME_MS);
-        } else {
-            velocity = 0;
-            angle += AUTO_SPEED * autoWeight * (elapsed / 1000);
+
+            if (Math.abs(velocity) < 0.002) {
+                velocity = 0;
+            }
         }
 
         paint();
@@ -165,7 +170,16 @@ const handlePointerUp = (event) => {
 
     dragging.value = false;
     pointerId = null;
-    lastPointerAt = performance.now();
+
+    // A flick that has been held still for a moment should not launch when the
+    // finger lifts; decay the last measured velocity by the idle time.
+    const idle = performance.now() - lastPointerAt;
+
+    if (idle > 90) {
+        velocity = 0;
+    } else {
+        velocity *= Math.max(0, 1 - idle / 90);
+    }
 
     try {
         stage.value?.releasePointerCapture(event.pointerId);
@@ -221,7 +235,6 @@ onBeforeUnmount(() => {
 
         <div class="orbit-center" aria-hidden="true">
             <p class="orbit-center-title">Data <span>Stack</span></p>
-            <p class="orbit-center-hint">Drag to rotate</p>
         </div>
 
         <div
@@ -328,15 +341,6 @@ onBeforeUnmount(() => {
 
 .orbit-center-title span {
     color: #e9694f;
-}
-
-.orbit-center-hint {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(242, 241, 238, 0.4);
 }
 
 .orbit-item {
