@@ -1,0 +1,483 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { techStack } from './techStack.js';
+
+/**
+ * Elliptical 3D orbit for the databases and pipelines in the Syntexis stack.
+ *
+ * Positions are written straight to the DOM from a requestAnimationFrame loop
+ * instead of through Vue state: ten nodes at 60fps should not queue ten
+ * reactive renders per frame. Only hover/focus and drag are reactive.
+ */
+
+const TILT = (-7 * Math.PI) / 180;
+const AUTO_SPEED = 0.22; // radians per second
+const DRAG_SENSITIVITY = 0.0055; // radians per pixel dragged
+const FRAME_MS = 1000 / 60;
+
+const stage = ref(null);
+const hovered = ref(-1);
+const dragging = ref(false);
+const failedIcons = ref([]);
+
+const itemElements = [];
+let radiusX = 360;
+let radiusY = 110;
+let angle = -0.35;
+let autoWeight = 1;
+let velocity = 0;
+let lastTime = 0;
+let frame = 0;
+let pointerId = null;
+let lastPointerX = 0;
+let lastPointerAt = 0;
+let reducedMotion = false;
+let resizeObserver = null;
+
+const setItemElement = (element, index) => {
+    itemElements[index] = element;
+};
+
+const markFailed = (index) => {
+    failedIcons.value[index] = true;
+};
+
+const initials = (name) => name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+
+const paint = () => {
+    const cosTilt = Math.cos(TILT);
+    const sinTilt = Math.sin(TILT);
+
+    itemElements.forEach((element, index) => {
+        if (! element) {
+            return;
+        }
+
+        const theta = angle + (index / techStack.length) * Math.PI * 2;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+
+        // Rotate the ellipse in 2D; the marks themselves stay upright.
+        const x = cos * radiusX * cosTilt - sin * radiusY * sinTilt;
+        const y = cos * radiusX * sinTilt + sin * radiusY * cosTilt;
+
+        const depth = (sin + 1) / 2;
+        const isHovered = hovered.value === index;
+        const scale = 0.65 + 0.5 * depth + (isHovered ? 0.12 : 0);
+        const opacity = 0.45 + 0.55 * depth;
+
+        element.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+        element.style.opacity = opacity.toFixed(3);
+        // The active node and its tooltip must clear every other node, not just
+        // the ones behind it, or a front neighbour clips the badge.
+        element.style.zIndex = String(isHovered ? 200 : Math.round(depth * 100));
+    });
+};
+
+const layout = () => {
+    const element = stage.value;
+
+    if (! element) {
+        return;
+    }
+
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+
+    radiusX = Math.max(118, Math.min(width * 0.36, 420));
+    radiusY = Math.max(60, Math.min(height * 0.32, 148));
+
+    element.style.setProperty('--orbit-rx', `${radiusX.toFixed(1)}px`);
+    element.style.setProperty('--orbit-ry', `${radiusY.toFixed(1)}px`);
+
+    paint();
+};
+
+const tick = (now) => {
+    const elapsed = lastTime ? Math.min(48, now - lastTime) : FRAME_MS;
+    lastTime = now;
+
+    if (! document.hidden && ! dragging.value) {
+        const targetWeight = hovered.value >= 0 || reducedMotion ? 0 : 1;
+        autoWeight += (targetWeight - autoWeight) * Math.min(1, elapsed / 180);
+
+        if (Math.abs(velocity) > 0.03) {
+            angle += velocity * (elapsed / 1000);
+            velocity *= Math.pow(0.94, elapsed / FRAME_MS);
+        } else {
+            velocity = 0;
+            angle += AUTO_SPEED * autoWeight * (elapsed / 1000);
+        }
+
+        paint();
+    }
+
+    frame = window.requestAnimationFrame(tick);
+};
+
+const handlePointerDown = (event) => {
+    if (event.button !== undefined && event.button !== 0) {
+        return;
+    }
+
+    dragging.value = true;
+    pointerId = event.pointerId;
+    lastPointerX = event.clientX;
+    lastPointerAt = performance.now();
+    velocity = 0;
+
+    try {
+        stage.value?.setPointerCapture(event.pointerId);
+    } catch {
+        // Pointer capture is best-effort; dragging still works without it.
+    }
+};
+
+const handlePointerMove = (event) => {
+    if (! dragging.value || event.pointerId !== pointerId) {
+        return;
+    }
+
+    const now = performance.now();
+    const deltaX = event.clientX - lastPointerX;
+    const elapsed = Math.max(1, now - lastPointerAt);
+    const deltaAngle = deltaX * DRAG_SENSITIVITY;
+
+    angle += deltaAngle;
+    velocity = Math.max(-8, Math.min(8, (deltaAngle / elapsed) * 1000));
+
+    lastPointerX = event.clientX;
+    lastPointerAt = now;
+
+    paint();
+};
+
+const handlePointerUp = (event) => {
+    if (event.pointerId !== pointerId) {
+        return;
+    }
+
+    dragging.value = false;
+    pointerId = null;
+    lastPointerAt = performance.now();
+
+    try {
+        stage.value?.releasePointerCapture(event.pointerId);
+    } catch {
+        // Already released.
+    }
+};
+
+const pause = (index) => {
+    hovered.value = index;
+};
+
+const resume = () => {
+    hovered.value = -1;
+};
+
+onMounted(() => {
+    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    layout();
+
+    resizeObserver = new ResizeObserver(layout);
+
+    if (stage.value) {
+        resizeObserver.observe(stage.value);
+    }
+
+    lastTime = 0;
+    frame = window.requestAnimationFrame(tick);
+});
+
+onBeforeUnmount(() => {
+    window.cancelAnimationFrame(frame);
+    resizeObserver?.disconnect();
+});
+</script>
+
+<template>
+    <div
+        ref="stage"
+        class="orbit-stage"
+        :class="{ 'is-dragging': dragging }"
+        role="group"
+        aria-label="Databases and data pipelines in the Syntexis stack. Drag horizontally to rotate."
+        @pointerdown="handlePointerDown"
+        @pointermove="handlePointerMove"
+        @pointerup="handlePointerUp"
+        @pointercancel="handlePointerUp"
+        @mouseleave="resume"
+    >
+        <div class="orbit-halo" aria-hidden="true" />
+        <div class="orbit-ring" aria-hidden="true" />
+
+        <div class="orbit-center" aria-hidden="true">
+            <p class="orbit-center-title">Data <span>Stack</span></p>
+            <p class="orbit-center-hint">Drag to rotate</p>
+        </div>
+
+        <div
+            v-for="(item, index) in techStack"
+            :key="item.name"
+            :ref="(element) => setItemElement(element, index)"
+            class="orbit-item"
+            :class="{ 'is-active': hovered === index }"
+            :style="{ '--glow': item.glow }"
+            :aria-label="`${item.fullName} — ${item.role}`"
+            tabindex="0"
+            @pointerenter="pause(index)"
+            @pointerleave="resume"
+            @focus="pause(index)"
+            @blur="resume"
+        >
+            <span class="orbit-mark">
+                <img
+                    v-if="! failedIcons[index]"
+                    :src="item.icon"
+                    :alt="item.name"
+                    :class="{ 'is-inverted': item.invert }"
+                    draggable="false"
+                    decoding="async"
+                    @error="markFailed(index)"
+                />
+                <span v-else class="orbit-fallback">{{ initials(item.name) }}</span>
+            </span>
+
+            <span class="orbit-name">{{ item.name }}</span>
+            <span class="orbit-role" role="tooltip">{{ item.fullName }} — {{ item.role }}</span>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.orbit-stage {
+    position: relative;
+    width: 100%;
+    max-width: 1080px;
+    height: clamp(300px, 40vw, 440px);
+    margin: 2.5rem auto 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.orbit-stage.is-dragging {
+    cursor: grabbing;
+}
+
+.orbit-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 54%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(233, 105, 79, 0.14), transparent 68%);
+    filter: blur(18px);
+    pointer-events: none;
+}
+
+.orbit-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--orbit-rx, 360px) * 2);
+    height: calc(var(--orbit-ry, 110px) * 2);
+    transform: translate(-50%, -50%) rotate(-7deg);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.015),
+        0 0 60px rgba(233, 105, 79, 0.06);
+    pointer-events: none;
+}
+
+.orbit-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    text-align: center;
+}
+
+.orbit-center-title {
+    font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    white-space: nowrap;
+    color: #f2f1ee;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+}
+
+.orbit-center-title span {
+    color: #e9694f;
+}
+
+.orbit-center-hint {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(242, 241, 238, 0.4);
+}
+
+.orbit-item {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: max-content;
+    max-width: 11rem;
+    transform-origin: center;
+    will-change: transform, opacity;
+    outline: none;
+}
+
+.orbit-mark {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0);
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.orbit-mark img {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    transition: filter 220ms ease;
+}
+
+.orbit-mark img.is-inverted {
+    filter: invert(1) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.orbit-fallback {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: rgba(242, 241, 238, 0.7);
+}
+
+.orbit-name {
+    margin-top: 0.35rem;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    color: rgba(242, 241, 238, 0.82);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    transition: color 220ms ease;
+}
+
+.orbit-role {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 50%;
+    padding: 0.3rem 0.55rem;
+    transform: translate(-50%, -4px);
+    border: 1px solid color-mix(in srgb, var(--glow) 40%, rgba(255, 255, 255, 0.14));
+    border-radius: 999px;
+    background: rgba(10, 10, 12, 0.94);
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.5),
+        0 0 22px color-mix(in srgb, var(--glow) 22%, transparent);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: #f2f1ee;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 180ms ease,
+        transform 220ms ease;
+}
+
+.orbit-item.is-active .orbit-mark {
+    border-color: color-mix(in srgb, var(--glow) 45%, rgba(255, 255, 255, 0.16));
+    background: rgba(255, 255, 255, 0.055);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--glow) 28%, transparent),
+        0 0 30px color-mix(in srgb, var(--glow) 34%, transparent);
+}
+
+.orbit-item.is-active .orbit-mark img {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
+}
+
+.orbit-item.is-active .orbit-mark img.is-inverted {
+    filter: invert(1) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
+}
+
+.orbit-item.is-active .orbit-name {
+    color: #f2f1ee;
+}
+
+.orbit-item.is-active .orbit-role {
+    transform: translate(-50%, 0);
+    opacity: 1;
+}
+
+.orbit-item:focus-visible .orbit-mark {
+    border-color: rgba(233, 105, 79, 0.7);
+    box-shadow: 0 0 0 3px rgba(233, 105, 79, 0.25);
+}
+
+@media (max-width: 640px) {
+    .orbit-stage {
+        height: 300px;
+        margin-top: 2rem;
+    }
+
+    .orbit-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+    }
+
+    .orbit-mark img {
+        width: 30px;
+        height: 30px;
+    }
+
+    .orbit-name {
+        font-size: 11px;
+    }
+
+    .orbit-role {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orbit-mark,
+    .orbit-mark img,
+    .orbit-name,
+    .orbit-role {
+        transition: none;
+    }
+}
+</style>
