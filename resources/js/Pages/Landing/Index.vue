@@ -20,8 +20,8 @@ defineProps({
 
     <LandingLayout>
         <HeroPanel :from-price="fromPrice" />
-        <StackOrbit />
         <LogoCarousel />
+        <StackOrbit />
         <HowItWorks />
         <WhatYouGet />
         <PricingTiers :plans="plans" />
