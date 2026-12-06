@@ -63,8 +63,11 @@ const paint = () => {
 
         const depth = (sin + 1) / 2;
         const isHovered = hovered.value === index;
-        const scale = 0.65 + 0.5 * depth + (isHovered ? 0.12 : 0);
-        const opacity = 0.45 + 0.55 * depth;
+        // The back of the ring should recede almost completely: a gentle linear
+        // fade still reads as a solid ring, so weight the depth curve.
+        const fade = Math.pow(depth, 1.9);
+        const scale = 0.6 + 0.55 * depth + (isHovered ? 0.12 : 0);
+        const opacity = 0.04 + 0.96 * fade;
 
         element.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
         element.style.opacity = opacity.toFixed(3);
@@ -82,10 +85,13 @@ const layout = () => {
     }
 
     const width = element.clientWidth;
-    const height = element.clientHeight;
 
     radiusX = Math.max(118, Math.min(width * 0.36, 420));
-    radiusY = Math.max(60, Math.min(height * 0.32, 148));
+    // Flatter than a true circle: the vertical radius follows the horizontal
+    // one, so the ring keeps the same perspective at every viewport width. The
+    // floor keeps the front node clear of the center label on phones, where the
+    // whole ring is only ~250px wide.
+    radiusY = Math.max(54, Math.min(radiusX * 0.27, 104));
 
     element.style.setProperty('--orbit-rx', `${radiusX.toFixed(1)}px`);
     element.style.setProperty('--orbit-ry', `${radiusY.toFixed(1)}px`);
@@ -256,8 +262,8 @@ onBeforeUnmount(() => {
     position: relative;
     width: 100%;
     max-width: 1080px;
-    height: clamp(300px, 40vw, 440px);
-    margin: 2.5rem auto 0;
+    height: clamp(250px, 30vw, 380px);
+    margin: 2rem auto 0;
     cursor: grab;
     touch-action: pan-y;
     user-select: none;
@@ -300,7 +306,7 @@ onBeforeUnmount(() => {
     position: absolute;
     top: 50%;
     left: 50%;
-    z-index: 50;
+    z-index: 150;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -448,8 +454,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
     .orbit-stage {
-        height: 300px;
-        margin-top: 2rem;
+        height: 250px;
+        margin-top: 1.5rem;
     }
 
     .orbit-mark {
