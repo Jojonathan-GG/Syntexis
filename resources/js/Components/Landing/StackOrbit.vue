@@ -31,12 +31,14 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
 
 <style scoped>
 /*
- * A deliberate dark stage, independent of the theme: the orbit's depth effect
- * depends on marks fading into ink, which a light surface would invert.
+ * The stage now sits on the page surface. Depth still works because marks fade
+ * into the same paper colour, but every ink is derived from the theme tokens
+ * so the section follows light and dark without a second palette.
  */
 .stack-section {
-    background: #0a0a0c;
-    color: #f2f1ee;
+    background: var(--background);
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
     padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
 }
 
@@ -44,8 +46,8 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
     background-size: 46px 46px;
     mask-image: radial-gradient(ellipse 80% 70% at 50% 55%, black 35%, transparent 78%);
     pointer-events: none;
@@ -59,7 +61,7 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(249, 115, 22, 0.14), transparent 62%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%);
     filter: blur(10px);
     pointer-events: none;
 }
@@ -70,7 +72,7 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
     font-weight: 500;
     letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: rgba(242, 241, 238, 0.5);
+    color: color-mix(in oklab, var(--foreground) 52%, transparent);
 }
 
 .stack-title {
@@ -80,13 +82,13 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 1.03;
-    color: #f2f1ee;
+    color: var(--foreground);
 }
 
 .stack-cursor {
     display: inline-block;
     margin-left: 0.06em;
-    color: #f97316;
+    color: var(--accent);
     animation: stack-blink 1.05s steps(2, start) infinite;
 }
 
@@ -95,7 +97,7 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
     max-width: 34rem;
     font-size: 15.5px;
     line-height: 1.65;
-    color: rgba(242, 241, 238, 0.62);
+    color: var(--muted-foreground);
 }
 
 @keyframes stack-blink {
