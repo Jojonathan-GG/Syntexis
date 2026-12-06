@@ -22,9 +22,9 @@ const brands = [
 </script>
 
 <template>
-    <section class="border-b border-border">
-        <div class="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
-            <p class="text-[13px] font-medium text-muted-foreground">
+    <section class="connector-band">
+        <div class="mx-auto w-full max-w-6xl px-5 pt-10 pb-2 sm:px-8 sm:pt-12">
+            <p class="connector-label">
                 Connects to the systems your data already lives in.
             </p>
         </div>
@@ -57,11 +57,31 @@ const brands = [
 </template>
 
 <style scoped>
+/*
+ * The connector strip continues the hero instead of interrupting it: it reuses
+ * the same inverted surface, so hero -> logos -> dark stack reads as one dark
+ * opening chapter rather than a light island between two blacks.
+ */
+.connector-band {
+    background: var(--foreground);
+    color: var(--background);
+    border-bottom: 1px solid color-mix(in oklab, var(--background) 10%, transparent);
+}
+
+.connector-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--background) 46%, transparent);
+}
+
 .marquee {
     overflow: hidden;
     /* Fade the ends so items enter and leave rather than being cut off. */
     mask-image: linear-gradient(90deg, transparent, black 6rem, black calc(100% - 6rem), transparent);
-    padding-block: 0.5rem 2.5rem;
+    padding-block: 0.5rem 2rem;
 }
 
 .marquee__track {
@@ -76,7 +96,7 @@ const brands = [
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--background) 55%, transparent);
 }
 
 .marquee__mark {
