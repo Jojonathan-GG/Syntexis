@@ -4,7 +4,8 @@
  * Every mark is downloaded into `public/stack` from the official Devicon set,
  * so the landing page never depends on a CDN at runtime and an icon can never
  * 404 into a broken-image glyph. `glow` is the brand accent used for the hover
- * halo; `invert` flips dark marks (Kafka) for the dark stage.
+ * halo; `invert` flips marks that are dark by default when the page is in dark
+ * mode.
  *
  * @typedef {object} TechStackItem
  * @property {string} name       Short label printed under the mark.
@@ -29,7 +30,7 @@ export const techStack = [
         fullName: 'Apache Kafka',
         role: 'Real-time event streaming',
         icon: '/stack/kafka.svg',
-        glow: '#ffffff',
+        glow: '#e9694f',
         invert: true,
     },
     {

@@ -272,6 +272,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .orbit-stage {
+    --orbit-line: color-mix(in oklab, var(--foreground) 16%, transparent);
+    --orbit-ink: var(--foreground);
+    --orbit-ink-soft: color-mix(in oklab, var(--foreground) 62%, transparent);
     position: relative;
     width: 100%;
     max-width: 1080px;
@@ -295,7 +298,7 @@ onBeforeUnmount(() => {
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(233, 105, 79, 0.14), transparent 68%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%);
     filter: blur(18px);
     pointer-events: none;
 }
@@ -307,11 +310,11 @@ onBeforeUnmount(() => {
     width: calc(var(--orbit-rx, 360px) * 2);
     height: calc(var(--orbit-ry, 110px) * 2);
     transform: translate(-50%, -50%) rotate(-7deg);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--orbit-line);
     border-radius: 50%;
     box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.015),
-        0 0 60px rgba(233, 105, 79, 0.06);
+        0 0 0 1px color-mix(in oklab, var(--foreground) 2%, transparent),
+        0 0 60px color-mix(in srgb, var(--accent) 5%, transparent);
     pointer-events: none;
 }
 
@@ -335,12 +338,11 @@ onBeforeUnmount(() => {
     letter-spacing: -0.045em;
     line-height: 1;
     white-space: nowrap;
-    color: #f2f1ee;
-    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+    color: var(--orbit-ink);
 }
 
 .orbit-center-title span {
-    color: #e9694f;
+    color: var(--accent);
 }
 
 .orbit-item {
@@ -375,11 +377,15 @@ onBeforeUnmount(() => {
     width: 38px;
     height: 38px;
     object-fit: contain;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 6px 14px rgba(20, 22, 26, 0.16));
     transition: filter 220ms ease;
 }
 
 .orbit-mark img.is-inverted {
+    filter: drop-shadow(0 6px 14px rgba(20, 22, 26, 0.16));
+}
+
+:global(.dark) .orbit-mark img.is-inverted {
     filter: invert(1) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
 }
 
@@ -388,7 +394,7 @@ onBeforeUnmount(() => {
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: rgba(242, 241, 238, 0.7);
+    color: var(--orbit-ink-soft);
 }
 
 .orbit-name {
@@ -397,8 +403,8 @@ onBeforeUnmount(() => {
     font-weight: 600;
     letter-spacing: -0.015em;
     white-space: nowrap;
-    color: rgba(242, 241, 238, 0.82);
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    color: color-mix(in oklab, var(--foreground) 84%, transparent);
+    text-shadow: 0 1px 10px var(--background);
     transition: color 220ms ease;
 }
 
@@ -408,17 +414,17 @@ onBeforeUnmount(() => {
     left: 50%;
     padding: 0.3rem 0.55rem;
     transform: translate(-50%, -4px);
-    border: 1px solid color-mix(in srgb, var(--glow) 40%, rgba(255, 255, 255, 0.14));
+    border: 1px solid color-mix(in srgb, var(--glow) 35%, var(--border));
     border-radius: 999px;
-    background: rgba(10, 10, 12, 0.94);
+    background: var(--card);
     box-shadow:
-        0 10px 30px rgba(0, 0, 0, 0.5),
-        0 0 22px color-mix(in srgb, var(--glow) 22%, transparent);
+        0 10px 30px color-mix(in oklab, var(--foreground) 14%, transparent),
+        0 0 22px color-mix(in srgb, var(--glow) 16%, transparent);
     font-size: 10.5px;
     font-weight: 500;
     letter-spacing: 0.01em;
     white-space: nowrap;
-    color: #f2f1ee;
+    color: var(--card-foreground);
     opacity: 0;
     pointer-events: none;
     transition:
@@ -427,11 +433,11 @@ onBeforeUnmount(() => {
 }
 
 .orbit-item.is-active .orbit-mark {
-    border-color: color-mix(in srgb, var(--glow) 45%, rgba(255, 255, 255, 0.16));
-    background: rgba(255, 255, 255, 0.055);
+    border-color: color-mix(in srgb, var(--glow) 45%, var(--border));
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
     box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--glow) 28%, transparent),
-        0 0 30px color-mix(in srgb, var(--glow) 34%, transparent);
+        0 0 0 1px color-mix(in srgb, var(--glow) 26%, transparent),
+        0 0 30px color-mix(in srgb, var(--glow) 28%, transparent);
 }
 
 .orbit-item.is-active .orbit-mark img {
@@ -439,11 +445,15 @@ onBeforeUnmount(() => {
 }
 
 .orbit-item.is-active .orbit-mark img.is-inverted {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
+}
+
+:global(.dark) .orbit-item.is-active .orbit-mark img.is-inverted {
     filter: invert(1) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
 }
 
 .orbit-item.is-active .orbit-name {
-    color: #f2f1ee;
+    color: var(--foreground);
 }
 
 .orbit-item.is-active .orbit-role {
