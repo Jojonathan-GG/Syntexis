@@ -6,6 +6,7 @@ import PageHeader from '../Components/Ui/PageHeader.vue';
 import EmptyState from '../Components/Ui/EmptyState.vue';
 import Icon from '../Components/Ui/Icon.vue';
 import WidgetRenderer from '../Components/DashboardWidgets/WidgetRenderer.vue';
+import DashboardLayout from '../Components/A2ui/DashboardLayout.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
@@ -273,6 +274,7 @@ function dismissProposal(proposalId) {
                 </Button>
             </div>
 
+            <DashboardLayout :surface="dashboard.surface ?? null">
             <section v-if="overviewWidgets.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div v-for="(widget, index) in overviewWidgets" :key="widget.id" class="relative min-w-0">
                     <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
@@ -298,6 +300,7 @@ function dismissProposal(proposalId) {
                     </div>
                 </div>
             </section>
+            </DashboardLayout>
 
             <Card v-if="!visibleWidgets.length">
                 <CardContent class="p-0">
