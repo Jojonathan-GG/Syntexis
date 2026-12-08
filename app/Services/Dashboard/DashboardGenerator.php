@@ -114,11 +114,7 @@ final class DashboardGenerator
     private function writeLayout(Dashboard $dashboard, array $widgets): void
     {
         $existing = is_array($dashboard->layout) ? $dashboard->layout : [];
-        $tree = WidgetTranslator::toTree($widgets);
-
-        foreach ($this->preservedNodesBySection($existing['tree'] ?? null) as $section => $nodes) {
-            $tree = $this->appendToSection($tree, $section, $nodes);
-        }
+        $tree = WidgetTranslator::toTreePreserving($existing['tree'] ?? null, $widgets);
 
         $dashboard->forceFill([
             'layout' => [
@@ -128,60 +124,6 @@ final class DashboardGenerator
                 'catalog_version' => Catalog::VERSION,
             ],
         ])->save();
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $tree
-     * @return array<string, array<int, array<string, mixed>>>
-     */
-    private function preservedNodesBySection(?array $tree): array
-    {
-        $preserved = [];
-
-        foreach ($tree['children'] ?? [] as $section) {
-            if (! is_array($section)) {
-                continue;
-            }
-
-            $sectionKey = is_string($section['meta']['section'] ?? null) ? $section['meta']['section'] : 'overview';
-
-            foreach ($section['children'] ?? [] as $node) {
-                if (is_array($node) && ($node['meta']['origin'] ?? 'generated') !== 'generated') {
-                    $preserved[$sectionKey][] = $node;
-                }
-            }
-        }
-
-        return $preserved;
-    }
-
-    /**
-     * @param  array<string, mixed>  $tree
-     * @param  array<int, array<string, mixed>>  $nodes
-     * @return array<string, mixed>
-     */
-    private function appendToSection(array $tree, string $section, array $nodes): array
-    {
-        $preservedIds = array_map(fn (array $node): string => (string) ($node['id'] ?? ''), $nodes);
-
-        foreach ($tree['children'] as $index => $existing) {
-            $tree['children'][$index]['children'] = array_values(array_filter(
-                $existing['children'],
-                fn (array $child): bool => ! in_array((string) ($child['id'] ?? ''), $preservedIds, true),
-            ));
-        }
-
-        foreach ($tree['children'] as $index => $existing) {
-            if (($existing['meta']['section'] ?? null) === $section) {
-                $tree['children'][$index]['children'] = [...$existing['children'], ...$nodes];
-
-                return $tree;
-            }
-        }
-
-        $tree['children'][] = WidgetTranslator::sectionNode($section, $nodes);
-
-        return $tree;
     }
 
     /**

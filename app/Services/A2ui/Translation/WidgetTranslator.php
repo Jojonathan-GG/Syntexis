@@ -108,6 +108,74 @@ final class WidgetTranslator
         ];
     }
 
+    /**
+     * Rebuild the tree from a widget list while keeping nodes a user owns.
+     *
+     * A preserved node replaces a generated node with the same id, so an edit
+     * the user made is not reverted by the next rebuild.
+     *
+     * @param  array<string, mixed>|null  $existingTree
+     * @param  array<int, array<string, mixed>>  $widgets
+     * @return array<string, mixed>
+     */
+    public static function toTreePreserving(?array $existingTree, array $widgets): array
+    {
+        $tree = self::toTree($widgets);
+
+        foreach (self::preservedNodesBySection($existingTree) as $section => $nodes) {
+            $preservedIds = array_map(fn (array $node): string => (string) ($node['id'] ?? ''), $nodes);
+
+            foreach ($tree['children'] as $index => $existing) {
+                $tree['children'][$index]['children'] = array_values(array_filter(
+                    $existing['children'],
+                    fn (array $child): bool => ! in_array((string) ($child['id'] ?? ''), $preservedIds, true),
+                ));
+            }
+
+            $appended = false;
+
+            foreach ($tree['children'] as $index => $existing) {
+                if (($existing['meta']['section'] ?? null) === $section) {
+                    $tree['children'][$index]['children'] = [...$existing['children'], ...$nodes];
+                    $appended = true;
+
+                    break;
+                }
+            }
+
+            if (! $appended) {
+                $tree['children'][] = self::sectionNode((string) $section, $nodes);
+            }
+        }
+
+        return $tree;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $tree
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public static function preservedNodesBySection(?array $tree): array
+    {
+        $preserved = [];
+
+        foreach ($tree['children'] ?? [] as $section) {
+            if (! is_array($section)) {
+                continue;
+            }
+
+            $sectionKey = is_string($section['meta']['section'] ?? null) ? $section['meta']['section'] : 'overview';
+
+            foreach ($section['children'] ?? [] as $node) {
+                if (is_array($node) && ($node['meta']['origin'] ?? 'generated') !== 'generated') {
+                    $preserved[$sectionKey][] = $node;
+                }
+            }
+        }
+
+        return $preserved;
+    }
+
     public static function sectionId(string $section): string
     {
         return 'section_'.substr(sha1($section), 0, 13);

@@ -6,6 +6,10 @@ use App\Jobs\AiDashboardCurator;
 use App\Models\Dashboard;
 use App\Models\DashboardProposal;
 use App\Models\Dataset;
+use App\Services\A2ui\Catalog;
+use App\Services\A2ui\NodeOperations;
+use App\Services\A2ui\Translation\WidgetTranslator;
+use App\Services\AuditService;
 use App\Services\Dashboard\AiDashboardCuratorAiResolver;
 use App\Services\Dashboard\PromptBuilder;
 use App\Services\Dashboard\SnapshotBuilder;
@@ -67,7 +71,12 @@ class DashboardCurationController extends Controller
 
         $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
         $dashboard->forceFill([
-            'layout' => [...$layout, 'widgets' => array_values($widgets)],
+            'layout' => [
+                ...$layout,
+                'widgets' => array_values($widgets),
+                'tree' => WidgetTranslator::toTreePreserving($layout['tree'] ?? null, array_values($widgets)),
+                'catalog_version' => Catalog::VERSION,
+            ],
             'version' => $dashboard->version + 1,
         ])->save();
 
@@ -113,6 +122,81 @@ class DashboardCurationController extends Controller
         $snapshotBuilder->buildWidget($dashboard, $widget);
 
         return back()->with('success', 'Widget added.');
+    }
+
+    /**
+     * Apply one node operation to the dashboard tree, mirroring it into the
+     * legacy widget list while that list still renders.
+     */
+    public function updateNode(Request $request): RedirectResponse
+    {
+        $dashboard = $this->centralDashboard();
+        $validated = $request->validate([
+            'op' => ['required', 'string', 'in:remove,hidden,move'],
+            'node_id' => ['required', 'string'],
+            'value' => ['nullable', 'boolean'],
+            'index' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $tree = is_array($layout['tree'] ?? null) ? $layout['tree'] : null;
+
+        abort_if($tree === null, 404);
+        abort_if(NodeOperations::find($tree, $validated['node_id']) === null, 404);
+
+        $tree = match ($validated['op']) {
+            'remove' => NodeOperations::remove($tree, $validated['node_id']),
+            'hidden' => NodeOperations::setHidden($tree, $validated['node_id'], (bool) ($validated['value'] ?? true)),
+            'move' => NodeOperations::move($tree, $validated['node_id'], (int) ($validated['index'] ?? 0)),
+        };
+
+        $dashboard->forceFill([
+            'layout' => [
+                ...$layout,
+                'tree' => $tree,
+                'widgets' => $this->mirrorWidgets($layout['widgets'] ?? [], $validated),
+            ],
+            'version' => $dashboard->version + 1,
+        ])->save();
+
+        AuditService::record('updated', $dashboard, 'Edited the dashboard layout.');
+
+        return back()->with('success', 'Dashboard updated.');
+    }
+
+    /**
+     * Keep the legacy widget list in step while it is still the render path.
+     *
+     * @param  array<string, mixed>  $operation
+     * @return array<int, array<string, mixed>>
+     */
+    private function mirrorWidgets(mixed $widgets, array $operation): array
+    {
+        $widgets = is_array($widgets) ? array_values($widgets) : [];
+        $nodeId = $operation['node_id'];
+
+        if ($operation['op'] === 'remove') {
+            return array_values(array_filter($widgets, fn (array $widget): bool => ($widget['id'] ?? null) !== $nodeId));
+        }
+
+        foreach ($widgets as $index => $widget) {
+            if (($widget['id'] ?? null) !== $nodeId) {
+                continue;
+            }
+
+            if ($operation['op'] === 'hidden') {
+                $widgets[$index]['hidden'] = (bool) ($operation['value'] ?? true);
+            }
+
+            if ($operation['op'] === 'move') {
+                [$moved] = array_splice($widgets, $index, 1);
+                array_splice($widgets, max(0, min((int) ($operation['index'] ?? 0), count($widgets))), 0, [$moved]);
+            }
+
+            break;
+        }
+
+        return $widgets;
     }
 
     public function destroyWidget(string $widgetId): RedirectResponse
