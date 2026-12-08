@@ -206,11 +206,11 @@ class DashboardGeneratorTest extends TestCase
         $this->assertSame(count($originalWidgets), count($dashboard->widgets()));
         $this->assertDatabaseHas('dashboard_proposals', [
             'dashboard_id' => $dashboard->id,
-            'kind' => 'widget',
+            'kind' => 'insert',
             'origin' => 'engine',
             'status' => 'pending',
         ]);
-        $this->assertSame($newDataset->id, DashboardProposal::where('dashboard_id', $dashboard->id)->first()->payload['dataset_id']);
+        $this->assertSame($newDataset->id, DashboardProposal::where('dashboard_id', $dashboard->id)->first()->payload['node']['binding']['dataset_id']);
         $this->assertNotNull(Dashboard::forDataset($organization->id, $firstDataset->id));
     }
 

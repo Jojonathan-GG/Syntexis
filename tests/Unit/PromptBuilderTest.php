@@ -6,6 +6,7 @@ use App\Models\Dashboard;
 use App\Models\DashboardProposal;
 use App\Models\Dataset;
 use App\Models\Organization;
+use App\Services\A2ui\Catalog;
 use App\Services\Dashboard\PromptBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -37,13 +38,11 @@ class PromptBuilderTest extends TestCase
         $this->assertSame([], $payload['current_widgets']);
         $this->assertSame([], $payload['recent_proposals']);
 
-        $statCard = array_values(array_filter(
-            $payload['templates'],
-            fn (array $template): bool => $template['name'] === 'stat_card',
-        ))[0] ?? null;
-        $this->assertNotNull($statCard);
-        $this->assertTrue($statCard['dataset_bound']);
-        $this->assertSame(['agg' => 'string:sum|avg|count|min|max', 'field' => 'string'], $statCard['params']);
+        $this->assertArrayHasKey('catalog', $payload);
+        $this->assertSame(Catalog::VERSION, $payload['catalog']['version']);
+        $this->assertArrayHasKey('metric', $payload['catalog']['components']);
+        $this->assertSame(['stat_aggregate'], $payload['catalog']['components']['metric']['bindings']);
+        $this->assertArrayHasKey('acknowledge_alert', $payload['catalog']['functions']);
     }
 
     public function test_build_includes_current_widgets_and_recent_proposals(): void

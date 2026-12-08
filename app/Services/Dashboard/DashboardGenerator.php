@@ -329,36 +329,77 @@ final class DashboardGenerator
         $existingKeys = [];
 
         foreach ($dashboard->widgets() as $widget) {
-            $existingKeys[$this->candidateKey($widget)] = true;
+            $node = WidgetTranslator::toNode($widget);
+
+            if ($node !== null) {
+                $existingKeys[$this->nodeKey($node)] = true;
+            }
         }
 
         $pendingProposals = $dashboard->proposals()->where('status', 'pending')->get();
 
         foreach ($pendingProposals as $proposal) {
-            $existingKeys[$this->candidateKey($proposal->payload)] = true;
+            $node = $proposal->payload['node'] ?? null;
+
+            if (is_array($node)) {
+                $existingKeys[$this->nodeKey($node)] = true;
+            }
         }
 
         foreach ($candidates as $candidate) {
-            $key = $this->candidateKey($candidate);
+            $node = WidgetTranslator::toNode($candidate);
+
+            if ($node === null) {
+                continue;
+            }
+
+            $key = $this->nodeKey($node);
 
             if (isset($existingKeys[$key])) {
                 continue;
             }
 
+            $rationale = $datasetName === null
+                ? sprintf('Generated from your %s data.', Dataset::withoutGlobalScopes()->find($candidate['dataset_id'])?->name ?? 'dataset')
+                : sprintf('Generated from your %s data.', $datasetName);
+
             DashboardProposal::create([
                 'organization_id' => $dashboard->organization_id,
                 'dashboard_id' => $dashboard->id,
-                'kind' => 'widget',
+                'kind' => 'insert',
                 'origin' => 'engine',
-                'payload' => $candidate,
-                'rationale' => $datasetName === null
-                    ? sprintf('Generated from your %s data.', Dataset::withoutGlobalScopes()->find($candidate['dataset_id'])?->name ?? 'dataset')
-                    : sprintf('Generated from your %s data.', $datasetName),
+                'payload' => [
+                    'op' => 'insert',
+                    'node_id' => null,
+                    'parent_id' => 'root',
+                    'index' => null,
+                    'node' => $node,
+                    'title' => null,
+                    'rationale' => $rationale,
+                ],
+                'rationale' => $rationale,
                 'status' => 'pending',
             ]);
 
             $existingKeys[$key] = true;
         }
+    }
+
+    /**
+     * Identity of a node for proposal de-duplication.
+     *
+     * @param  array<string, mixed>  $node
+     */
+    private function nodeKey(array $node): string
+    {
+        $binding = $node['binding'] ?? [];
+
+        return implode(':', [
+            (string) ($node['component'] ?? ''),
+            is_array($binding) ? (string) ($binding['name'] ?? '') : '',
+            is_array($binding) ? (string) ($binding['dataset_id'] ?? '') : '',
+            sha1(json_encode($node['props'] ?? [], JSON_THROW_ON_ERROR)),
+        ]);
     }
 
     /**
