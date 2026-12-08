@@ -12,6 +12,7 @@ use App\Models\Dataset;
 use App\Models\Metric;
 use App\Models\Pipeline;
 use App\Models\PipelineRun;
+use App\Services\A2ui\SurfaceStore;
 use App\Services\Ai\AiService;
 use App\Services\Dashboard\SnapshotBuilder;
 use Carbon\Carbon;
@@ -83,11 +84,14 @@ class DashboardController extends Controller
             ? round($monthlyRuns->where('status', 'success')->count() / $monthlyRuns->count() * 100, 1)
             : 0.0;
 
+        $surface = $dashboard === null ? null : (new SurfaceStore($organizationId))->assemble($dashboard);
+
         $dashboardProps = $dashboard === null ? null : [
             'id' => $dashboard->id,
             'status' => $dashboard->status,
             'version' => $dashboard->version,
             'widgets' => $visibleWidgets,
+            'surface' => $surface?->toArray(),
         ];
 
         return Inertia::render('Dashboard', [
