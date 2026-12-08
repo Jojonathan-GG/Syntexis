@@ -228,12 +228,7 @@ class DashboardCurationController extends Controller
         abort_unless($proposal->dashboard_id === $dashboard->id, 404);
         abort_unless($proposal->status === 'pending', 404);
 
-        $applied = match ($proposal->kind) {
-            'widget', 'insight' => $this->appendWidget($dashboard, $proposal->payload),
-            'retitle' => $this->retitleWidget($dashboard, $proposal->payload),
-            'reorder' => $this->reorderWidget($dashboard, $proposal->payload),
-            default => false,
-        };
+        $applied = $this->applyProposal($dashboard, $proposal);
 
         if (! $applied) {
             // The dashboard changed under the proposal (no matching widget);
@@ -246,6 +241,106 @@ class DashboardCurationController extends Controller
         $proposal->forceFill(['status' => 'accepted'])->save();
 
         return back()->with('success', 'Suggested widget added to your dashboard.');
+    }
+
+    /**
+     * Apply a proposal, preferring the node-operation shape and falling back to
+     * the widget shape used before the A2UI catalog existed.
+     */
+    private function applyProposal(Dashboard $dashboard, DashboardProposal $proposal): bool
+    {
+        $payload = is_array($proposal->payload) ? $proposal->payload : [];
+
+        if (isset($payload['op']) && is_string($payload['op'])) {
+            return $this->applyNodeOperation($dashboard, $payload);
+        }
+
+        return match ($proposal->kind) {
+            'widget', 'insight' => $this->appendWidget($dashboard, $payload),
+            'retitle' => $this->retitleWidget($dashboard, $payload),
+            'reorder' => $this->reorderWidget($dashboard, $payload),
+            default => false,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyNodeOperation(Dashboard $dashboard, array $payload): bool
+    {
+        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $widgets = is_array($layout['widgets'] ?? null) ? array_values($layout['widgets']) : [];
+        $tree = is_array($layout['tree'] ?? null)
+            ? $layout['tree']
+            : WidgetTranslator::toTree($widgets);
+
+        $op = (string) $payload['op'];
+        $nodeId = is_string($payload['node_id'] ?? null) ? $payload['node_id'] : null;
+
+        if ($op === 'insert') {
+            $node = $payload['node'] ?? null;
+            $parentId = is_string($payload['parent_id'] ?? null) ? $payload['parent_id'] : 'root';
+
+            if (! is_array($node)) {
+                return false;
+            }
+
+            $node['meta']['origin'] = 'ai_accepted';
+            $tree = $this->insertNode(
+                $tree,
+                $parentId,
+                $node,
+                is_int($payload['index'] ?? null) ? $payload['index'] : null,
+            );
+        } elseif ($nodeId === null || NodeOperations::find($tree, $nodeId) === null) {
+            return false;
+        } else {
+            $tree = match ($op) {
+                'remove' => NodeOperations::remove($tree, $nodeId),
+                'move' => NodeOperations::move($tree, $nodeId, (int) ($payload['index'] ?? 0)),
+                'retitle' => NodeOperations::retitle($tree, $nodeId, (string) ($payload['title'] ?? '')),
+                default => null,
+            };
+
+            if ($tree === null) {
+                return false;
+            }
+        }
+
+        $dashboard->forceFill([
+            'layout' => [
+                ...$layout,
+                'tree' => $tree,
+                'catalog_version' => Catalog::VERSION,
+            ],
+            'version' => $dashboard->version + 1,
+        ])->save();
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $tree
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function insertNode(array $tree, string $parentId, array $node, ?int $index): array
+    {
+        if (($tree['id'] ?? null) === $parentId) {
+            $children = array_values(is_array($tree['children'] ?? null) ? $tree['children'] : []);
+            array_splice($children, $index === null ? count($children) : max(0, min($index, count($children))), 0, [$node]);
+            $tree['children'] = $children;
+
+            return $tree;
+        }
+
+        foreach ($tree['children'] ?? [] as $offset => $child) {
+            if (is_array($child)) {
+                $tree['children'][$offset] = $this->insertNode($child, $parentId, $node, $index);
+            }
+        }
+
+        return $tree;
     }
 
     /**

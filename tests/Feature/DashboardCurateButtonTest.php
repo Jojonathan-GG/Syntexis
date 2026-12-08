@@ -21,14 +21,16 @@ class DashboardCurateButtonTest extends TestCase
     {
         [$organization, $user, $dashboard, $dataset] = $this->workspace();
         $this->fakeAi(json_encode(['proposals' => [[
-            'action' => 'add_widget',
-            'template' => 'category_breakdown',
-            'title' => 'Records by region',
-            'target_title' => null,
-            'dataset_id' => $dataset->id,
-            'params' => ['field' => 'region', 'agg' => 'count'],
+            'op' => 'insert',
+            'parent_id' => 'root',
+            'index' => 0,
+            'node' => [
+                'id' => 'n_region',
+                'component' => 'table',
+                'props' => ['title' => 'Records by region'],
+                'binding' => ['name' => 'breakdown', 'dataset_id' => $dataset->id, 'params' => ['field' => 'region', 'agg' => 'count']],
+            ],
             'rationale' => 'Your data varies by region.',
-            'position' => null,
         ]]]));
 
         $this->actingAs($user)
