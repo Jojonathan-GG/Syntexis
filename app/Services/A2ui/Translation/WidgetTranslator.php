@@ -90,19 +90,7 @@ final class WidgetTranslator
         $children = [];
 
         foreach ($groups as $section => $nodes) {
-            $children[] = [
-                'id' => self::sectionId((string) $section),
-                'component' => 'section',
-                'props' => ['title' => self::sectionTitle((string) $section)],
-                'binding' => null,
-                'children' => $nodes,
-                'meta' => [
-                    'title' => self::sectionTitle((string) $section),
-                    'hidden' => false,
-                    'origin' => 'system',
-                    'section' => (string) $section,
-                ],
-            ];
+            $children[] = self::sectionNode((string) $section, $nodes);
         }
 
         return [
@@ -123,6 +111,29 @@ final class WidgetTranslator
     public static function sectionId(string $section): string
     {
         return 'section_'.substr(sha1($section), 0, 13);
+    }
+
+    /**
+     * Build one section node around already-validated children.
+     *
+     * @param  array<int, array<string, mixed>>  $children
+     * @return array<string, mixed>
+     */
+    public static function sectionNode(string $section, array $children): array
+    {
+        return [
+            'id' => self::sectionId($section),
+            'component' => 'section',
+            'props' => ['title' => self::sectionTitle($section)],
+            'binding' => null,
+            'children' => $children,
+            'meta' => [
+                'title' => self::sectionTitle($section),
+                'hidden' => false,
+                'origin' => 'system',
+                'section' => $section,
+            ],
+        ];
     }
 
     /**
@@ -182,7 +193,7 @@ final class WidgetTranslator
         ];
     }
 
-    private static function sectionTitle(string $section): string
+    public static function sectionTitle(string $section): string
     {
         if (str_starts_with($section, 'dataset:')) {
             return 'Dataset '.substr($section, strlen('dataset:'));
