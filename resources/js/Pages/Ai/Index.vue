@@ -2,6 +2,8 @@
 import { computed, nextTick, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
+import Renderer from '../../Components/A2ui/Renderer.vue';
+import { parseFrames } from '../../Components/A2ui/chatStream';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
@@ -14,6 +16,7 @@ const props = defineProps({
 });
 
 const messages = ref([]);
+const surfaces = ref([]);
 const input = ref('');
 const streaming = ref(false);
 const analyzing = ref(false);
@@ -63,40 +66,13 @@ async function consumeStream(response, onToken) {
         const chunks = buffer.split('\n\n');
         buffer = chunks.pop() ?? '';
 
-        for (const chunk of chunks) {
-            let event = 'message';
-            const dataLines = [];
-
-            for (const line of chunk.split('\n')) {
-                if (line.startsWith('event:')) {
-                    event = line.slice(6).trim();
-                } else if (line.startsWith('data:')) {
-                    dataLines.push(line.slice(5).trim());
-                }
-            }
-
-            const data = dataLines.join('\n');
-
-            if (event === 'token' && data) {
-                try {
-                    const parsed = JSON.parse(data);
-
-                    if (parsed.delta) {
-                        onToken(parsed.delta);
-                    }
-                } catch {
-                    // Ignore malformed keep-alive frames.
-                }
-            } else if (event === 'error') {
-                let message = 'The copilot request failed.';
-
-                try {
-                    message = JSON.parse(data).message ?? message;
-                } catch {
-                    // Keep the fallback message.
-                }
-
-                throw new Error(message);
+        for (const frame of parseFrames(chunks.join('\n\n') + '\n\n')) {
+            if (frame.event === 'token' && frame.payload.delta) {
+                onToken(frame.payload.delta);
+            } else if (frame.event === 'surface' && frame.payload.surface) {
+                surfaces.value = [...surfaces.value, frame.payload.surface];
+            } else if (frame.event === 'error') {
+                throw new Error(frame.payload.message ?? 'The copilot request failed.');
             }
         }
     }
@@ -112,6 +88,8 @@ async function send() {
     }
 
     error.value = '';
+
+    surfaces.value = [];
 
     const history = messages.value.map((message) => ({ role: message.role, content: message.content }));
     history.push({ role: 'user', content });
@@ -266,6 +244,12 @@ async function analyze() {
                                     : 'bg-muted text-foreground'"
                             >
                                 {{ message.content || (streaming ? '…' : '') }}
+                            </div>
+                            <div
+                                v-if="message.role !== 'user' && index === messages.length - 1 && surfaces.length"
+                                class="min-w-0 max-w-[85%] space-y-3"
+                            >
+                                <Renderer v-for="(surface, surfaceIndex) in surfaces" :key="surface.id + surfaceIndex" :surface="surface" />
                             </div>
                         </div>
                     </div>
