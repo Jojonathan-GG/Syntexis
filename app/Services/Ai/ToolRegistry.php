@@ -7,6 +7,7 @@ use App\Services\Ai\Tools\GetAlertsTool;
 use App\Services\Ai\Tools\GetDatasetsTool;
 use App\Services\Ai\Tools\GetMetricsTool;
 use App\Services\Ai\Tools\GetPipelineRunsTool;
+use App\Services\Ai\Tools\RenderSurfaceTool;
 use Throwable;
 
 class ToolRegistry
@@ -23,6 +24,7 @@ class ToolRegistry
             new GetAlertsTool,
             new GetDatasetsTool,
             new GetPipelineRunsTool,
+            new RenderSurfaceTool,
         ];
     }
 
