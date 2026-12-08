@@ -7,6 +7,7 @@ import EmptyState from '../Components/Ui/EmptyState.vue';
 import Icon from '../Components/Ui/Icon.vue';
 import WidgetRenderer from '../Components/DashboardWidgets/WidgetRenderer.vue';
 import DashboardLayout from '../Components/A2ui/DashboardLayout.vue';
+import ProposalPreview from '../Components/A2ui/ProposalPreview.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
@@ -253,8 +254,9 @@ function dismissProposal(proposalId) {
                 <CardContent class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     <div v-for="proposal in proposals" :key="proposal.id" class="flex flex-col justify-between gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center">
                         <div class="min-w-0">
-                            <p class="text-sm font-semibold">{{ proposal.payload?.title ?? 'Dashboard suggestion' }}</p>
+                            <p class="text-sm font-semibold">{{ proposal.payload?.node?.meta?.title ?? proposal.payload?.title ?? 'Dashboard suggestion' }}</p>
                             <p class="mt-1 text-xs text-muted-foreground">{{ proposal.rationale }}</p>
+                            <ProposalPreview class="mt-3" :proposal="proposal" />
                         </div>
                         <div class="flex shrink-0 gap-2">
                             <Button size="sm" @click="acceptProposal(proposal.id)"><Icon name="check" :size="13" /> Add</Button>
