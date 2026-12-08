@@ -28,8 +28,6 @@ function severityClass(severity) {
           : 'bg-muted text-muted-foreground';
 }
 
-// Alerts get an action each; the other list sources stay read-only.
-const actionable = computed(() => (props.node.children ?? []).filter((child) => child?.component === 'control'));
 </script>
 
 <template>
@@ -50,8 +48,13 @@ const actionable = computed(() => (props.node.children ?? []).filter((child) => 
                         </p>
                     </div>
                     <Control
-                        v-if="actionable.length && alert.status !== 'acknowledged'"
-                        :node="{ ...actionable[0], props: { ...actionable[0].props, target: String(alert.id) } }"
+                        v-if="alert.status !== 'acknowledged'"
+                        :node="{
+                            id: 'ack_' + alert.id,
+                            component: 'control',
+                            props: { label: 'Acknowledge', function: 'acknowledge_alert', target: String(alert.id) },
+                            meta: {},
+                        }"
                         @invoke="emit('invoke', $event)"
                     />
                 </div>
