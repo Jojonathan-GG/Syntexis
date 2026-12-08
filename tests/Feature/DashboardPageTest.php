@@ -8,6 +8,7 @@ use App\Models\DashboardSnapshot;
 use App\Models\Dataset;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Dashboard\SnapshotBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
@@ -163,6 +164,6 @@ class DashboardPageTest extends TestCase
 
     private function snapshotKey(array $widget): string
     {
-        return 'stat_card:'.$widget['dataset_id'].':'.sha1(json_encode($widget['params']));
+        return SnapshotBuilder::keyFor($widget);
     }
 }

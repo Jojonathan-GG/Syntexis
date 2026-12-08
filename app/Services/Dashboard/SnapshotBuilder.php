@@ -92,6 +92,6 @@ final class SnapshotBuilder
     /** @param array<string, mixed> $widget */
     public static function keyFor(array $widget): string
     {
-        return $widget['template'].':'.($widget['dataset_id'] ?? 0).':'.sha1(json_encode($widget['params'] ?? [], JSON_THROW_ON_ERROR));
+        return self::specForWidget($widget)?->key() ?? '';
     }
 }
