@@ -67,12 +67,11 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::post('dashboard/confirm', [DashboardCurationController::class, 'confirm'])->name('dashboard.confirm');
         Route::patch('dashboard/layout', [DashboardCurationController::class, 'updateLayout'])->name('dashboard.layout.update');
         Route::patch('dashboard/layout/nodes', [DashboardCurationController::class, 'updateNode'])->name('dashboard.layout.nodes');
-        Route::post('dashboard/widgets', [DashboardCurationController::class, 'storeWidget'])->name('dashboard.widgets.store');
-        Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
         Route::post('dashboard/proposals/{proposal}/accept', [DashboardCurationController::class, 'acceptProposal'])->name('dashboard.proposals.accept');
         Route::post('dashboard/proposals/{proposal}/dismiss', [DashboardCurationController::class, 'dismissProposal'])->name('dashboard.proposals.dismiss');
         Route::post('dashboard/curate', [DashboardCurationController::class, 'curate'])->name('dashboard.curate');
         Route::post('dashboard/actions/{function}', A2uiActionController::class)->name('dashboard.actions.invoke');
+        Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
 
         // Declared before the resource so 'uploads' is not bound as a connection id.
         Route::middleware('throttle:20,1')->group(function () {

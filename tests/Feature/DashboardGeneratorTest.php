@@ -9,8 +9,8 @@ use App\Models\Dataset;
 use App\Models\Organization;
 use App\Models\Pipeline;
 use App\Models\User;
+use App\Services\A2ui\Translation\WidgetTranslator;
 use App\Services\Dashboard\DashboardGenerator;
-use App\Services\Dashboard\WidgetTemplates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -69,7 +69,7 @@ class DashboardGeneratorTest extends TestCase
             $this->assertNotSame('', $widget['id']);
             $this->assertNotSame('', $widget['title']);
             $this->assertSame('generated', $widget['origin']);
-            $this->assertSame([], WidgetTemplates::validateInstance($widget));
+            $this->assertNotNull(WidgetTranslator::toNode($widget));
         }
     }
 
@@ -164,7 +164,7 @@ class DashboardGeneratorTest extends TestCase
         $this->assertContains($secondDataset->id, $datasetIds);
         $this->assertLessThanOrEqual(6, count(array_filter($widgets, fn (array $widget): bool => $widget['dataset_id'] === $firstDataset->id)));
         $this->assertLessThanOrEqual(6, count(array_filter($widgets, fn (array $widget): bool => $widget['dataset_id'] === $secondDataset->id)));
-        $this->assertSame(WidgetTemplates::operational(), array_values(array_intersect(WidgetTemplates::operational(), array_column($widgets, 'template'))));
+        $this->assertSame(['pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets'], array_values(array_intersect(['pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets'], array_column($widgets, 'template'))));
         $this->assertSame(1, count(array_filter($widgets, fn (array $widget): bool => $widget['template'] === 'freshness_indicator')));
     }
 
@@ -177,7 +177,7 @@ class DashboardGeneratorTest extends TestCase
         (new DashboardGenerator)->generateForOrganization($organization->id);
 
         $templates = array_column(Dashboard::centralFor($organization->id)->widgets(), 'template');
-        $this->assertSame([], array_values(array_intersect(WidgetTemplates::operational(), $templates)));
+        $this->assertSame([], array_values(array_intersect(['pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets'], $templates)));
     }
 
     public function test_confirmed_central_dashboard_receives_proposals_not_changes(): void

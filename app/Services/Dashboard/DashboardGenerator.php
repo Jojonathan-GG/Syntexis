@@ -16,6 +16,11 @@ use Throwable;
 
 final class DashboardGenerator
 {
+    /**
+     * @var array<int, string> operational templates every dashboard with pipelines gets
+     */
+    private const OPERATIONAL_TEMPLATES = ['pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets'];
+
     public function __construct(private readonly ColumnProfiler $columnProfiler = new ColumnProfiler) {}
 
     public function generateForOrganization(int $organizationId): void
@@ -214,12 +219,6 @@ final class DashboardGenerator
             'section' => 'dataset:'.$dataset->id,
         ];
 
-        $errors = WidgetTemplates::validateInstance($widget);
-
-        if ($errors !== []) {
-            throw new \LogicException(implode(' ', $errors));
-        }
-
         return $widget;
     }
 
@@ -237,7 +236,7 @@ final class DashboardGenerator
         ];
         $widgets = [];
 
-        foreach (WidgetTemplates::operational() as $template) {
+        foreach (self::OPERATIONAL_TEMPLATES as $template) {
             $widget = [
                 'id' => 'w_'.uniqid(),
                 'template' => $template,
@@ -248,12 +247,6 @@ final class DashboardGenerator
                 'hidden' => false,
                 'section' => 'overview',
             ];
-
-            $errors = WidgetTemplates::validateInstance($widget);
-
-            if ($errors !== []) {
-                throw new \LogicException(implode(' ', $errors));
-            }
 
             $widgets[] = $widget;
         }

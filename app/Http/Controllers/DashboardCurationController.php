@@ -13,10 +13,8 @@ use App\Services\AuditService;
 use App\Services\Dashboard\AiDashboardCuratorAiResolver;
 use App\Services\Dashboard\PromptBuilder;
 use App\Services\Dashboard\SnapshotBuilder;
-use App\Services\Dashboard\WidgetTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -43,14 +41,10 @@ class DashboardCurationController extends Controller
         $errors = [];
 
         foreach ($widgets as $index => $widget) {
-            if (! is_array($widget)) {
-                $errors["widgets.{$index}"] = 'Each widget must be an object.';
+            if (! is_array($widget) || WidgetTranslator::toNode($widget) === null) {
+                $errors["widgets.{$index}"] = 'That widget could not be read.';
 
                 continue;
-            }
-
-            foreach (WidgetTemplates::validateInstance($widget) as $message) {
-                $errors["widgets.{$index}"] = $message;
             }
 
             if (($widget['dataset_id'] ?? null) !== null && ! Dataset::whereKey($widget['dataset_id'])->exists()) {
@@ -83,51 +77,6 @@ class DashboardCurationController extends Controller
         return back()->with('success', 'Dashboard updated.');
     }
 
-    public function storeWidget(Request $request, SnapshotBuilder $snapshotBuilder): RedirectResponse
-    {
-        $dashboard = $this->centralDashboard();
-        $validated = $request->validate([
-            'template' => ['required', 'string'],
-            'title' => ['required', 'string', 'min:1', 'max:120'],
-            'dataset_id' => ['nullable', 'integer'],
-            'params' => ['nullable', 'array'],
-        ]);
-
-        $widget = [
-            'id' => 'w_'.Str::random(13),
-            'template' => $validated['template'],
-            'title' => $validated['title'],
-            'dataset_id' => $validated['dataset_id'] ?? null,
-            'params' => $validated['params'] ?? [],
-            'origin' => 'user',
-            'hidden' => false,
-            'section' => 'overview',
-        ];
-        $errors = WidgetTemplates::validateInstance($widget);
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages(['widget' => $errors]);
-        }
-
-        if ($widget['dataset_id'] !== null && ! Dataset::whereKey($widget['dataset_id'])->exists()) {
-            throw ValidationException::withMessages(['dataset_id' => 'The selected dataset is invalid.']);
-        }
-
-        $layout = is_array($dashboard->layout) ? $dashboard->layout : [];
-        $layout['widgets'] = [...($layout['widgets'] ?? []), $widget];
-        $dashboard->forceFill([
-            'layout' => $layout,
-            'version' => $dashboard->version + 1,
-        ])->save();
-        $snapshotBuilder->buildWidget($dashboard, $widget);
-
-        return back()->with('success', 'Widget added.');
-    }
-
-    /**
-     * Apply one node operation to the dashboard tree, mirroring it into the
-     * legacy widget list while that list still renders.
-     */
     public function updateNode(Request $request): RedirectResponse
     {
         $dashboard = $this->centralDashboard();
@@ -221,7 +170,7 @@ class DashboardCurationController extends Controller
         return back()->with('success', 'Widget removed.');
     }
 
-    public function acceptProposal(DashboardProposal $proposal, SnapshotBuilder $snapshotBuilder): RedirectResponse
+    public function acceptProposal(DashboardProposal $proposal): RedirectResponse
     {
         $dashboard = $this->centralDashboard();
 

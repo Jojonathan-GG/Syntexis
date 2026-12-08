@@ -6,7 +6,6 @@ use App\Models\Dashboard;
 use App\Models\Dataset;
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\Dashboard\SnapshotBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -60,51 +59,6 @@ class DashboardCurationTest extends TestCase
         $this->assertSame(2, $updated->version);
         $this->assertSame([$second['id'], $first['id']], array_column($updated->widgets(), 'id'));
         $this->assertSame('user', $updated->widgets()[0]['origin']);
-    }
-
-    public function test_store_widget_adds_instance_and_snapshot(): void
-    {
-        [$organization, $user] = $this->workspace();
-        $dataset = Dataset::factory()->create([
-            'organization_id' => $organization->id,
-            'record_count' => 2,
-        ]);
-        $dashboard = $this->dashboard($organization, []);
-
-        $this->actingAs($user)
-            ->post(route('dashboard.widgets.store'), [
-                'template' => 'stat_card',
-                'title' => 'Total amount',
-                'dataset_id' => $dataset->id,
-                'params' => ['agg' => 'sum', 'field' => 'amount'],
-            ])
-            ->assertRedirect();
-
-        $widget = $dashboard->fresh()->widgets()[0];
-        $this->assertSame('user', $widget['origin']);
-        $this->assertDatabaseHas('dashboard_snapshots', [
-            'dashboard_id' => $dashboard->id,
-            'key' => SnapshotBuilder::keyFor($widget),
-        ]);
-    }
-
-    public function test_store_widget_rejects_a_dataset_from_another_organization(): void
-    {
-        [$organization, $user] = $this->workspace();
-        $dashboard = $this->dashboard($organization, []);
-        $foreignOrganization = Organization::factory()->create();
-        $foreignDataset = Dataset::factory()->create(['organization_id' => $foreignOrganization->id]);
-
-        $this->actingAs($user)
-            ->postJson(route('dashboard.widgets.store'), [
-                'template' => 'stat_card',
-                'title' => 'Foreign data',
-                'dataset_id' => $foreignDataset->id,
-                'params' => ['agg' => 'sum', 'field' => 'amount'],
-            ])
-            ->assertUnprocessable();
-
-        $this->assertSame([], $dashboard->fresh()->widgets());
     }
 
     public function test_destroy_widget_removes_only_that_widget(): void

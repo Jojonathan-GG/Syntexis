@@ -5,7 +5,6 @@ import AppShell from '../Layouts/AppShell.vue';
 import PageHeader from '../Components/Ui/PageHeader.vue';
 import EmptyState from '../Components/Ui/EmptyState.vue';
 import Icon from '../Components/Ui/Icon.vue';
-import WidgetRenderer from '../Components/DashboardWidgets/WidgetRenderer.vue';
 import DashboardLayout from '../Components/A2ui/DashboardLayout.vue';
 import ProposalPreview from '../Components/A2ui/ProposalPreview.vue';
 import { Badge } from '@/Components/Ui/badge';
@@ -276,33 +275,7 @@ function dismissProposal(proposalId) {
                 </Button>
             </div>
 
-            <DashboardLayout :surface="dashboard.surface ?? null">
-            <section v-if="overviewWidgets.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div v-for="(widget, index) in overviewWidgets" :key="widget.id" class="relative min-w-0">
-                    <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
-                        <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
-                        <Button variant="outline" size="icon-sm" :disabled="index === overviewWidgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
-                    </div>
-                    <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
-                </div>
-            </section>
-
-            <section v-for="section in datasetSections" :key="section.id" class="space-y-3">
-                <div class="flex items-center justify-between border-b border-border pb-2">
-                    <h2 class="text-sm font-bold tracking-[-0.015em]">{{ section.name }}</h2>
-                    <Link :href="route('datasets.show', section.id)" class="text-xs font-semibold text-accent hover:opacity-80">View dataset</Link>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    <div v-for="(widget, index) in section.widgets" :key="widget.id" class="relative min-w-0">
-                        <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
-                            <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
-                            <Button variant="outline" size="icon-sm" :disabled="index === section.widgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
-                        </div>
-                        <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
-                    </div>
-                </div>
-            </section>
-            </DashboardLayout>
+            <DashboardLayout :surface="dashboard.surface ?? null" />
 
             <Card v-if="!visibleWidgets.length">
                 <CardContent class="p-0">

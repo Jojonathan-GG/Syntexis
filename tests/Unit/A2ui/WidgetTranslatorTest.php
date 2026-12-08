@@ -4,7 +4,6 @@ namespace Tests\Unit\A2ui;
 
 use App\Services\A2ui\Translation\WidgetTranslator;
 use App\Services\A2ui\Validator;
-use App\Services\Dashboard\WidgetTemplates;
 use Tests\TestCase;
 
 class WidgetTranslatorTest extends TestCase
@@ -13,7 +12,7 @@ class WidgetTranslatorTest extends TestCase
     {
         $translated = 0;
 
-        foreach (WidgetTemplates::catalog() as $template) {
+        foreach (['stat_card', 'line_chart', 'bar_chart', 'top_n_table', 'category_breakdown', 'freshness_indicator', 'pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets', 'anomaly_flag'] as $template) {
             $widget = $this->widgetFor($template);
             $node = WidgetTranslator::toNode($widget);
 
