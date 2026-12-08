@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services\A2ui\Translation;
+
+use App\Services\A2ui\Data\QuerySpec;
+use App\Services\A2ui\Validator;
+
+/**
+ * Frozen translation from the twelve legacy dashboard templates to catalog
+ * nodes, plus the layout-level grouping the legacy grid used.
+ *
+ * Kept deliberately static: it describes a vocabulary that no longer grows,
+ * and every existing dashboard has to keep rendering through it.
+ */
+final class WidgetTranslator
+{
+    /**
+     * @var array<int, string>
+     */
+    private const ORIGINS = ['generated', 'user', 'ai_accepted', 'system'];
+
+    /**
+     * @param  array<string, mixed>  $widget
+     * @return array<string, mixed>|null
+     */
+    public static function toNode(array $widget): ?array
+    {
+        $template = $widget['template'] ?? null;
+
+        if (! is_string($template)) {
+            return null;
+        }
+
+        $title = is_string($widget['title'] ?? null) && $widget['title'] !== ''
+            ? $widget['title']
+            : ucfirst(str_replace('_', ' ', $template));
+        $params = is_array($widget['params'] ?? null) ? $widget['params'] : [];
+        $datasetId = is_int($widget['dataset_id'] ?? null) ? $widget['dataset_id'] : null;
+
+        $mapped = self::map($template, $title, $params, $datasetId);
+
+        if ($mapped === null) {
+            return null;
+        }
+
+        $node = [
+            'id' => is_string($widget['id'] ?? null) && $widget['id'] !== ''
+                ? $widget['id']
+                : 'w_'.substr(sha1($template.(string) json_encode($params)), 0, 13),
+            'component' => $mapped['component'],
+            'props' => array_filter($mapped['props'], fn (mixed $value): bool => $value !== null),
+            'binding' => $mapped['binding'],
+            'children' => [],
+            'meta' => [
+                'title' => $title,
+                'hidden' => (bool) ($widget['hidden'] ?? false),
+                'origin' => in_array($widget['origin'] ?? 'generated', self::ORIGINS, true) ? (string) $widget['origin'] : 'generated',
+                'section' => is_string($widget['section'] ?? null) && $widget['section'] !== '' ? $widget['section'] : 'overview',
+            ],
+        ];
+
+        return (new Validator)->validate($node)->isValid() ? $node : null;
+    }
+
+    /**
+     * Group widgets into section nodes, in first-appearance order, preserving
+     * the order of the widgets within each section.
+     *
+     * @param  array<int, array<string, mixed>>  $widgets
+     * @return array<string, mixed>
+     */
+    public static function toTree(array $widgets): array
+    {
+        $groups = [];
+
+        foreach ($widgets as $widget) {
+            if (! is_array($widget)) {
+                continue;
+            }
+
+            $node = self::toNode($widget);
+
+            if ($node === null) {
+                continue;
+            }
+
+            $groups[$node['meta']['section']][] = $node;
+        }
+
+        $children = [];
+
+        foreach ($groups as $section => $nodes) {
+            $children[] = [
+                'id' => self::sectionId((string) $section),
+                'component' => 'section',
+                'props' => ['title' => self::sectionTitle((string) $section)],
+                'binding' => null,
+                'children' => $nodes,
+                'meta' => [
+                    'title' => self::sectionTitle((string) $section),
+                    'hidden' => false,
+                    'origin' => 'system',
+                    'section' => (string) $section,
+                ],
+            ];
+        }
+
+        return [
+            'id' => 'root',
+            'component' => 'container',
+            'props' => [],
+            'binding' => null,
+            'children' => $children,
+            'meta' => [
+                'title' => 'Dashboard',
+                'hidden' => false,
+                'origin' => 'system',
+                'section' => 'overview',
+            ],
+        ];
+    }
+
+    public static function sectionId(string $section): string
+    {
+        return 'section_'.substr(sha1($section), 0, 13);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array{component: string, props: array<string, mixed>, binding: array<string, mixed>}|null
+     */
+    private static function map(string $template, string $title, array $params, ?int $datasetId): ?array
+    {
+        $component = match ($template) {
+            'stat_card' => 'metric',
+            'line_chart', 'bar_chart' => 'chart',
+            'top_n_table', 'category_breakdown' => 'table',
+            'freshness_indicator' => 'freshness',
+            'pipeline_stats' => 'stats',
+            'run_volume_chart' => 'run_volume',
+            'alerts_feed', 'activity_feed', 'top_datasets' => 'list',
+            'anomaly_flag' => 'anomaly',
+            default => null,
+        };
+
+        if ($component === null) {
+            return null;
+        }
+
+        $queryName = match ($template) {
+            'stat_card' => 'stat_aggregate',
+            'line_chart', 'bar_chart' => 'time_series',
+            'top_n_table' => 'top_n',
+            'category_breakdown' => 'breakdown',
+            'freshness_indicator' => 'freshness',
+            'pipeline_stats' => 'pipeline_stats',
+            'run_volume_chart' => 'run_volume',
+            'alerts_feed', 'activity_feed', 'top_datasets' => $template,
+            'anomaly_flag' => 'anomaly_flag',
+            default => null,
+        };
+
+        if ($queryName === null) {
+            return null;
+        }
+
+        $props = match ($template) {
+            'stat_card' => ['label' => $title, 'unit' => $params['unit'] ?? null],
+            'line_chart' => ['kind' => 'line', 'title' => $title],
+            'bar_chart' => ['kind' => 'bar', 'title' => $title],
+            'top_n_table', 'category_breakdown', 'run_volume_chart' => ['title' => $title],
+            'freshness_indicator' => ['label' => $title],
+            'alerts_feed', 'activity_feed', 'top_datasets' => ['title' => $title, 'source' => $template],
+            'anomaly_flag' => ['metric' => is_string($params['metric'] ?? null) ? $params['metric'] : null],
+            default => [],
+        };
+
+        return [
+            'component' => $component,
+            'props' => $props,
+            'binding' => (new QuerySpec($queryName, $datasetId, $params))->toArray(),
+        ];
+    }
+
+    private static function sectionTitle(string $section): string
+    {
+        if (str_starts_with($section, 'dataset:')) {
+            return 'Dataset '.substr($section, strlen('dataset:'));
+        }
+
+        return ucfirst(str_replace('_', ' ', $section));
+    }
+}
