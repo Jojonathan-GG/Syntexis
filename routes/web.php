@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\A2uiActionController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
@@ -71,6 +72,7 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::post('dashboard/proposals/{proposal}/accept', [DashboardCurationController::class, 'acceptProposal'])->name('dashboard.proposals.accept');
         Route::post('dashboard/proposals/{proposal}/dismiss', [DashboardCurationController::class, 'dismissProposal'])->name('dashboard.proposals.dismiss');
         Route::post('dashboard/curate', [DashboardCurationController::class, 'curate'])->name('dashboard.curate');
+        Route::post('dashboard/actions/{function}', A2uiActionController::class)->name('dashboard.actions.invoke');
 
         // Declared before the resource so 'uploads' is not bound as a connection id.
         Route::middleware('throttle:20,1')->group(function () {
