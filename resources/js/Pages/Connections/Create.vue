@@ -78,13 +78,13 @@ function submit() {
                 </CardHeader>
                 <CardContent>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="sm:col-span-2">
+                        <div class="sm:col-span-2" data-tour="connection-name">
                             <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="name">Display name</Label>
                             <Input id="name" v-model="form.name" type="text" placeholder="e.g. ERP Core (PostgreSQL)" />
                             <p v-if="form.errors.name" class="mt-1 text-xs text-destructive">{{ form.errors.name }}</p>
                         </div>
 
-                        <div>
+                        <div data-tour="connection-type">
                             <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="type">Connector type</Label>
                             <Select id="type" v-model="form.type">
                                 <SelectTrigger>
@@ -126,7 +126,7 @@ function submit() {
                         </div>
 
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <div v-for="field in definition.fields" :key="field.key">
+                            <div v-for="field in definition.fields" :key="field.key" :data-tour="field.type === 'file' ? 'connection-file' : null">
                                 <Label class="mb-2 block text-xs font-semibold text-muted-foreground" :for="`field-${field.key}`">{{ field.label }}</Label>
                                 <FileDropzone
                                     v-if="field.type === 'file'"
@@ -153,7 +153,7 @@ function submit() {
                         <Button variant="outline" as-child>
                             <Link :href="route('connections.index')">Cancel</Link>
                         </Button>
-                        <Button type="submit" :disabled="form.processing">
+                        <Button type="submit" :disabled="form.processing" data-tour="connection-submit">
                             <Icon name="check" :size="16" /> {{ form.processing ? 'Saving...' : 'Create connection' }}
                         </Button>
                     </div>
