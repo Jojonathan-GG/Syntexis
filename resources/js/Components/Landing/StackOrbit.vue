@@ -16,15 +16,15 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
 
             <p class="stack-lede">
                 Syntexis sits on top of the stack you already run — databases, warehouses,
-                streams, and the tools that move data between them. Nothing to rip out.
+                CRMs, and the SaaS tools your teams rely on. Nothing to rip out.
             </p>
         </div>
 
         <TechOrbit />
 
         <p class="sr-only">
-            Technologies shown: PostgreSQL, Apache Kafka, Apache Airflow, Apache Spark, MongoDB,
-            Redis, Google BigQuery, Elasticsearch, Docker, and Python.
+            Systems shown: Stripe, PostgreSQL, MySQL, Snowflake, Google BigQuery, Looker, HubSpot,
+            Airtable, and Notion.
         </p>
     </section>
 </template>

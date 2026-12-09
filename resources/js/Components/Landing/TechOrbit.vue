@@ -1,12 +1,14 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import Icon from '@/Components/Ui/Icon.vue';
+import { brandmarks } from './brandmarks.js';
 import { techStack } from './techStack.js';
 
 /**
- * Elliptical 3D orbit for the databases and pipelines in the Syntexis stack.
+ * Elliptical 3D orbit for the systems Syntexis connects to.
  *
  * Positions are written straight to the DOM from a requestAnimationFrame loop
- * instead of through Vue state: ten nodes at 60fps should not queue ten
+ * instead of through Vue state: nine nodes at 60fps should not queue nine
  * reactive renders per frame. Only hover/focus and drag are reactive.
  */
 
@@ -18,7 +20,6 @@ const FRAME_MS = 1000 / 60;
 const stage = ref(null);
 const hovered = ref(-1);
 const dragging = ref(false);
-const failedIcons = ref([]);
 
 const itemElements = [];
 let radiusX = 360;
@@ -37,12 +38,6 @@ let resizeObserver = null;
 const setItemElement = (element, index) => {
     itemElements[index] = element;
 };
-
-const markFailed = (index) => {
-    failedIcons.value[index] = true;
-};
-
-const initials = (name) => name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 
 const paint = () => {
     const cosTilt = Math.cos(TILT);
@@ -223,7 +218,7 @@ onBeforeUnmount(() => {
         class="orbit-stage"
         :class="{ 'is-dragging': dragging }"
         role="group"
-        aria-label="Databases and data pipelines in the Syntexis stack. Drag horizontally to rotate."
+        aria-label="Systems Syntexis connects to, orbiting the Syntexis mark. Drag horizontally to rotate."
         @pointerdown="handlePointerDown"
         @pointermove="handlePointerMove"
         @pointerup="handlePointerUp"
@@ -234,7 +229,10 @@ onBeforeUnmount(() => {
         <div class="orbit-ring" aria-hidden="true" />
 
         <div class="orbit-center" aria-hidden="true">
-            <p class="orbit-center-title">Data <span>Stack</span></p>
+            <span class="orbit-center-mark">
+                <Icon name="workflow" :size="17" :stroke="2.2" />
+            </span>
+            <p class="orbit-center-title">Syntexis</p>
         </div>
 
         <div
@@ -243,7 +241,7 @@ onBeforeUnmount(() => {
             :ref="(element) => setItemElement(element, index)"
             class="orbit-item"
             :class="{ 'is-active': hovered === index }"
-            :style="{ '--glow': item.glow }"
+            :style="{ '--glow': item.glow, '--brand': item.mono ? 'currentColor' : item.glow }"
             :aria-label="`${item.fullName} — ${item.role}`"
             tabindex="0"
             @pointerenter="pause(index)"
@@ -252,16 +250,9 @@ onBeforeUnmount(() => {
             @blur="resume"
         >
             <span class="orbit-mark">
-                <img
-                    v-if="! failedIcons[index]"
-                    :src="item.icon"
-                    :alt="item.name"
-                    :class="{ 'is-inverted': item.invert }"
-                    draggable="false"
-                    decoding="async"
-                    @error="markFailed(index)"
-                />
-                <span v-else class="orbit-fallback">{{ initials(item.name) }}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path :d="brandmarks[item.slug].path" />
+                </svg>
             </span>
 
             <span class="orbit-name">{{ item.name }}</span>
@@ -274,7 +265,6 @@ onBeforeUnmount(() => {
 .orbit-stage {
     --orbit-line: color-mix(in oklab, var(--foreground) 16%, transparent);
     --orbit-ink: var(--foreground);
-    --orbit-ink-soft: color-mix(in oklab, var(--foreground) 62%, transparent);
     position: relative;
     width: 100%;
     max-width: 1080px;
@@ -326,23 +316,30 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
     transform: translate(-50%, -50%);
     pointer-events: none;
     text-align: center;
 }
 
+.orbit-center-mark {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
 .orbit-center-title {
-    font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+    font-size: clamp(1.5rem, 2.9vw, 2.2rem);
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 1;
     white-space: nowrap;
     color: var(--orbit-ink);
-}
-
-.orbit-center-title span {
-    color: var(--accent);
 }
 
 .orbit-item {
@@ -373,28 +370,12 @@ onBeforeUnmount(() => {
         box-shadow 220ms ease;
 }
 
-.orbit-mark img {
-    width: 38px;
-    height: 38px;
-    object-fit: contain;
+.orbit-mark svg {
+    width: 30px;
+    height: 30px;
+    fill: var(--brand);
     filter: drop-shadow(0 6px 14px rgba(20, 22, 26, 0.16));
     transition: filter 220ms ease;
-}
-
-.orbit-mark img.is-inverted {
-    filter: drop-shadow(0 6px 14px rgba(20, 22, 26, 0.16));
-}
-
-:global(.dark) .orbit-mark img.is-inverted {
-    filter: invert(1) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
-}
-
-.orbit-fallback {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--orbit-ink-soft);
 }
 
 .orbit-name {
@@ -440,16 +421,8 @@ onBeforeUnmount(() => {
         0 0 30px color-mix(in srgb, var(--glow) 28%, transparent);
 }
 
-.orbit-item.is-active .orbit-mark img {
+.orbit-item.is-active .orbit-mark svg {
     filter: drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
-}
-
-.orbit-item.is-active .orbit-mark img.is-inverted {
-    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
-}
-
-:global(.dark) .orbit-item.is-active .orbit-mark img.is-inverted {
-    filter: invert(1) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 75%, transparent));
 }
 
 .orbit-item.is-active .orbit-name {
@@ -478,9 +451,9 @@ onBeforeUnmount(() => {
         border-radius: 12px;
     }
 
-    .orbit-mark img {
-        width: 30px;
-        height: 30px;
+    .orbit-mark svg {
+        width: 24px;
+        height: 24px;
     }
 
     .orbit-name {
@@ -494,7 +467,7 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
     .orbit-mark,
-    .orbit-mark img,
+    .orbit-mark svg,
     .orbit-name,
     .orbit-role {
         transition: none;
