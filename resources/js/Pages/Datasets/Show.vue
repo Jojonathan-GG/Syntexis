@@ -110,7 +110,7 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                     <p v-else class="py-10 text-center text-sm text-muted-foreground">No records yet.</p>
                 </Card>
 
-                <Card>
+                <Card data-tour="dataset-schema">
                     <CardHeader>
                         <CardTitle class="text-sm font-bold tracking-[-0.015em]">Canonical schema</CardTitle>
                     </CardHeader>
