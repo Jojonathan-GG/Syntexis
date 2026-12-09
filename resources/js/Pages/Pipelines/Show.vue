@@ -51,7 +51,7 @@ const stats = {
                     </Link>
                 </Button>
                 <Button v-if="pipeline.status === 'active'" as-child>
-                    <Link :href="route('pipelines.run', pipeline.id)" method="post" as="button">
+                    <Link :href="route('pipelines.run', pipeline.id)" method="post" as="button" data-tour="pipeline-run">
                         <Icon name="play" :size="15" /> Run now
                     </Link>
                 </Button>
@@ -78,7 +78,7 @@ const stats = {
         </div>
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card class="overflow-hidden lg:col-span-2">
+            <Card class="overflow-hidden lg:col-span-2" data-tour="run-history">
                 <CardHeader>
                     <CardTitle class="text-sm font-bold tracking-[-0.015em]">Run history</CardTitle>
                 </CardHeader>
@@ -93,7 +93,7 @@ const stats = {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow v-for="run in runs" :key="run.id">
+                        <TableRow v-for="run in runs" :key="run.id" data-tour="run-row">
                             <TableCell>
                                 <Badge
                                     variant="outline"
