@@ -213,7 +213,7 @@ function dismissProposal(proposalId) {
             </template>
         </PageHeader>
 
-        <Card v-if="!dashboard" class="mt-4">
+        <Card v-if="!dashboard" class="mt-4" data-tour="dashboard-empty">
             <CardContent class="p-0">
                 <EmptyState
                     icon="database"
@@ -228,7 +228,7 @@ function dismissProposal(proposalId) {
             </CardContent>
         </Card>
 
-        <div v-else class="mt-4 space-y-4">
+        <div v-else class="mt-4 space-y-4" data-tour="dashboard-body">
             <Card v-if="dashboard.status === 'draft'" class="border-accent/30 bg-accent/5">
                 <CardContent class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
