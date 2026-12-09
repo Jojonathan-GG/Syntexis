@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
+import { useTour } from '../lib/useTour';
 import { Button } from '@/Components/Ui/button';
 import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
@@ -38,6 +39,7 @@ import {
 import { Toaster } from '@/Components/Ui/sonner';
 
 const page = usePage();
+const tour = useTour();
 const navigation = computed(() => page.props.navigation ?? []);
 const organization = computed(() => page.props.auth?.organization);
 const user = computed(() => page.props.auth?.user);
@@ -74,6 +76,19 @@ function isActive(item) {
     }
 
     return currentPath.value === href || currentPath.value.startsWith(`${href}/`);
+}
+
+const TOUR_KEYS = {
+    dashboard: 'nav-overview',
+    'connections.index': 'nav-connections',
+    'pipelines.index': 'nav-pipelines',
+    'datasets.index': 'nav-datasets',
+    'insights.index': 'nav-insights',
+    'ai.index': 'nav-ai',
+};
+
+function tourKeyFor(routeName) {
+    return TOUR_KEYS[routeName] ?? null;
 }
 
 const currentNav = computed(
@@ -147,6 +162,18 @@ onMounted(() => {
     isDark.value = document.documentElement.classList.contains('dark');
     sidebarCollapsed.value = localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
     window.addEventListener('keydown', handleKeydown);
+
+    tour.setUser(user.value?.id);
+
+    const requested = new URLSearchParams(window.location.search).get('tour') === '1';
+
+    if (requested) {
+        tour.markAutoStarted();
+        tour.start(0);
+    } else if (tour.shouldAutoStart()) {
+        tour.markAutoStarted();
+        setTimeout(() => tour.start(0), 650);
+    }
 });
 
 onUnmounted(() => {
@@ -207,6 +234,7 @@ onUnmounted(() => {
                         <TooltipTrigger as-child>
                             <Link
                                 :href="hrefFor(item)"
+                                :data-tour="tourKeyFor(item.route)"
                                 class="flex items-center rounded-md text-sm font-medium transition"
                                 :class="[
                                     sidebarCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-3 py-2',
@@ -268,6 +296,7 @@ onUnmounted(() => {
                             v-for="item in navigation"
                             :key="item.route"
                             :href="hrefFor(item)"
+                            :data-tour="tourKeyFor(item.route)"
                             class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition"
                             :class="isActive(item)
                                 ? 'bg-muted text-foreground shadow-sm'
@@ -402,6 +431,16 @@ onUnmounted(() => {
             </CommandDialog>
 
             <Toaster position="bottom-right" :duration="5000" :style="{ zIndex: 100 }" />
+
+            <button
+                v-if="!tour.state.open"
+                type="button"
+                class="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground shadow-lg transition hover:border-accent hover:text-accent"
+                @click="tour.restart()"
+            >
+                <Icon name="sparkles" :size="15" />
+                Panduan
+            </button>
         </div>
     </TooltipProvider>
 </template>
