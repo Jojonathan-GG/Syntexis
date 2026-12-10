@@ -1,6 +1,6 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
 import { Label } from '@/Components/Ui/label';
@@ -21,6 +21,7 @@ const props = defineProps({
 
 const form = useForm({ password: '' });
 const confirming = ref(false);
+const selectedSession = ref(null);
 
 const others = computed(() => props.sessions.filter((session) => session.id !== props.currentSessionId));
 const current = computed(() => props.sessions.find((session) => session.id === props.currentSessionId));
@@ -36,7 +37,15 @@ function relativeTime(timestamp) {
         return 'just now';
     }
 
-    return minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
+    if (minutes < 60) {
+        return `${minutes}m ago`;
+    }
+
+    if (minutes < 1440) {
+        return `${Math.floor(minutes / 60)}h ago`;
+    }
+
+    return `${Math.floor(minutes / 1440)}d ago`;
 }
 
 function close() {
@@ -51,6 +60,25 @@ function signOutOthers() {
         onSuccess: () => close(),
     });
 }
+
+function askRevoke(session) {
+    selectedSession.value = session;
+}
+
+function closeRevoke() {
+    selectedSession.value = null;
+}
+
+function revoke() {
+    if (!selectedSession.value) {
+        return;
+    }
+
+    router.delete(route('profile.sessions.destroy', selectedSession.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeRevoke(),
+    });
+}
 </script>
 
 <template>
@@ -58,7 +86,7 @@ function signOutOthers() {
         <header>
             <h2 class="text-sm font-bold tracking-[-0.015em]">Active sessions</h2>
             <p class="mt-1 text-xs text-muted-foreground">
-                Devices signed in to your account.
+                Devices signed in to your account. Revoke any session you do not recognise.
             </p>
         </header>
 
@@ -74,13 +102,16 @@ function signOutOthers() {
             </div>
 
             <div v-for="session in others" :key="session.id" class="flex items-center justify-between gap-3 px-4 py-3">
-                <div>
-                    <p class="text-sm font-medium">{{ session.device }}</p>
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-medium">{{ session.device }}</p>
                     <p class="text-[11px] text-muted-foreground">{{ session.ip_address }} · active {{ relativeTime(session.last_active) }}</p>
                 </div>
-                <Badge variant="outline" class="border-transparent bg-muted text-muted-foreground">Active</Badge>
+                <Button variant="outline" size="sm" class="shrink-0" @click="askRevoke(session)">
+                    Revoke
+                </Button>
             </div>
         </div>
+
 
         <Button variant="outline" :disabled="!others.length" @click="confirming = true">
             Sign out other sessions
@@ -106,6 +137,22 @@ function signOutOthers() {
                     <Button variant="destructive" :disabled="form.processing || !form.password" @click="signOutOthers">
                         Sign out other sessions
                     </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <Dialog :open="!!selectedSession" @update:open="(value) => !value && closeRevoke()">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Revoke this session?</DialogTitle>
+                    <DialogDescription>
+                        {{ selectedSession?.device }} will be signed out immediately.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <DialogFooter>
+                    <Button variant="outline" @click="closeRevoke">Cancel</Button>
+                    <Button variant="destructive" @click="revoke">Revoke session</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

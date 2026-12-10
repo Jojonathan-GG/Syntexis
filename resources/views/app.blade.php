@@ -7,10 +7,12 @@
         <script>
             (function () {
                 try {
+                    var accountTheme = @json(auth()->check() ? (auth()->user()->theme ?? 'system') : null);
                     var stored = localStorage.getItem('syntexis-theme');
-                    var dark = stored ? stored === 'dark' : false;
+                    var theme = accountTheme || stored || 'system';
+                    var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
                     document.documentElement.classList.toggle('dark', dark);
-                    document.cookie = 'syntexis-theme=' + (dark ? 'dark' : 'light') + '; path=/; max-age=31536000; samesite=lax';
+                    document.cookie = 'syntexis-theme=' + theme + '; path=/; max-age=31536000; samesite=lax';
                 } catch (e) {}
             })();
         </script>

@@ -26,6 +26,10 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'job_title' => ['nullable', 'string', 'max:100'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'timezone' => ['sometimes', 'required', 'string', 'timezone'],
+            'bio' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

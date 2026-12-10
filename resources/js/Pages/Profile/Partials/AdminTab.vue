@@ -3,6 +3,7 @@ import EmptyState from '../../../Components/Ui/EmptyState.vue';
 import Icon from '../../../Components/Ui/Icon.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/Ui/avatar';
 
 defineProps({
     organization: { type: Object, default: null },
@@ -73,7 +74,7 @@ function badgeTone(tone) {
                 <CardContent>
                     <ul class="space-y-3 text-xs text-muted-foreground">
                         <li class="flex gap-2"><Icon name="check" :size="14" class="mt-0.5 text-success" /> Every tenant-scoped query is isolated.</li>
-                        <li class="flex gap-2"><Icon name="check" :size="14" class="mt-0.5 text-success" /> Credentials are encrypted at rest.</li>
+                        <li class="flex gap-2"><Icon name="check" :size="14" class="mt-0.5 text-success" /> AI provider credentials are encrypted at rest.</li>
                         <li class="flex gap-2"><Icon name="check" :size="14" class="mt-0.5 text-success" /> Destructive actions are recorded.</li>
                         <li class="flex gap-2"><Icon name="check" :size="14" class="mt-0.5 text-success" /> Two-factor authentication available.</li>
                     </ul>
@@ -88,12 +89,15 @@ function badgeTone(tone) {
                 </CardHeader>
                 <div class="divide-y divide-border">
                     <div v-for="member in users" :key="member.id" class="flex items-center gap-3 px-5 py-3">
-                        <span
-                            class="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white"
-                            :style="{ background: member.avatar_color ?? 'var(--accent)' }"
-                        >
-                            {{ member.name?.slice(0, 1).toUpperCase() }}
-                        </span>
+                        <Avatar class="h-9 w-9">
+                            <AvatarImage v-if="member.avatar_url" :src="member.avatar_url" :alt="member.name" />
+                            <AvatarFallback
+                                :style="{ background: member.avatar_color ?? 'var(--accent)' }"
+                                class="text-xs font-bold text-white"
+                            >
+                                {{ member.name?.slice(0, 1).toUpperCase() }}
+                            </AvatarFallback>
+                        </Avatar>
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold">{{ member.name }}</p>
                             <p class="truncate text-[11px] text-muted-foreground">{{ member.email }}</p>

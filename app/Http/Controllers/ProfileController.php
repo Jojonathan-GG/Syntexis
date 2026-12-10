@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +29,7 @@ class ProfileController extends Controller
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
             'avatarSwatches' => User::avatarSwatches(),
+            'timezones' => timezone_identifiers_list(),
             'notifications' => [
                 'run_failures' => $request->user()->wantsNotification('run_failures'),
                 'weekly_digest' => $request->user()->wantsNotification('weekly_digest'),
@@ -73,6 +75,49 @@ class ProfileController extends Controller
     }
 
     /**
+     * Store an uploaded avatar image.
+     */
+    public function storeAvatar(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $previous = $user->avatar_path;
+
+        $path = $validated['avatar']->store("avatars/{$user->id}", 'public');
+
+        if (! is_string($path)) {
+            return back()->with('error', 'The avatar could not be uploaded.');
+        }
+
+        $user->forceFill(['avatar_path' => $path])->save();
+
+        if ($previous && $previous !== $path) {
+            Storage::disk('public')->delete($previous);
+        }
+
+        return back()->with('success', 'Avatar updated.');
+    }
+
+    /**
+     * Remove the uploaded avatar and fall back to the chosen colour.
+     */
+    public function destroyAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $user->forceFill(['avatar_path' => null])->save();
+
+        return back()->with('success', 'Avatar removed.');
+    }
+
+    /**
      * Persist notification preferences.
      */
     public function updateNotifications(Request $request): RedirectResponse
@@ -95,15 +140,38 @@ class ProfileController extends Controller
     }
 
     /**
-     * The theme lives in localStorage; this endpoint records the contract.
+     * Persist the user's theme preference.
      */
     public function updateAppearance(Request $request): RedirectResponse
     {
-        $request->validate([
-            'theme' => ['required', 'in:light,dark'],
+        $validated = $request->validate([
+            'theme' => ['required', 'in:light,dark,system'],
         ]);
 
-        return back();
+        $request->user()->forceFill(['theme' => $validated['theme']])->save();
+
+        return back()->with('success', 'Appearance saved.');
+    }
+
+    /**
+     * Sign out a single session belonging to this user.
+     */
+    public function destroySession(Request $request, string $session): RedirectResponse
+    {
+        if ($session === $request->session()->getId()) {
+            return back()->with('error', 'You cannot revoke the session you are currently using.');
+        }
+
+        $deleted = DB::table('sessions')
+            ->where('id', $session)
+            ->where('user_id', $request->user()->id)
+            ->delete();
+
+        if ($deleted === 0) {
+            abort(404);
+        }
+
+        return back()->with('success', 'Session revoked.');
     }
 
     /**
@@ -190,6 +258,10 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $this->cancelSubscriptionIfSoleMember($user);
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
         Auth::logout();
 

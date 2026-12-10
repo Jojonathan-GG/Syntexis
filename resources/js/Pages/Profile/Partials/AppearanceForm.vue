@@ -1,17 +1,29 @@
 <script setup>
+import { watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Card } from '@/Components/Ui/card';
 import Icon from '@/Components/Ui/Icon.vue';
+import { applyTheme } from '@/lib/theme';
 
 const props = defineProps({
-    current: { type: String, default: 'light' },
+    current: { type: String, default: 'system' },
 });
 
 const form = useForm({ theme: props.current });
 
+watch(
+    () => props.current,
+    (value) => {
+        if (value && value !== form.theme) {
+            form.theme = value;
+        }
+    }
+);
+
 const options = [
     { value: 'light', label: 'Light', hint: 'Warm paper', icon: 'sun' },
     { value: 'dark', label: 'Dark', hint: 'Ink canvas', icon: 'moon' },
+    { value: 'system', label: 'System', hint: 'Follow device', icon: 'settings' },
 ];
 
 function choose(theme) {
@@ -27,13 +39,6 @@ function choose(theme) {
         preserveState: true,
     });
 }
-
-function applyTheme(theme) {
-    const dark = theme === 'dark';
-
-    document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('syntexis-theme', dark ? 'dark' : 'light');
-}
 </script>
 
 <template>
@@ -41,11 +46,11 @@ function applyTheme(theme) {
         <header>
             <h2 class="text-sm font-bold tracking-[-0.015em]">Appearance</h2>
             <p class="mt-1 text-xs text-muted-foreground">
-                Applies immediately and is remembered on this device.
+                Applies immediately and is saved to your account.
             </p>
         </header>
 
-        <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="mt-4 grid grid-cols-3 gap-3">
             <Card
                 v-for="option in options"
                 :key="option.value"
