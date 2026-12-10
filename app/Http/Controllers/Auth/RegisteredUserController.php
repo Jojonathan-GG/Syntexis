@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\TrialService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class RegisteredUserController extends Controller
             'plan' => 'free',
             'brand_color' => '#D6462F',
         ]);
+        TrialService::start($organization);
 
         $user = User::create([
             'name' => $request->name,
