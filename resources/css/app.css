@@ -130,6 +130,7 @@
 
     .faq-panel > * {
         overflow: hidden;
+        min-height: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {

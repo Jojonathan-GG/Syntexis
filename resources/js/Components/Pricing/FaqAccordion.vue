@@ -86,10 +86,13 @@ const { el, revealed } = useReveal();
                             :class="{ 'is-open': openIndex === index }"
                             role="region"
                             :aria-labelledby="`faq-trigger-${index}`"
+                            :aria-hidden="openIndex !== index"
                         >
-                            <p class="pb-4 pr-8 text-[13.5px] leading-relaxed text-muted-foreground">
-                                {{ item.answer }}
-                            </p>
+                            <div>
+                                <p class="pb-4 pr-8 text-[13.5px] leading-relaxed text-muted-foreground">
+                                    {{ item.answer }}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
