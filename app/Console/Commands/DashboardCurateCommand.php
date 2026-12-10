@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\AiDashboardCurator;
 use App\Models\Organization;
-use App\Services\Ai\AiService;
+use App\Services\Ai\AiProviderResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -25,7 +25,7 @@ class DashboardCurateCommand extends Command
         $skipped = 0;
 
         foreach ($organizationIds as $organizationId) {
-            if (! AiService::forOrganization($organizationId)->isConfigured()) {
+            if ((new AiProviderResolver)->resolve((int) $organizationId) === null) {
                 $skipped++;
 
                 continue;

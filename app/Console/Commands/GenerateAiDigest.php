@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Models\AiDigest;
-use App\Models\AiSetting;
 use App\Models\AiUsageLog;
-use App\Services\Ai\AiException;
+use App\Models\Organization;
+use App\Services\Ai\AiProviderResolver;
 use App\Services\Ai\AiService;
+use App\Services\Ai\ResolvedAiProvider;
 use Illuminate\Console\Command;
 
 class GenerateAiDigest extends Command
@@ -17,49 +18,54 @@ class GenerateAiDigest extends Command
 
     public function handle(): int
     {
-        $settings = AiSetting::withoutGlobalScopes()
-            ->where('is_enabled', true)
-            ->when($this->option('organization'), fn ($query, $id) => $query->where('organization_id', (int) $id))
+        $resolver = new AiProviderResolver;
+
+        $organizations = Organization::query()
+            ->when($this->option('organization'), fn ($query, $id) => $query->whereKey((int) $id))
             ->get();
 
         $generated = 0;
 
-        foreach ($settings as $setting) {
-            $service = new AiService($setting);
-            $started = hrtime(true);
+        foreach ($organizations as $organization) {
+            $resolved = $resolver->resolveWithReason($organization->id);
+            $service = $resolved->service;
 
-            if (! $service->isConfigured()) {
+            if ($service === null) {
                 continue;
             }
+
+            $started = hrtime(true);
 
             try {
                 $result = $service->analyze();
             } catch (AiException $exception) {
                 AiUsageLog::recordFor(
-                    $setting->organization_id,
+                    $organization->id,
                     'digest',
                     'error',
                     $this->elapsedMs($started),
                     $exception->getMessage(),
-                    $setting->model,
+                    $service->model(),
+                    $service->source(),
                 );
 
-                $this->error("Organization {$setting->organization_id}: {$exception->getMessage()}");
+                $this->error("Organization {$organization->id}: {$exception->getMessage()}");
 
                 continue;
             }
 
             AiUsageLog::recordFor(
-                $setting->organization_id,
+                $organization->id,
                 'digest',
                 'ok',
                 $this->elapsedMs($started),
                 null,
-                $setting->model,
+                $service->model(),
+                $service->source(),
             );
 
             AiDigest::withoutGlobalScopes()->updateOrCreate(
-                ['organization_id' => $setting->organization_id],
+                ['organization_id' => $organization->id],
                 ['summary' => $result['summary'], 'generated_at' => now()],
             );
 

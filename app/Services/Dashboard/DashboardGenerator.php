@@ -10,7 +10,7 @@ use App\Models\Dataset;
 use App\Models\Pipeline;
 use App\Services\A2ui\Catalog;
 use App\Services\A2ui\Translation\WidgetTranslator;
-use App\Services\Ai\AiService;
+use App\Services\Ai\AiProviderResolver;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -409,7 +409,7 @@ final class DashboardGenerator
 
     private function maybeCurate(int $organizationId): void
     {
-        if (! AiService::forOrganization($organizationId)->isConfigured()) {
+        if ((new AiProviderResolver)->resolve($organizationId) === null) {
             return;
         }
 

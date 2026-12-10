@@ -111,4 +111,45 @@ class AiDigestCommandTest extends TestCase
             'email_verified_at' => now(),
         ]);
     }
+
+    public function test_digest_generated_for_org_without_byok_when_managed_available(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token-secret',
+        ]);
+
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'Managed digest']]]], 200)]);
+
+        $organization = Organization::factory()->create(['slug' => 'managed-digest-'.uniqid()]);
+
+        $this->artisan('ai:digest', ['--organization' => $organization->id])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'organization_id' => $organization->id,
+            'kind' => 'digest',
+            'source' => 'managed',
+        ]);
+    }
+
+    public function test_digest_skips_opted_out_org_without_byok(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token-secret',
+        ]);
+
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'x']]]], 200)]);
+
+        $organization = Organization::factory()->create(['slug' => 'optout-digest-'.uniqid()]);
+        AiSetting::factory()->create(['organization_id' => $organization->id, 'managed_disabled' => true]);
+
+        $this->artisan('ai:digest', ['--organization' => $organization->id])
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+    }
 }
