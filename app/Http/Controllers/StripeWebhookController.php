@@ -62,6 +62,12 @@ class StripeWebhookController extends CashierWebhookController
         }
 
         $isActive = in_array($subscription['status'] ?? null, ['active', 'trialing'], true);
+
+        // A real subscription supersedes the local Pro trial.
+        if ($isActive && $organization->trial_ends_at !== null) {
+            $organization->forceFill(['trial_ends_at' => null])->save();
+        }
+
         $priceId = $subscription['items']['data'][0]['price']['id'] ?? null;
         $plan = $isActive ? PlanMapper::fromPrice($priceId) : null;
         $plan ??= 'free';

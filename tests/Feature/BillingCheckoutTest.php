@@ -168,6 +168,41 @@ class BillingCheckoutTest extends TestCase
         ]);
     }
 
+    public function test_an_active_subscription_webhook_ends_the_trial(): void
+    {
+        $this->organization->forceFill(['trial_ends_at' => now()->addDays(20)])->save();
+
+        $payload = json_encode([
+            'id' => 'evt_test_456',
+            'object' => 'event',
+            'type' => 'customer.subscription.updated',
+            'data' => ['object' => [
+                'id' => 'sub_test_456',
+                'object' => 'subscription',
+                'customer' => 'cus_test123',
+                'status' => 'active',
+                'metadata' => ['type' => 'default'],
+                'cancel_at_period_end' => false,
+                'items' => ['object' => 'list', 'data' => [[
+                    'id' => 'si_test_456',
+                    'object' => 'subscription_item',
+                    'quantity' => 1,
+                    'price' => ['id' => 'price_apex_test', 'object' => 'price', 'product' => 'prod_test_apex'],
+                ]]],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        $timestamp = time();
+        $signature = hash_hmac('sha256', "{$timestamp}.{$payload}", 'whsec_test');
+
+        $this->call('POST', '/stripe/webhook', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->assertNull($this->organization->fresh()->trial_ends_at);
+    }
+
     public function test_reconcile_repairs_a_drifted_plan(): void
     {
         $this->subscribe('price_pro_test');
