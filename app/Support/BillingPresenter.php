@@ -21,17 +21,7 @@ class BillingPresenter
         return [
             'plan' => $plan,
             'planLabel' => PlanService::plans()[$plan]['label'] ?? ucfirst($plan),
-            'plans' => collect(PlanService::plans())
-                ->except('internal')
-                ->map(fn (array $definition, string $key): array => [
-                    'key' => $key,
-                    'label' => $definition['label'],
-                    'monthly' => $definition['monthly'],
-                    'features' => $definition['features'],
-                    'limits' => $definition['limits'],
-                ])
-                ->values()
-                ->all(),
+            'plans' => PlanCatalog::publicPlans(),
             'limits' => PlanService::limits($plan),
             'usage' => PlanService::usage(),
             'billingConfigured' => PlanService::billingConfigured(),
