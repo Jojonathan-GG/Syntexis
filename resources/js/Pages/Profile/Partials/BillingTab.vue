@@ -18,6 +18,7 @@ import {
 const props = defineProps({
     plan: { type: String, default: 'free' },
     planLabel: { type: String, default: 'Free' },
+    trial: { type: Object, default: null },
     plans: { type: Array, default: () => [] },
     limits: { type: Object, default: () => ({}) },
     usage: { type: Object, default: () => ({}) },
@@ -66,7 +67,7 @@ function formatNumber(value) {
 }
 
 function buttonFor(planKey) {
-    if (planKey === props.plan) {
+    if (planKey === props.plan && !(props.trial?.active && !props.hasSubscription)) {
         return 'current';
     }
 
@@ -87,6 +88,10 @@ function switchPlan(planKey) {
 
 function openPortal() {
     window.location.href = route('billing.portal');
+}
+
+function declineTrial() {
+    router.post(route('billing.trial.decline'));
 }
 
 function formatMoney(value) {
@@ -115,6 +120,28 @@ const paymentLabel = computed(() => {
                 Billing is not configured. Add your Stripe test keys to <code class="font-mono">.env</code> to enable checkout and invoices.
             </div>
         </div>
+
+        <Card v-if="trial">
+            <CardHeader class="flex flex-row items-start justify-between space-y-0">
+                <div>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">
+                        {{ trial.active ? 'Pro trial' : 'Trial ended' }}
+                    </CardTitle>
+                    <p class="mt-0.5 text-xs text-muted-foreground">
+                        <template v-if="trial.active">
+                            {{ trial.daysLeft }} days left · ends {{ formatDate(trial.endsAt) }}
+                        </template>
+                        <template v-else>Subscribe to keep Pro, or continue on Free. Nothing is charged unless you subscribe.</template>
+                    </p>
+                </div>
+                <Badge variant="outline" :class="trial.active ? 'border-transparent bg-accent/10 text-accent' : 'border-transparent bg-muted text-muted-foreground'">
+                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ trial.active ? 'Trial' : 'Ended' }}
+                </Badge>
+            </CardHeader>
+            <CardContent v-if="!trial.active" class="flex flex-wrap gap-2">
+                <Button variant="outline" @click="declineTrial">Continue on Free</Button>
+            </CardContent>
+        </Card>
 
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <!-- Current plan + usage -->
@@ -189,7 +216,9 @@ const paymentLabel = computed(() => {
                             <span class="text-[11px] text-muted-foreground">/mo</span>
                         </p>
                     </div>
-                    <Badge v-if="option.key === plan" variant="outline" class="border-transparent bg-muted text-muted-foreground">Current</Badge>
+                    <Badge v-if="option.key === plan" variant="outline" class="border-transparent bg-muted text-muted-foreground">
+                        {{ trial?.active && !hasSubscription ? 'Trial' : 'Current' }}
+                    </Badge>
                 </CardHeader>
                 <CardContent>
                     <ul class="space-y-2 text-xs text-muted-foreground">

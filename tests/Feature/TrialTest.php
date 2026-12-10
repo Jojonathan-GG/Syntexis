@@ -37,6 +37,20 @@ class TrialTest extends TestCase
         $this->assertNull($organization->fresh()->trial_ends_at);
     }
 
+    public function test_the_billing_tab_reports_the_trial(): void
+    {
+        $organization = Organization::factory()->create(['trial_ends_at' => now()->addDays(12)]);
+        $admin = User::factory()->create(['organization_id' => $organization->id, 'role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get('/profile?tab=billing')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('billing.trial.active', true)
+                ->where('billing.trial.daysLeft', 12)
+                ->where('billing.planLabel', 'Pro (trial)')
+            );
+    }
+
     public function test_a_viewer_cannot_end_the_trial(): void
     {
         $organization = Organization::factory()->create(['trial_ends_at' => now()->addDays(5)]);
