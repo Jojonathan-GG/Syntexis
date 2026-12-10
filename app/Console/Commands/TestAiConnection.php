@@ -26,11 +26,7 @@ class TestAiConnection extends Command
         $resolved = (new AiProviderResolver)->resolveWithReason((int) $organizationId);
 
         if ($resolved->service === null) {
-            $this->error(match ($resolved->reason) {
-            'cap_reached' => 'Managed AI quota reached for today — add your own provider in Settings to keep going.',
-                'managed_disabled' => 'Managed AI is disabled for this workspace. Configure your own provider in Settings.',
-                default => 'No AI settings found. Configure a provider in the Admin console first.',
-            });
+            $this->error($resolved->message());
 
             return self::FAILURE;
         }

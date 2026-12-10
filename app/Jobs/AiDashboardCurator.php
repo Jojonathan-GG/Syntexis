@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\AiUsageLog;
 use App\Models\Dashboard;
 use App\Models\DashboardProposal;
 use App\Services\A2ui\ProposalParser;
@@ -32,23 +33,54 @@ class AiDashboardCurator implements ShouldQueue
 
         $prompts = $promptBuilder->build($this->organizationId);
 
+        $started = hrtime(true);
+
         try {
             $response = $ai->runForJson([
                 ['role' => 'system', 'content' => $prompts['system']],
                 ['role' => 'user', 'content' => $prompts['user']],
             ]);
         } catch (AiException $exception) {
+            AiUsageLog::recordFor(
+                $this->organizationId,
+                'curate',
+                'error',
+                $this->elapsedMs($started),
+                $exception->getMessage(),
+                $ai->model(),
+                $ai->source(),
+            );
+
             Log::warning('AI dashboard curation failed for organization '.$this->organizationId.': '.$exception->getMessage());
 
             return;
         } catch (Throwable $exception) {
+            AiUsageLog::recordFor(
+                $this->organizationId,
+                'curate',
+                'error',
+                $this->elapsedMs($started),
+                $exception->getMessage(),
+                $ai->model(),
+                $ai->source(),
+            );
+
             Log::warning('AI dashboard curation failed for organization '.$this->organizationId.': '.$exception->getMessage());
 
             return;
         }
 
-        $entries = ProposalParser::parse($response, $this->organizationId);
+        AiUsageLog::recordFor(
+            $this->organizationId,
+            'curate',
+            'ok',
+            $this->elapsedMs($started),
+            null,
+            $ai->model(),
+            $ai->source(),
+        );
 
+        $entries = ProposalParser::parse($response, $this->organizationId);
         if ($entries === [] && trim($response) !== '') {
             Log::debug('AI dashboard curator received unparseable output for organization '.$this->organizationId, ['response' => $response]);
 
@@ -96,6 +128,11 @@ class AiDashboardCurator implements ShouldQueue
      *
      * @param  array<string, mixed>  $payload
      */
+    private function elapsedMs(int $started): int
+    {
+        return (int) round((hrtime(true) - $started) / 1_000_000);
+    }
+
     private function proposalKey(array $payload): string
     {
         $node = is_array($payload['node'] ?? null) ? $payload['node'] : null;

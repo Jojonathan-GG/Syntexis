@@ -99,6 +99,28 @@ class ManagedAiTest extends TestCase
         $this->assertStringNotContainsString('acct123', $response->getContent());
     }
 
+    public function test_byok_org_reports_configured_when_managed_is_unavailable(): void
+    {
+        config(['ai.managed.enabled' => false]);
+        $organization = Organization::factory()->create();
+        AiSetting::factory()->create(['organization_id' => $organization->id, 'api_key' => 'sk-secret', 'is_enabled' => true]);
+
+        $response = $this->actingAs($this->user($organization))->get(route('ai.index'));
+
+        $response->assertInertia(fn ($page) => $page->where('configured', true));
+    }
+
+    public function test_managed_org_reports_dashboard_ai_configured(): void
+    {
+        $this->enableManaged();
+        $organization = Organization::factory()->create();
+
+        $response = $this->actingAs($this->user($organization))
+            ->get(route('dashboard'));
+
+        $response->assertInertia(fn ($page) => $page->where('aiConfigured', true));
+    }
+
     public function test_byok_usage_rows_are_tagged_byok(): void
     {
         Http::fake(['*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Yo\"}}]}\n\n", 200)]);

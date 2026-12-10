@@ -9,6 +9,8 @@ use App\Models\Dataset;
 use App\Services\A2ui\Catalog;
 use App\Services\A2ui\NodeOperations;
 use App\Services\A2ui\Translation\WidgetTranslator;
+use App\Services\Ai\AiProviderResolver;
+use App\Services\Ai\ResolvedAiProvider;
 use App\Services\AuditService;
 use App\Services\Dashboard\AiDashboardCuratorAiResolver;
 use App\Services\Dashboard\PromptBuilder;
@@ -373,10 +375,15 @@ class DashboardCurationController extends Controller
     {
         $dashboard = $this->centralDashboard();
 
+        // Resolve through the injected resolver (tests stub it wholesale),
+        // then classify a null result with the real resolver so the flashed
+        // message distinguishes cap/opt-out from unconfigured.
         $ai = $resolver->resolve((int) auth()->user()->organization_id);
 
         if ($ai === null) {
-            return back()->with('error', 'AI is not configured yet. Add a provider and API key in Settings → Admin.');
+            $reason = (new AiProviderResolver)->resolveWithReason((int) auth()->user()->organization_id)->reason;
+
+            return back()->with('error', (new ResolvedAiProvider(null, $reason))->message());
         }
 
         $before = DashboardProposal::withoutGlobalScopes()

@@ -18,8 +18,8 @@ class AiService
 
     public function __construct(?AiSetting $settings = null, ?array $managed = null)
     {
-        $this->settings = $settings;
         $this->managed = $managed;
+        $this->settings = $managed === null ? ($settings ?? AiSetting::current()) : null;
     }
 
     public static function forOrganization(int $organizationId): self

@@ -29,9 +29,10 @@ class AiController extends Controller
         $resolver = new AiProviderResolver;
         $organizationId = Organization::currentId();
         $available = $resolver->managedAvailable() && ! $resolver->managedDisabled($organizationId);
+        $resolved = $resolver->resolveWithReason($organizationId);
 
         return Inertia::render('Ai/Index', [
-            'configured' => (new AiService)->isConfigured() || $available,
+            'configured' => $resolved->service !== null,
             'managed' => [
                 'available' => $available,
                 'disabled' => $organizationId !== null && $resolver->managedDisabled($organizationId),
@@ -226,11 +227,7 @@ class AiController extends Controller
      */
     private static function reasonMessage(?string $reason): string
     {
-        return match ($reason) {
-            'cap_reached' => 'Managed AI quota reached for today — add your own provider in Settings to keep going.',
-            'managed_disabled' => 'Managed AI is disabled for this workspace. Configure your own provider in Settings.',
-            default => 'AI is not configured yet.',
-        };
+        return (new ResolvedAiProvider(null, $reason))->message();
     }
 
     private function ensureWithinRateLimit(): void

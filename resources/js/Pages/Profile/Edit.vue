@@ -56,6 +56,15 @@ function saveAiSettings() {
     });
 }
 
+// The switch reads "Use managed AI", so its checked state is the inverse of
+// the stored managed_disabled flag (true = opted out).
+const useManagedAi = computed({
+    get: () => !aiForm.managed_disabled,
+    set: (value) => {
+        aiForm.managed_disabled = !value;
+    },
+});
+
 function testAiConnection() {
     router.post(route('ai.test'), {}, { preserveScroll: true });
 }
@@ -211,7 +220,7 @@ const tabs = computed(() => {
 
                                 <div v-if="aiSettings?.managed_available" class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
                                     <label class="flex items-center gap-2 text-sm font-medium" for="ai-managed">
-                                        <Switch id="ai-managed" v-model="aiForm.managed_disabled" />
+                                        <Switch id="ai-managed" v-model="useManagedAi" />
                                         Use managed AI (no API key required)
                                     </label>
                                     <p class="text-xs text-muted-foreground sm:col-span-2">
