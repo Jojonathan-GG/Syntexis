@@ -14,9 +14,12 @@ class AiService
 
     private ?AiSetting $settings;
 
-    public function __construct(?AiSetting $settings = null)
+    private ?array $managed;
+
+    public function __construct(?AiSetting $settings = null, ?array $managed = null)
     {
-        $this->settings = $settings ?? AiSetting::current();
+        $this->settings = $settings;
+        $this->managed = $managed;
     }
 
     public static function forOrganization(int $organizationId): self
@@ -28,8 +31,47 @@ class AiService
         );
     }
 
+    /**
+     * Build a managed-AI service from platform config (Cloudflare Workers AI).
+     * Returns null when managed mode is disabled or credentials are missing.
+     */
+    public static function managed(): ?self
+    {
+        $managed = config('ai.managed');
+
+        if (! is_array($managed)
+            || ! ($managed['enabled'] ?? false)
+            || blank($managed['account_id'] ?? null)
+            || blank($managed['api_token'] ?? null)
+            || blank($managed['model'] ?? null)) {
+            return null;
+        }
+
+        return new self(null, $managed);
+    }
+
+    /**
+     * Which source this service resolves to: 'managed', 'byok', or null.
+     */
+    public function source(): ?string
+    {
+        if ($this->managed !== null) {
+            return 'managed';
+        }
+
+        return $this->settings !== null
+            && $this->settings->is_enabled
+            && filled($this->settings->api_key)
+            && filled($this->settings->base_url)
+            && filled($this->settings->model) ? 'byok' : null;
+    }
+
     public function isConfigured(): bool
     {
+        if ($this->managed !== null) {
+            return true;
+        }
+
         return $this->settings !== null
             && $this->settings->is_enabled
             && filled($this->settings->api_key)
@@ -39,11 +81,21 @@ class AiService
 
     public function endpoint(): string
     {
+        if ($this->managed !== null) {
+            return rtrim((string) ($this->managed['base_url'] ?? ''), '/')
+                .'/accounts/'.($this->managed['account_id'] ?? '')
+                .'/ai/v1/chat/completions';
+        }
+
         return rtrim((string) $this->settings?->base_url, '/').'/chat/completions';
     }
 
     public function model(): ?string
     {
+        if ($this->managed !== null) {
+            return (string) $this->managed['model'];
+        }
+
         return $this->settings?->model;
     }
 
@@ -52,7 +104,7 @@ class AiService
         $this->ensureConfigured();
 
         $response = $this->send([
-            'model' => $this->settings->model,
+            'model' => $this->model(),
             'messages' => [['role' => 'user', 'content' => 'ping']],
             'max_tokens' => 1,
         ], false);
@@ -78,7 +130,7 @@ class AiService
 
         for ($iteration = 0; $iteration < 5; $iteration++) {
             $payload = [
-                'model' => $this->settings->model,
+                'model' => $this->model(),
                 'messages' => $conversation,
                 'max_tokens' => max(1, (int) config('ai.max_output_tokens', 800)),
             ];
@@ -147,7 +199,7 @@ class AiService
         $this->ensureConfigured();
 
         $response = $this->send([
-            'model' => $this->settings->model,
+            'model' => $this->model(),
             'messages' => $messages,
             'max_tokens' => max(1, (int) config('ai.max_output_tokens', 800)),
         ], false);
@@ -188,12 +240,20 @@ class AiService
      */
     private function send(array $payload, bool $stream): Response
     {
-        if (! SafeAiBaseUrl::isSafe($this->settings?->base_url)) {
+        if ($this->managed !== null) {
+            $baseUrl = rtrim((string) ($this->managed['base_url'] ?? ''), '/');
+            $token = (string) ($this->managed['api_token'] ?? '');
+        } else {
+            $baseUrl = rtrim((string) $this->settings?->base_url, '/');
+            $token = (string) $this->settings?->api_key;
+        }
+
+        if (! SafeAiBaseUrl::isSafe($baseUrl)) {
             throw new AiException('The AI provider URL must be a public HTTPS address.');
         }
 
         try {
-            return Http::withToken((string) $this->settings->api_key)
+            return Http::withToken($token)
                 ->withHeaders($stream ? ['Accept' => 'text/event-stream'] : [])
                 ->asJson()
                 ->post($this->endpoint(), $payload);

@@ -147,4 +147,61 @@ class AiServiceTest extends TestCase
 
         $service->runForJson([['role' => 'user', 'content' => 'u']]);
     }
+
+    public function test_managed_service_built_from_config_and_tagged(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token',
+            'ai.managed.model' => '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        ]);
+
+        $service = AiService::managed();
+
+        $this->assertNotNull($service);
+        $this->assertTrue($service->isConfigured());
+        $this->assertSame('managed', $service->source());
+        $this->assertSame('@cf/meta/llama-3.3-70b-instruct-fp8-fast', $service->model());
+        $this->assertSame(
+            'https://api.cloudflare.com/client/v4/accounts/acct123/ai/v1/chat/completions',
+            $service->endpoint(),
+        );
+    }
+
+    public function test_managed_returns_null_when_credentials_missing(): void
+    {
+        config(['ai.managed.enabled' => true, 'ai.managed.account_id' => null, 'ai.managed.api_token' => null]);
+
+        $this->assertNull(AiService::managed());
+    }
+
+    public function test_byok_service_reports_byok_source(): void
+    {
+        $setting = AiSetting::factory()->create([
+            'api_key' => 'sk-secret',
+            'is_enabled' => true,
+        ]);
+
+        $service = AiService::forOrganization($setting->organization_id);
+
+        $this->assertSame('byok', $service->source());
+    }
+
+    public function test_managed_send_uses_config_token_and_cf_endpoint(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token',
+            'ai.managed.base_url' => 'https://api.cloudflare.com/client/v4',
+        ]);
+
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'pong']]]], 200)]);
+
+        AiService::managed()?->runForJson([['role' => 'user', 'content' => 'ping']]);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/accounts/acct123/ai/v1/chat/completions')
+            && $request->hasHeader('Authorization', 'Bearer cf-token'));
+    }
 }
