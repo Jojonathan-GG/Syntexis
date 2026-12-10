@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AiSetting;
+use App\Models\AiUsageLog;
 use App\Models\Metric;
 use App\Models\Organization;
 use App\Models\User;
@@ -321,5 +322,30 @@ class AiChatTest extends TestCase
             'email_verified_at' => now(),
             'password' => Hash::make('password'),
         ]);
+    }
+
+    public function test_chat_returns_429_when_managed_cap_consumed_mid_session(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token-secret',
+            'ai.managed.daily_request_cap' => 1,
+        ]);
+
+        $organization = $this->organization();
+
+        AiUsageLog::create([
+            'organization_id' => $organization->id,
+            'kind' => 'chat',
+            'status' => 'ok',
+            'duration_ms' => 10,
+            'source' => 'managed',
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->assertStatus(429)
+            ->assertSee('Managed AI quota reached for today');
     }
 }

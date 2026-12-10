@@ -10,7 +10,9 @@ use App\Models\AiUsageLog;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Services\Ai\AiException;
+use App\Services\Ai\AiProviderResolver;
 use App\Services\Ai\AiService;
+use App\Services\Ai\ResolvedAiProvider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,9 +26,18 @@ class AiController extends Controller
     public function index(): Response
     {
         $digest = AiDigest::current();
+        $resolver = new AiProviderResolver;
+        $organizationId = Organization::currentId();
+        $available = $resolver->managedAvailable() && ! $resolver->managedDisabled($organizationId);
 
         return Inertia::render('Ai/Index', [
-            'configured' => (new AiService)->isConfigured(),
+            'configured' => (new AiService)->isConfigured() || $available,
+            'managed' => [
+                'available' => $available,
+                'disabled' => $organizationId !== null && $resolver->managedDisabled($organizationId),
+                'remaining_today' => $available && $organizationId !== null ? $resolver->remainingToday($organizationId) : 0,
+                'cap' => max(0, (int) config('ai.managed.daily_request_cap', 25)),
+            ],
             'digest' => $digest === null ? null : [
                 'summary' => $digest->summary,
                 'generated_at' => $digest->generated_at?->toIso8601String(),
@@ -57,8 +68,13 @@ class AiController extends Controller
     {
         abort_unless($request->user()?->isAdmin(), 403);
 
-        $service = new AiService;
+        $resolved = $this->resolved();
+        $service = $resolved->service;
         $started = hrtime(true);
+
+        if ($service === null) {
+            return back()->with('error', self::reasonMessage($resolved->reason));
+        }
 
         try {
             $service->testConnection();
@@ -75,13 +91,17 @@ class AiController extends Controller
         return back()->with('success', 'AI provider connected successfully.');
     }
 
-    public function chat(AiChatRequest $request): StreamedResponse
+    public function chat(AiChatRequest $request): StreamedResponse|JsonResponse
     {
-        $service = new AiService;
-
-        abort_unless($service->isConfigured(), 422, 'AI is not configured yet.');
-
         $this->ensureWithinRateLimit();
+
+        $resolved = $this->resolved();
+
+        if ($resolved->service === null) {
+            return response()->json(['message' => self::reasonMessage($resolved->reason)], $resolved->reason === 'cap_reached' ? 429 : 422);
+        }
+
+        $service = $resolved->service;
 
         $messages = [
             ['role' => 'system', 'content' => AiService::SYSTEM_PROMPT],
@@ -132,7 +152,13 @@ class AiController extends Controller
     {
         $this->ensureWithinRateLimit();
 
-        $service = new AiService;
+        $resolved = $this->resolved();
+
+        if ($resolved->service === null) {
+            return response()->json(['error' => self::reasonMessage($resolved->reason)], $resolved->reason === 'cap_reached' ? 429 : 422);
+        }
+
+        $service = $resolved->service;
         $started = hrtime(true);
 
         try {
@@ -161,6 +187,10 @@ class AiController extends Controller
             'errors' => $errors,
             'success_rate' => $total === 0 ? null : (int) round((($total - $errors) / $total) * 100),
             'last_request_at' => (clone $logs)->latest('created_at')->value('created_at'),
+            'by_source' => [
+                'managed' => (clone $logs)->where('source', 'managed')->count(),
+                'byok' => (clone $logs)->where('source', 'byok')->count(),
+            ],
         ]);
     }
 
@@ -182,7 +212,25 @@ class AiController extends Controller
             (int) round((hrtime(true) - $started) / 1_000_000),
             $error,
             $service->model(),
+            $service->source(),
         );
+    }
+
+    private function resolved(): ResolvedAiProvider
+    {
+        return (new AiProviderResolver)->resolveWithReason();
+    }
+
+    /**
+     * User-facing message for each non-resolved reason.
+     */
+    private static function reasonMessage(?string $reason): string
+    {
+        return match ($reason) {
+            'cap_reached' => 'Managed AI quota reached for today — add your own provider in Settings to keep going.',
+            'managed_disabled' => 'Managed AI is disabled for this workspace. Configure your own provider in Settings.',
+            default => 'AI is not configured yet.',
+        };
     }
 
     private function ensureWithinRateLimit(): void

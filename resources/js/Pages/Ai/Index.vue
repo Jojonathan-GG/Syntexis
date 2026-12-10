@@ -113,7 +113,14 @@ async function send() {
         });
 
         if (!response.ok) {
-            throw new Error(response.status === 422 ? 'AI is not configured yet.' : 'The copilot request failed.');
+            let message = 'The copilot request failed.';
+            try {
+                const body = await response.json();
+                message = body.message ?? body.error ?? message;
+            } catch {
+                // non-JSON error body: keep the generic message
+            }
+            throw new Error(message);
         }
 
         await consumeStream(response, (delta) => {
