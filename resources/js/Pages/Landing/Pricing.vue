@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import LandingLayout from '@/Layouts/LandingLayout.vue';
 import Icon from '@/Components/Ui/Icon.vue';
 import PlanCard from '@/Components/Pricing/PlanCard.vue';
+import LimitsTable from '@/Components/Pricing/LimitsTable.vue';
 import FinalCta from '@/Components/Landing/FinalCta.vue';
 import { useReveal } from '@/lib/motion';
 
@@ -66,6 +67,8 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
                 </div>
             </div>
         </section>
+
+        <LimitsTable :plans="plans" />
 
         <FinalCta :from-price="fromPrice" />
     </LandingLayout>
