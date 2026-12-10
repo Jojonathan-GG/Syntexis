@@ -46,6 +46,21 @@ class TrialServiceTest extends TestCase
         $this->assertNotNull($active['endsAt']);
     }
 
+    public function test_state_is_null_once_subscribed(): void
+    {
+        config(['plans.plans.pro.price' => 'price_pro_test']);
+        $organization = Organization::factory()->create(['trial_ends_at' => now()->addDays(10)]);
+        $organization->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_state_test',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_pro_test',
+            'quantity' => 1,
+        ]);
+
+        $this->assertNull(TrialService::state($organization));
+    }
+
     public function test_declining_clears_the_trial(): void
     {
         $organization = Organization::factory()->create(['trial_ends_at' => now()->addDays(10)]);

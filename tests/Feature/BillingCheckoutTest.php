@@ -75,6 +75,30 @@ class BillingCheckoutTest extends TestCase
             ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
     }
 
+    public function test_a_trial_workspace_can_start_a_checkout_session(): void
+    {
+        $this->organization->forceFill(['trial_ends_at' => now()->addDays(10)])->save();
+
+        $this->stripe->expect('checkout/sessions', [
+            'id' => 'cs_test_123',
+            'object' => 'checkout.session',
+            'url' => 'https://checkout.stripe.com/c/pay/cs_test_123',
+            'mode' => 'subscription',
+            'payment_status' => 'unpaid',
+            'status' => 'open',
+        ]);
+
+        $this->stripe->expect('customers/cus_test123', [
+            'id' => 'cus_test123',
+            'object' => 'customer',
+            'invoice_settings' => ['default_payment_method' => null],
+            'tax' => ['automatic_tax' => 'unsupported'],
+        ]);
+
+        $this->post('/billing/checkout', ['plan' => 'pro'])
+            ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+    }
+
     public function test_an_admin_with_a_subscription_cannot_start_a_second_checkout(): void
     {
         $this->subscribe('price_pro_test');

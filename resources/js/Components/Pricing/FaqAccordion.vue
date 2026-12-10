@@ -1,15 +1,19 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import Icon from '@/Components/Ui/Icon.vue';
 import { useReveal } from '@/lib/motion';
 
-const items = [
+const props = defineProps({
+    trialDays: { type: Number, default: 30 },
+});
+
+const items = computed(() => [
     {
         question: 'Do I need a card to start?',
-        answer: 'No. The 30-day Pro trial starts when you create a workspace and never asks for a card.',
+        answer: `No. The ${props.trialDays}-day Pro trial starts when you create a workspace and never asks for a card.`,
     },
     {
-        question: 'What happens after 30 days?',
+        question: `What happens after ${props.trialDays} days?`,
         answer: 'You choose: subscribe to keep Pro, or continue on Free. Nothing is charged unless you subscribe.',
     },
     {
@@ -28,7 +32,7 @@ const items = [
         question: 'Can I change plans later?',
         answer: 'Yes. Swap or cancel from billing settings at any time.',
     },
-];
+]);
 
 const openIndex = ref(0);
 

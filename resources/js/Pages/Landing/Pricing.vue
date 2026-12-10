@@ -64,6 +64,7 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
                         :auth-user="authUser"
                         :subscribed="subscribed"
                         :can-manage-billing="canManageBilling"
+                        :trial-days="trialDays"
                         :style="{ '--reveal-delay': `${index * 70}ms` }"
                     />
                 </div>
@@ -74,7 +75,7 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
 
         <LimitsTable :plans="plans" />
 
-        <FaqAccordion />
+        <FaqAccordion :trial-days="trialDays" />
 
         <FinalCta :from-price="fromPrice" />
     </LandingLayout>

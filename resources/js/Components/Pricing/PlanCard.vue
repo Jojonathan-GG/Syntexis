@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
 import Icon from '@/Components/Ui/Icon.vue';
 import { useCountUp, useReveal } from '@/lib/motion';
 
@@ -12,6 +11,7 @@ const props = defineProps({
     authUser: { type: Boolean, default: false },
     subscribed: { type: Boolean, default: false },
     canManageBilling: { type: Boolean, default: false },
+    trialDays: { type: Number, default: 30 },
 });
 
 const { el, revealed } = useReveal();
@@ -22,49 +22,43 @@ const badge = computed(() => {
         return props.trialActive && props.plan.key === 'pro' ? 'Current trial' : 'Current plan';
     }
 
-    return props.featured ? '30-day trial' : null;
+    return props.featured ? `${props.trialDays}-day trial` : null;
 });
 
+// The pricing page lives on the marketing domain while the app routes live on
+// the app domain, so CTAs are plain anchors: Inertia would XHR across origins
+// and be blocked. Inside the app, the billing tab owns the actual actions.
 const cta = computed(() => {
     if (props.subscribed) {
-        return { kind: 'link', label: 'Manage in billing', href: route('profile.edit', { tab: 'billing' }) };
+        return { label: 'Manage in billing', href: route('profile.edit', { tab: 'billing' }) };
     }
 
     if (props.current && !(props.trialActive && props.plan.key === 'pro')) {
-        return { kind: 'disabled', label: 'Current plan' };
+        return { label: 'Current plan', disabled: true };
     }
 
     if (props.authUser && !props.canManageBilling) {
-        return { kind: 'disabled', label: 'Ask your admin' };
+        return { label: 'Ask your admin', disabled: true };
     }
 
     if (props.authUser) {
         if (props.plan.key === 'free') {
-            return props.trialActive
-                ? { kind: 'decline', label: 'Continue on Free' }
-                : { kind: 'disabled', label: 'Free plan' };
+            return { label: props.trialActive ? 'Continue on Free' : 'Free plan', href: route('profile.edit', { tab: 'billing' }) };
         }
 
         return {
-            kind: 'checkout',
             label: props.trialActive && props.plan.key === 'pro' ? 'Subscribe to Pro' : `Subscribe to ${props.plan.label}`,
+            href: route('profile.edit', { tab: 'billing' }),
         };
     }
 
     return {
-        kind: 'link',
-        label: props.plan.key === 'pro' ? 'Start 30-day trial' : (props.plan.key === 'free' ? 'Start free' : `Choose ${props.plan.label}`),
+        label: props.plan.key === 'pro'
+            ? `Start ${props.trialDays}-day trial`
+            : (props.plan.key === 'free' ? 'Start free' : `Choose ${props.plan.label}`),
         href: route('register'),
     };
 });
-
-function act() {
-    if (cta.value.kind === 'checkout') {
-        router.post(route('billing.checkout'), { plan: props.plan.key });
-    } else if (cta.value.kind === 'decline') {
-        router.post(route('billing.trial.decline'));
-    }
-}
 </script>
 
 <template>
@@ -102,23 +96,19 @@ function act() {
             </li>
         </ul>
 
-        <Link
-            v-if="cta.kind === 'link'"
+        <a
+            v-if="!cta.disabled"
             :href="cta.href"
             class="mt-6 inline-flex h-9 items-center justify-center rounded-md text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
             :class="featured ? 'bg-accent text-accent-foreground hover:opacity-90' : 'border border-border hover:bg-secondary'"
         >
             {{ cta.label }}
-        </Link>
-        <button
+        </a>
+        <span
             v-else
-            type="button"
-            class="mt-6 inline-flex h-9 items-center justify-center rounded-md text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            :class="featured ? 'bg-accent text-accent-foreground hover:opacity-90' : 'border border-border hover:bg-secondary'"
-            :disabled="cta.kind === 'disabled'"
-            @click="act"
+            class="mt-6 inline-flex h-9 cursor-not-allowed items-center justify-center rounded-md border border-border text-[13px] font-semibold opacity-50"
         >
             {{ cta.label }}
-        </button>
+        </span>
     </article>
 </template>

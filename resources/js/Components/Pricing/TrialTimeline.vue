@@ -44,7 +44,7 @@ const { el, revealed } = useReveal();
                     How the trial works
                 </h2>
                 <p class="mt-3 max-w-xl text-[14px] leading-relaxed text-muted-foreground">
-                    Thirty days of the real thing - not a locked-down demo.
+                    {{ trialDays }} days of the real thing - not a locked-down demo.
                 </p>
 
                 <ol class="relative mt-10 grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-8">
