@@ -46,6 +46,7 @@ const aiForm = useForm({
     model: props.aiSettings?.model ?? '',
     api_key: '',
     is_enabled: props.aiSettings?.is_enabled ?? false,
+    managed_disabled: props.aiSettings?.managed_disabled ?? false,
 });
 
 function saveAiSettings() {
@@ -206,6 +207,16 @@ const tabs = computed(() => {
                                         :placeholder="aiSettings?.has_api_key ? '•••••••• (leave blank to keep)' : 'sk-…'"
                                     />
                                     <p v-if="aiForm.errors.api_key" class="text-xs text-destructive">{{ aiForm.errors.api_key }}</p>
+                                </div>
+
+                                <div v-if="aiSettings?.managed_available" class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                                    <label class="flex items-center gap-2 text-sm font-medium" for="ai-managed">
+                                        <Switch id="ai-managed" v-model="aiForm.managed_disabled" />
+                                        Use managed AI (no API key required)
+                                    </label>
+                                    <p class="text-xs text-muted-foreground sm:col-span-2">
+                                        Turn off to keep all workspace data away from Cloudflare-managed AI.
+                                    </p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 sm:col-span-2">

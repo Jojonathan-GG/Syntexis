@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
 const props = defineProps({
     configured: { type: Boolean, default: false },
+    managed: { type: Object, default: null },
     digest: { type: Object, default: null },
 });
 
@@ -201,6 +202,19 @@ async function analyze() {
         <Card v-if="!configured">
             <CardContent class="p-0">
                 <EmptyState
+                    v-if="managed?.disabled"
+                    icon="shield"
+                    title="Managed AI is disabled for this workspace"
+                    description="This workspace opted out of managed AI. Add your own OpenAI-compatible provider, model and API key in the Admin console to use the copilot."
+                >
+                    <Button as-child>
+                        <Link :href="route('admin.index')">
+                            <Icon name="shield" :size="15" /> Open Admin console
+                        </Link>
+                    </Button>
+                </EmptyState>
+                <EmptyState
+                    v-else
                     icon="sparkles"
                     title="AI Copilot is not configured"
                     description="An admin needs to add an OpenAI-compatible provider, model and API key in the Admin console."
@@ -214,7 +228,8 @@ async function analyze() {
             </CardContent>
         </Card>
 
-        <div v-else class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <template v-else>
+            <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card class="flex flex-col xl:col-span-2">
                 <CardHeader>
                     <CardTitle class="text-sm font-bold tracking-[-0.015em]">Workspace chat</CardTitle>
@@ -294,6 +309,13 @@ async function analyze() {
                     <p v-else class="whitespace-pre-wrap text-sm leading-relaxed">{{ summary }}</p>
                 </CardContent>
             </Card>
-        </div>
+            </div>
+            <p
+                v-if="managed?.available && !managed?.disabled"
+                class="mt-2 text-xs text-muted-foreground"
+            >
+                Managed AI: {{ managed.remaining_today }} / {{ managed.cap }} requests left today.
+            </p>
+        </template>
     </AppShell>
 </template>
