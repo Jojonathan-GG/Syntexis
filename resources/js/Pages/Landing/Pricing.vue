@@ -5,6 +5,7 @@ import Icon from '@/Components/Ui/Icon.vue';
 import PlanCard from '@/Components/Pricing/PlanCard.vue';
 import LimitsTable from '@/Components/Pricing/LimitsTable.vue';
 import TrialTimeline from '@/Components/Pricing/TrialTimeline.vue';
+import FaqAccordion from '@/Components/Pricing/FaqAccordion.vue';
 import FinalCta from '@/Components/Landing/FinalCta.vue';
 import { useReveal } from '@/lib/motion';
 
@@ -72,6 +73,8 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
         <TrialTimeline :trial-days="trialDays" :pro-limits="plans.find((plan) => plan.key === 'pro').limits" />
 
         <LimitsTable :plans="plans" />
+
+        <FaqAccordion />
 
         <FinalCta :from-price="fromPrice" />
     </LandingLayout>
