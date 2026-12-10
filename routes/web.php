@@ -106,6 +106,7 @@ Route::domain(config('app.domains.app'))->group(function () {
             Route::get('billing', fn () => redirect()->route('profile.edit', ['tab' => 'billing']))
                 ->name('billing.index');
             Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+            Route::post('billing/trial/decline', [BillingController::class, 'declineTrial'])->name('billing.trial.decline');
             Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
             Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
         });
