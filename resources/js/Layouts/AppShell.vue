@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
-import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/Ui/avatar';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
 import {
     CommandDialog,
@@ -63,6 +63,7 @@ const currentPath = computed(() => page.url.split('?')[0]);
 
 const userInitial = computed(() => user.value?.name?.slice(0, 1).toUpperCase() ?? 'U');
 const userAvatarColor = computed(() => user.value?.avatar_color ?? '#D6462F');
+const userAvatarUrl = computed(() => user.value?.avatar_url ?? null);
 const organizationInitial = computed(() => (organization.value?.name ?? 'S').slice(0, 1).toUpperCase());
 
 function hrefFor(item) {
@@ -280,6 +281,7 @@ onUnmounted(() => {
                         :class="sidebarCollapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2 py-2'"
                     >
                         <Avatar class="h-8 w-8">
+                            <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                             <AvatarFallback :style="{ background: userAvatarColor }" class="text-xs font-bold text-white">
                                 {{ userInitial }}
                             </AvatarFallback>
@@ -394,6 +396,7 @@ onUnmounted(() => {
                         <DropdownMenuTrigger as-child>
                             <Button variant="ghost" class="flex items-center gap-2 p-1.5">
                                 <Avatar class="h-7 w-7">
+                                    <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                                     <AvatarFallback :style="{ background: userAvatarColor }" class="text-[11px] font-bold text-white">
                                         {{ userInitial }}
                                     </AvatarFallback>
