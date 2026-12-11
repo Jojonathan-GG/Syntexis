@@ -140,15 +140,17 @@ class ProfileController extends Controller
     }
 
     /**
-     * The theme lives in localStorage; this endpoint records the contract.
+     * Persist the user's theme preference.
      */
     public function updateAppearance(Request $request): RedirectResponse
     {
-        $request->validate([
-            'theme' => ['required', 'in:light,dark'],
+        $validated = $request->validate([
+            'theme' => ['required', 'in:light,dark,system'],
         ]);
 
-        return back();
+        $request->user()->forceFill(['theme' => $validated['theme']])->save();
+
+        return back()->with('success', 'Appearance saved.');
     }
 
     /**

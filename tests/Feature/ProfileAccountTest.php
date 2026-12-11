@@ -139,9 +139,14 @@ class ProfileAccountTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'other-session']);
     }
 
-    public function test_the_appearance_endpoint_accepts_light_and_dark(): void
+    public function test_the_appearance_endpoint_persists_light_dark_and_system(): void
     {
         $this->patch('/profile/appearance', ['theme' => 'dark'])->assertRedirect();
+        $this->assertSame('dark', $this->user->fresh()->theme);
+
+        $this->patch('/profile/appearance', ['theme' => 'system'])->assertRedirect();
+        $this->assertSame('system', $this->user->fresh()->theme);
+
         $this->patch('/profile/appearance', ['theme' => 'sepia'])->assertSessionHasErrors('theme');
     }
 }
