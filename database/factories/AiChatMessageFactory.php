@@ -15,8 +15,8 @@ class AiChatMessageFactory extends Factory
     public function definition(): array
     {
         return [
-            'organization_id' => Organization::currentId() ?? Organization::factory(),
             'user_id' => User::factory(),
+            'organization_id' => fn (array $attributes): int => (int) (User::find($attributes['user_id'])?->organization_id ?? Organization::factory()->create()->id),
             'role' => 'user',
             'content' => fake()->sentence(),
         ];

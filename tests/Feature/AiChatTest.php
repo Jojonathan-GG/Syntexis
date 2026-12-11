@@ -49,6 +49,53 @@ class AiChatTest extends TestCase
             ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
     }
 
+    public function test_chat_history_is_scoped_to_the_authenticated_users_organization(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $otherOrganization = Organization::factory()->create();
+
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'content' => 'mine',
+        ]);
+        AiChatMessage::factory()->create([
+            'organization_id' => $otherOrganization->id,
+            'user_id' => $user->id,
+            'content' => 'other-org',
+        ]);
+
+        session(['current_organization_id' => $otherOrganization->id]);
+
+        $response = $this->actingAs($user)->get(route('ai.index'));
+
+        $response->assertInertia(fn ($page) => $page
+            ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
+    }
+
+    public function test_chat_does_not_persist_a_trailing_system_message_as_the_user_turn(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $this->actingAs($user)->post(route('ai.chat'), [
+            'messages' => [
+                ['role' => 'system', 'content' => 'extra'],
+                ['role' => 'user', 'content' => 'real question'],
+                ['role' => 'assistant', 'content' => 'trailing'],
+            ],
+        ])->streamedContent();
+
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'real question']);
+        $this->assertDatabaseMissing('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'trailing']);
+    }
+
     public function test_clear_chat_only_deletes_current_users_history(): void
     {
         $organization = $this->organization();

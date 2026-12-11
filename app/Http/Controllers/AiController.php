@@ -28,11 +28,11 @@ class AiController extends Controller
     {
         $digest = AiDigest::current();
         $resolver = new AiProviderResolver;
-        $organizationId = Organization::currentId();
+        $organizationId = (int) auth()->user()->organization_id;
         $available = $resolver->managedAvailable() && ! $resolver->managedDisabled($organizationId);
         $resolved = $resolver->resolveWithReason($organizationId);
 
-        $chatMessages = $organizationId !== null && auth()->id() !== null
+        $chatMessages = auth()->id() !== null
             ? AiChatMessage::historyFor($organizationId, (int) auth()->id())
                 ->map(fn (AiChatMessage $message): array => [
                     'role' => $message->role,
@@ -45,8 +45,8 @@ class AiController extends Controller
             'chat_messages' => $chatMessages,
             'managed' => [
                 'available' => $available,
-                'disabled' => $organizationId !== null && $resolver->managedDisabled($organizationId),
-                'remaining_today' => $available && $organizationId !== null ? $resolver->remainingToday($organizationId) : 0,
+                'disabled' => $resolver->managedDisabled($organizationId),
+                'remaining_today' => $available ? $resolver->remainingToday($organizationId) : 0,
                 'cap' => max(0, (int) config('ai.managed.daily_request_cap', 25)),
             ],
             'digest' => $digest === null ? null : [
@@ -113,7 +113,7 @@ class AiController extends Controller
         }
 
         $service = $resolved->service;
-        $organizationId = Organization::currentId();
+        $organizationId = (int) auth()->user()->organization_id;
         $userId = auth()->id();
 
         $messages = [
@@ -155,14 +155,24 @@ class AiController extends Controller
                 }
 
                 if ($organizationId !== null && $userId !== null) {
-                    $userMessage = end($messages);
+                    $lastUserMessage = null;
 
-                    AiChatMessage::create([
-                        'organization_id' => $organizationId,
-                        'user_id' => $userId,
-                        'role' => 'user',
-                        'content' => is_array($userMessage) ? (string) ($userMessage['content'] ?? '') : '',
-                    ]);
+                    foreach (array_reverse($messages) as $message) {
+                        if (is_array($message) && ($message['role'] ?? null) === 'user') {
+                            $lastUserMessage = (string) ($message['content'] ?? '');
+
+                            break;
+                        }
+                    }
+
+                    if ($lastUserMessage !== null) {
+                        AiChatMessage::create([
+                            'organization_id' => $organizationId,
+                            'user_id' => $userId,
+                            'role' => 'user',
+                            'content' => $lastUserMessage,
+                        ]);
+                    }
 
                     AiChatMessage::create([
                         'organization_id' => $organizationId,
@@ -193,10 +203,10 @@ class AiController extends Controller
 
     public function clearChat(): RedirectResponse
     {
-        $organizationId = Organization::currentId();
+        $organizationId = (int) auth()->user()->organization_id;
         $userId = auth()->id();
 
-        if ($organizationId !== null && $userId !== null) {
+        if ($userId !== null) {
             AiChatMessage::withoutGlobalScopes()
                 ->where('organization_id', $organizationId)
                 ->where('user_id', $userId)
