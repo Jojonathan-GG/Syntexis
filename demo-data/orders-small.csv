@@ -1,0 +1,4 @@
+order_id,customer,email,region,product,amount,currency,status,ordered_at
+2001,Acme Industries,ops@acme.test,AMER,Starter Plan,1290.50,USD,paid,2026-11-18
+2002,Northwind Traders,billing@northwind.test,AMER,Team Plan,842.00,USD,paid,2026-11-18
+2003,Globex Corp,hq@globex.test,EMEA,Growth Plan,455.75,EUR,pending,2026-11-19

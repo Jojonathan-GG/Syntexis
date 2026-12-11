@@ -48,7 +48,7 @@ function pageLabel(label) {
             subtitle="Governed, unified data produced by your pipelines."
         />
 
-        <Card class="overflow-hidden">
+        <Card class="overflow-hidden" data-tour="datasets-table">
             <Table v-if="datasets.data.length">
                 <TableHeader>
                     <TableRow>

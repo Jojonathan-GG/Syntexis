@@ -1,0 +1,25 @@
+order_id,customer,email,region,product,amount,currency,status,ordered_at
+1001,Acme Industries,ops@acme.test,AMER,Starter Plan,1290.50,USD,paid,2026-11-18
+1002,Northwind Traders,billing@northwind.test,AMER,Team Plan,842.00,USD,paid,2026-11-18
+1003,Globex Corp,hq@globex.test,EMEA,Growth Plan,455.75,EUR,pending,2026-11-19
+1004,Initech,finance@initech.test,AMER,Team Plan,2310.00,USD,paid,2026-11-20
+1005,Umbrella Group,ap@umbrella.test,APAC,Starter Plan,120.40,USD,refunded,2026-11-20
+1006,Stark Industries,accounts@stark.test,AMER,Enterprise Plan,5400.00,USD,paid,2026-11-21
+1007,Wayne Enterprises,pay@wayne.test,EMEA,Growth Plan,980.00,EUR,paid,2026-11-22
+1008,Wonka Industries,billing@wonka.test,EMEA,Starter Plan,64.20,EUR,pending,2026-11-22
+1009,Tyrell Corp,ops@tyrell.test,APAC,Enterprise Plan,1875.00,USD,paid,2026-11-23
+1010,Cyberdyne Systems,ap@cyberdyne.test,AMER,Team Plan,330.00,USD,refunded,2026-11-24
+1011,Soylent Corp,pay@soylent.test,LATAM,Growth Plan,745.60,EUR,paid,2026-11-25
+1012,Vandelay Industries,finance@vandelay.test,AMER,Starter Plan,129.99,USD,paid,2026-11-25
+1013,Gringotts Bank,treasury@gringotts.test,EMEA,Enterprise Plan,8200.00,EUR,paid,2026-11-26
+1014,Wonka Chocolate,billing@wonka-choc.test,EMEA,Team Plan,410.00,EUR,paid,2026-11-27
+1015,Monarch Sciences,ops@monarch.test,AMER,Growth Plan,1620.00,USD,pending,2026-11-27
+1016,Blue Sun Corp,ap@bluesun.test,APAC,Team Plan,505.50,USD,paid,2026-11-28
+1017,Weiland-Yutani,finance@weiland.test,APAC,Enterprise Plan,3900.00,USD,paid,2026-11-28
+1018,Paper Street Soap,hq@paperstreet.test,AMER,Starter Plan,89.00,USD,refunded,2026-11-29
+1019,Dunder Mifflin,accounts@dundermifflin.test,AMER,Growth Plan,1150.00,USD,paid,2026-11-30
+1020,Pied Piper,billing@piedpiper.test,AMER,Team Plan,760.00,USD,paid,2026-11-30
+1021,InGen,ops@ingen.test,LATAM,Enterprise Plan,2450.00,USD,pending,2026-12-01
+1022,Los Pollos Hermanos,pay@lph.test,LATAM,Starter Plan,310.25,USD,paid,2026-12-01
+1023,Oscorp,finance@oscorp.test,AMER,Growth Plan,1980.00,USD,paid,2026-12-02
+1024,Nakatomi Trading,ap@nakatomi.test,APAC,Enterprise Plan,4600.00,USD,paid,2026-12-02

@@ -29,6 +29,7 @@ const footerGroups = [
             { label: 'Security', routeName: 'security.index' },
             { label: 'Pricing', routeName: 'pricing.index' },
             { label: 'Changelog', routeName: 'changelog.index' },
+            { label: 'Stack', href: route('landing.index') + '#stack' },
             { label: 'How it works', href: route('landing.index') + '#how' },
         ],
     },
