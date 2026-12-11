@@ -8,12 +8,19 @@ use App\Models\DashboardProposal;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Pipeline;
+use App\Services\A2ui\Catalog;
+use App\Services\A2ui\Translation\WidgetTranslator;
 use App\Services\Ai\AiService;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class DashboardGenerator
 {
+    /**
+     * @var array<int, string> operational templates every dashboard with pipelines gets
+     */
+    private const OPERATIONAL_TEMPLATES = ['pipeline_stats', 'run_volume_chart', 'alerts_feed', 'activity_feed', 'top_datasets'];
+
     public function __construct(private readonly ColumnProfiler $columnProfiler = new ColumnProfiler) {}
 
     public function generateForOrganization(int $organizationId): void
@@ -39,14 +46,12 @@ final class DashboardGenerator
                     'dataset_id' => $dataset->id,
                     'status' => 'draft',
                     'version' => 1,
-                    'layout' => ['widgets' => $candidates],
-                ])->save();
+                ]);
+                $this->writeLayout($datasetDashboard, $candidates);
             } elseif ($datasetDashboard->status === 'confirmed') {
                 $this->proposeNewWidgets($datasetDashboard, $candidates, $dataset->name);
             } else {
-                $datasetDashboard->forceFill([
-                    'layout' => ['widgets' => $this->preservingGeneratedIds($datasetDashboard, $candidates)],
-                ])->save();
+                $this->writeLayout($datasetDashboard, $this->preservingGeneratedIds($datasetDashboard, $candidates));
             }
 
             foreach ($candidates as $candidate) {
@@ -93,16 +98,36 @@ final class DashboardGenerator
                 'dataset_id' => null,
                 'status' => 'draft',
                 'version' => 1,
-                'layout' => ['widgets' => $widgets],
-            ])->save();
+            ]);
+            $this->writeLayout($centralDashboard, $widgets);
 
             $this->maybeCurate($organizationId);
 
             return;
         }
 
-        $centralDashboard->forceFill([
-            'layout' => ['widgets' => $this->preservingGeneratedIds($centralDashboard, $widgets)],
+        $this->writeLayout($centralDashboard, $this->preservingGeneratedIds($centralDashboard, $widgets));
+    }
+
+    /**
+     * Write both vocabularies at once, keeping any node a user owns and never
+     * touching legacy_widgets (only the backfill migration and the curation
+     * controller write those).
+     *
+     * @param  array<int, array<string, mixed>>  $widgets
+     */
+    private function writeLayout(Dashboard $dashboard, array $widgets): void
+    {
+        $existing = is_array($dashboard->layout) ? $dashboard->layout : [];
+        $tree = WidgetTranslator::toTreePreserving($existing['tree'] ?? null, $widgets);
+
+        $dashboard->forceFill([
+            'layout' => [
+                ...$existing,
+                'widgets' => array_values($widgets),
+                'tree' => $tree,
+                'catalog_version' => Catalog::VERSION,
+            ],
         ])->save();
     }
 
@@ -194,12 +219,6 @@ final class DashboardGenerator
             'section' => 'dataset:'.$dataset->id,
         ];
 
-        $errors = WidgetTemplates::validateInstance($widget);
-
-        if ($errors !== []) {
-            throw new \LogicException(implode(' ', $errors));
-        }
-
         return $widget;
     }
 
@@ -217,7 +236,7 @@ final class DashboardGenerator
         ];
         $widgets = [];
 
-        foreach (WidgetTemplates::operational() as $template) {
+        foreach (self::OPERATIONAL_TEMPLATES as $template) {
             $widget = [
                 'id' => 'w_'.uniqid(),
                 'template' => $template,
@@ -228,12 +247,6 @@ final class DashboardGenerator
                 'hidden' => false,
                 'section' => 'overview',
             ];
-
-            $errors = WidgetTemplates::validateInstance($widget);
-
-            if ($errors !== []) {
-                throw new \LogicException(implode(' ', $errors));
-            }
 
             $widgets[] = $widget;
         }
@@ -309,36 +322,77 @@ final class DashboardGenerator
         $existingKeys = [];
 
         foreach ($dashboard->widgets() as $widget) {
-            $existingKeys[$this->candidateKey($widget)] = true;
+            $node = WidgetTranslator::toNode($widget);
+
+            if ($node !== null) {
+                $existingKeys[$this->nodeKey($node)] = true;
+            }
         }
 
         $pendingProposals = $dashboard->proposals()->where('status', 'pending')->get();
 
         foreach ($pendingProposals as $proposal) {
-            $existingKeys[$this->candidateKey($proposal->payload)] = true;
+            $node = $proposal->payload['node'] ?? null;
+
+            if (is_array($node)) {
+                $existingKeys[$this->nodeKey($node)] = true;
+            }
         }
 
         foreach ($candidates as $candidate) {
-            $key = $this->candidateKey($candidate);
+            $node = WidgetTranslator::toNode($candidate);
+
+            if ($node === null) {
+                continue;
+            }
+
+            $key = $this->nodeKey($node);
 
             if (isset($existingKeys[$key])) {
                 continue;
             }
 
+            $rationale = $datasetName === null
+                ? sprintf('Generated from your %s data.', Dataset::withoutGlobalScopes()->find($candidate['dataset_id'])?->name ?? 'dataset')
+                : sprintf('Generated from your %s data.', $datasetName);
+
             DashboardProposal::create([
                 'organization_id' => $dashboard->organization_id,
                 'dashboard_id' => $dashboard->id,
-                'kind' => 'widget',
+                'kind' => 'insert',
                 'origin' => 'engine',
-                'payload' => $candidate,
-                'rationale' => $datasetName === null
-                    ? sprintf('Generated from your %s data.', Dataset::withoutGlobalScopes()->find($candidate['dataset_id'])?->name ?? 'dataset')
-                    : sprintf('Generated from your %s data.', $datasetName),
+                'payload' => [
+                    'op' => 'insert',
+                    'node_id' => null,
+                    'parent_id' => 'root',
+                    'index' => null,
+                    'node' => $node,
+                    'title' => null,
+                    'rationale' => $rationale,
+                ],
+                'rationale' => $rationale,
                 'status' => 'pending',
             ]);
 
             $existingKeys[$key] = true;
         }
+    }
+
+    /**
+     * Identity of a node for proposal de-duplication.
+     *
+     * @param  array<string, mixed>  $node
+     */
+    private function nodeKey(array $node): string
+    {
+        $binding = $node['binding'] ?? [];
+
+        return implode(':', [
+            (string) ($node['component'] ?? ''),
+            is_array($binding) ? (string) ($binding['name'] ?? '') : '',
+            is_array($binding) ? (string) ($binding['dataset_id'] ?? '') : '',
+            sha1(json_encode($node['props'] ?? [], JSON_THROW_ON_ERROR)),
+        ]);
     }
 
     /**

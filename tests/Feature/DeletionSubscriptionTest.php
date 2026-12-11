@@ -43,7 +43,8 @@ class DeletionSubscriptionTest extends TestCase
     {
         config([
             'plans.plans.pro.price' => 'price_pro_test',
-            'plans.plans.scale.price' => 'price_scale_test',
+            'plans.plans.pro_plus.price' => 'price_pro_plus_test',
+            'plans.plans.apex.price' => 'price_apex_test',
         ]);
     }
 

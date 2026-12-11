@@ -5,7 +5,8 @@ import AppShell from '../Layouts/AppShell.vue';
 import PageHeader from '../Components/Ui/PageHeader.vue';
 import EmptyState from '../Components/Ui/EmptyState.vue';
 import Icon from '../Components/Ui/Icon.vue';
-import WidgetRenderer from '../Components/DashboardWidgets/WidgetRenderer.vue';
+import DashboardLayout from '../Components/A2ui/DashboardLayout.vue';
+import ProposalPreview from '../Components/A2ui/ProposalPreview.vue';
 import { Badge } from '@/Components/Ui/badge';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
@@ -57,23 +58,7 @@ function requestSuggestions() {
         },
     );
 }
-const addDialogOpen = ref(false);
 const widgets = ref([]);
-const newWidget = ref({ template: 'stat_card', title: '', dataset_id: null, field: '' });
-const datasetTemplates = ['stat_card', 'line_chart', 'bar_chart', 'top_n_table', 'category_breakdown', 'freshness_indicator'];
-const templates = [
-    { key: 'stat_card', label: 'Metric card', dataset: true },
-    { key: 'line_chart', label: 'Line chart', dataset: true },
-    { key: 'bar_chart', label: 'Bar chart', dataset: true },
-    { key: 'top_n_table', label: 'Top values table', dataset: true },
-    { key: 'category_breakdown', label: 'Category breakdown', dataset: true },
-    { key: 'freshness_indicator', label: 'Data freshness', dataset: true },
-    { key: 'pipeline_stats', label: 'Pipeline health', dataset: false },
-    { key: 'run_volume_chart', label: 'Run volume', dataset: false },
-    { key: 'alerts_feed', label: 'Alerts', dataset: false },
-    { key: 'activity_feed', label: 'Recent activity', dataset: false },
-    { key: 'top_datasets', label: 'Top datasets', dataset: false },
-];
 
 watch(() => props.dashboard?.widgets, (value) => {
     widgets.value = Array.isArray(value) ? value.map((widget) => ({ ...widget })) : [];
@@ -98,7 +83,6 @@ const datasetSections = computed(() => {
 
     return [...sections.values()];
 });
-const availableTemplates = computed(() => templates.filter((template) => template.dataset === datasetTemplates.includes(newWidget.value.template)));
 
 function confirmDashboard() {
     router.post(route('dashboard.confirm'));
@@ -140,46 +124,6 @@ function moveWidget(widgetId, offset) {
     widgets.value.splice(nextIndex, 0, widget);
 }
 
-function resetNewWidget() {
-    newWidget.value = { template: 'stat_card', title: '', dataset_id: null, field: '' };
-}
-
-function addWidget() {
-    const params = {};
-    const template = newWidget.value.template;
-
-    if (template === 'stat_card') {
-        params.agg = newWidget.value.field ? 'sum' : 'count';
-        if (newWidget.value.field) {
-            params.field = newWidget.value.field;
-        }
-    } else if (template === 'line_chart' || template === 'bar_chart') {
-        params.x = 'created_at';
-        params.y = newWidget.value.field;
-        params.agg = 'sum';
-    } else if (template === 'top_n_table') {
-        params.group_by = newWidget.value.field;
-        params.agg = 'count';
-        params.n = 10;
-    } else if (template === 'category_breakdown') {
-        params.field = newWidget.value.field;
-        params.agg = 'count';
-    }
-
-    router.post(route('dashboard.widgets.store'), {
-        template,
-        title: newWidget.value.title || templates.find((item) => item.key === template)?.label || 'Widget',
-        dataset_id: datasetTemplates.includes(template) ? newWidget.value.dataset_id : null,
-        params,
-    }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            addDialogOpen.value = false;
-            resetNewWidget();
-        },
-    });
-}
-
 function acceptProposal(proposalId) {
     router.post(route('dashboard.proposals.accept', proposalId), {}, { preserveScroll: true });
 }
@@ -203,7 +147,6 @@ function dismissProposal(proposalId) {
                     </Button>
                     <template v-else>
                         <Button variant="outline" @click="cancelEditing">Cancel</Button>
-                        <Button variant="outline" @click="addDialogOpen = true"><Icon name="plus" :size="15" /> Add widget</Button>
                         <Button @click="saveLayout"><Icon name="check" :size="15" /> Save layout</Button>
                     </template>
                 </template>
@@ -252,8 +195,9 @@ function dismissProposal(proposalId) {
                 <CardContent class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     <div v-for="proposal in proposals" :key="proposal.id" class="flex flex-col justify-between gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center">
                         <div class="min-w-0">
-                            <p class="text-sm font-semibold">{{ proposal.payload?.title ?? 'Dashboard suggestion' }}</p>
+                            <p class="text-sm font-semibold">{{ proposal.payload?.node?.meta?.title ?? proposal.payload?.title ?? 'Dashboard suggestion' }}</p>
                             <p class="mt-1 text-xs text-muted-foreground">{{ proposal.rationale }}</p>
+                            <ProposalPreview class="mt-3" :proposal="proposal" />
                         </div>
                         <div class="flex shrink-0 gap-2">
                             <Button size="sm" @click="acceptProposal(proposal.id)"><Icon name="check" :size="13" /> Add</Button>
@@ -273,82 +217,14 @@ function dismissProposal(proposalId) {
                 </Button>
             </div>
 
-            <section v-if="overviewWidgets.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div v-for="(widget, index) in overviewWidgets" :key="widget.id" class="relative min-w-0">
-                    <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
-                        <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
-                        <Button variant="outline" size="icon-sm" :disabled="index === overviewWidgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
-                    </div>
-                    <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
-                </div>
-            </section>
-
-            <section v-for="section in datasetSections" :key="section.id" class="space-y-3">
-                <div class="flex items-center justify-between border-b border-border pb-2">
-                    <h2 class="text-sm font-bold tracking-[-0.015em]">{{ section.name }}</h2>
-                    <Link :href="route('datasets.show', section.id)" class="text-xs font-semibold text-accent hover:opacity-80">View dataset</Link>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    <div v-for="(widget, index) in section.widgets" :key="widget.id" class="relative min-w-0">
-                        <div v-if="editing" class="absolute left-2 top-2 z-20 flex gap-1">
-                            <Button variant="outline" size="icon-sm" :disabled="index === 0" aria-label="Move widget up" @click="moveWidget(widget.id, -1)"><Icon name="arrow-up" :size="13" /></Button>
-                            <Button variant="outline" size="icon-sm" :disabled="index === section.widgets.length - 1" aria-label="Move widget down" @click="moveWidget(widget.id, 1)"><Icon name="arrow-down" :size="13" /></Button>
-                        </div>
-                        <WidgetRenderer :widget="widget" :editing="editing" @remove="removeWidget" @toggle-hidden="toggleWidgetVisibility" />
-                    </div>
-                </div>
-            </section>
+            <DashboardLayout :surface="dashboard.surface ?? null" />
 
             <Card v-if="!visibleWidgets.length">
                 <CardContent class="p-0">
                     <EmptyState icon="layout-dashboard" title="Your dashboard is clear" description="Add widgets from your datasets or show hidden widgets to build a view that fits your team.">
-                        <Button @click="editing = true; addDialogOpen = true"><Icon name="plus" :size="15" /> Add widget</Button>
                     </EmptyState>
                 </CardContent>
             </Card>
         </div>
-
-        <Dialog v-model:open="addDialogOpen">
-            <DialogContent class="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>Add a dashboard widget</DialogTitle>
-                    <DialogDescription>Choose a widget, then bind it to a dataset if needed.</DialogDescription>
-                </DialogHeader>
-                <div class="grid gap-4 py-2">
-                    <div class="grid gap-2">
-                        <Label for="widget-template">Widget type</Label>
-                        <Select id="widget-template" v-model="newWidget.template">
-                            <SelectTrigger><SelectValue placeholder="Choose a widget" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem v-for="template in templates" :key="template.key" :value="template.key">{{ template.label }}</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="widget-title">Title</Label>
-                        <Input id="widget-title" v-model="newWidget.title" placeholder="Optional custom title" />
-                    </div>
-                    <template v-if="datasetTemplates.includes(newWidget.template)">
-                        <div class="grid gap-2">
-                            <Label for="widget-dataset">Dataset</Label>
-                            <Select id="widget-dataset" v-model="newWidget.dataset_id">
-                                <SelectTrigger><SelectValue placeholder="Choose a dataset" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem v-for="dataset in datasets" :key="dataset.id" :value="dataset.id">{{ dataset.name }}</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div v-if="newWidget.template !== 'freshness_indicator'" class="grid gap-2">
-                            <Label for="widget-field">Field</Label>
-                            <Input id="widget-field" v-model="newWidget.field" placeholder="Column name (e.g. amount)" />
-                        </div>
-                    </template>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" @click="addDialogOpen = false">Cancel</Button>
-                    <Button :disabled="datasetTemplates.includes(newWidget.template) && !newWidget.dataset_id" @click="addWidget">Add widget</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
     </AppShell>
 </template>

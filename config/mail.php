@@ -115,4 +115,17 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Team inbox
+    |--------------------------------------------------------------------------
+    |
+    | Where lead notifications from the public contact form are delivered.
+    | The lead is always stored regardless of whether this resolves, so an
+    | unconfigured or bouncing inbox never loses an enquiry.
+    |
+    */
+
+    'team_address' => env('MAIL_TEAM_ADDRESS', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+
 ];

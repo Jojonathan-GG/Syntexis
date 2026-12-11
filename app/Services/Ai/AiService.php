@@ -67,7 +67,7 @@ class AiService
      *
      * @param  array<int, array<string, mixed>>  $messages
      */
-    public function run(array $messages, bool $stream, ?callable $emit = null): string
+    public function run(array $messages, bool $stream, ?callable $emit = null, ?callable $emitSurface = null): string
     {
         $this->ensureConfigured();
 
@@ -121,11 +121,15 @@ class AiService
                 $conversation[] = [
                     'role' => 'tool',
                     'tool_call_id' => $toolCall['id'] ?? '',
-                    'content' => $this->toolResultContent($registry->execute(
+                    'content' => $this->toolResultContent($result = $registry->execute(
                         $toolCall['function']['name'] ?? '',
                         $this->decodeArguments($toolCall['function']['arguments'] ?? '{}'),
                     )),
                 ];
+
+                if ($emitSurface !== null && is_array($result['surface'] ?? null)) {
+                    $emitSurface($result['surface']);
+                }
             }
         }
 

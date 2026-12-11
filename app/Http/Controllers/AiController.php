@@ -100,6 +100,15 @@ class AiController extends Controller
                     }
 
                     flush();
+                }, function (array $surface): void {
+                    echo 'event: surface'.PHP_EOL;
+                    echo 'data: '.json_encode(['surface' => $surface]).PHP_EOL.PHP_EOL;
+
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+
+                    flush();
                 });
 
                 $this->logUsage('chat', 'ok', $started, null, $service);

@@ -2,6 +2,9 @@
 
 return [
 
+    // Days of Pro granted to every new workspace before it picks a plan.
+    'trial_days' => 30,
+
     /*
     |--------------------------------------------------------------------------
     | Plans
@@ -34,7 +37,7 @@ return [
         'pro' => [
             'label' => 'Pro',
             'price' => env('STRIPE_PRICE_PRO'),
-            'monthly' => 29,
+            'monthly' => 19,
             'limits' => [
                 'connections' => 25,
                 'pipelines' => 10,
@@ -49,21 +52,40 @@ return [
                 'Weekly digest email',
             ],
         ],
-        'scale' => [
-            'label' => 'Scale',
-            'price' => env('STRIPE_PRICE_SCALE'),
-            'monthly' => 99,
+        'pro_plus' => [
+            'label' => 'Pro Plus',
+            'price' => env('STRIPE_PRICE_PRO_PLUS'),
+            'monthly' => 29,
             'limits' => [
-                'connections' => null,
-                'pipelines' => null,
-                'records' => null,
-                'runs_per_month' => null,
+                'connections' => 50,
+                'pipelines' => 25,
+                'records' => 2000000,
+                'runs_per_month' => 2000,
             ],
             'features' => [
-                'Unlimited connections',
-                'Unlimited pipelines',
-                'Unlimited canonical records',
-                'Unlimited pipeline runs',
+                '50 source connections',
+                '25 pipelines',
+                '2,000,000 canonical records',
+                '2,000 pipeline runs per month',
+                'Weekly digest email',
+            ],
+        ],
+        'apex' => [
+            'label' => 'Apex',
+            'price' => env('STRIPE_PRICE_APEX'),
+            'monthly' => 50,
+            'limits' => [
+                'connections' => 100,
+                'pipelines' => 50,
+                'records' => 10000000,
+                'runs_per_month' => 10000,
+            ],
+            'features' => [
+                'Weekly digest email',
+                '100 source connections',
+                '50 pipelines',
+                '10,000,000 canonical records',
+                '10,000 pipeline runs per month',
                 'Priority support',
             ],
         ],

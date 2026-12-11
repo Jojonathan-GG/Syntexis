@@ -32,6 +32,10 @@ class PlanService
             }
         }
 
+        if (TrialService::active($organization)) {
+            return 'pro';
+        }
+
         $plan = $organization->plan;
 
         return is_string($plan) && array_key_exists($plan, self::plans()) ? $plan : 'free';
@@ -167,6 +171,10 @@ class PlanService
             if ($plan !== null) {
                 return $plan;
             }
+        }
+
+        if (TrialService::active($organization)) {
+            return 'pro';
         }
 
         $plan = $organization->plan;
