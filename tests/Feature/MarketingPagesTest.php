@@ -78,4 +78,42 @@ class MarketingPagesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Landing/About'));
     }
+
+    public function test_changelog_page_renders_for_a_guest(): void
+    {
+        $this->get('/changelog')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Landing/Changelog'));
+    }
+
+    public function test_changelog_entries_are_sorted_newest_first(): void
+    {
+        $this->get('/changelog')->assertInertia(function ($page) {
+            $dates = collect($page->toArray()['props']['entries'])->pluck('date')->all();
+            $sorted = $dates;
+            rsort($sorted);
+
+            $this->assertSame($sorted, $dates);
+        });
+    }
+
+    public function test_every_changelog_entry_carries_date_title_tag_and_summary(): void
+    {
+        foreach (config('changelog.entries') as $entry) {
+            $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $entry['date']);
+            $this->assertStringStartsWith(date('Y-'), $entry['date'], 'An entry is dated in the future: dates are ship dates.');
+            $this->assertNotSame('', trim($entry['title']));
+            $this->assertNotSame('', trim($entry['tag']));
+            $this->assertNotSame('', trim($entry['summary']));
+        }
+    }
+
+    public function test_changelog_renders_an_empty_state_when_no_entries_exist(): void
+    {
+        config(['changelog.entries' => []]);
+
+        $this->get('/changelog')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('entries', []));
+    }
 }

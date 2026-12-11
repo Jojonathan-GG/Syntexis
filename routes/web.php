@@ -3,6 +3,7 @@
 use App\Http\Controllers\A2uiActionController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ConnectionUploadController;
 use App\Http\Controllers\ContactController;
@@ -49,6 +50,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
     ]))->name('security.index');
 
     Route::get('about', fn () => Inertia::render('Landing/About'))->name('about.index');
+
+    Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog.index');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
