@@ -154,6 +154,27 @@ class ProfileController extends Controller
     }
 
     /**
+     * Sign out one session belonging to this user.
+     */
+    public function destroySession(Request $request, string $session): RedirectResponse
+    {
+        if ($session === $request->session()->getId()) {
+            return back()->with('error', 'You cannot revoke the session you are currently using.');
+        }
+
+        $deleted = DB::table('sessions')
+            ->where('id', $session)
+            ->where('user_id', $request->user()->id)
+            ->delete();
+
+        if ($deleted === 0) {
+            abort(404);
+        }
+
+        return back()->with('success', 'Session revoked.');
+    }
+
+    /**
      * Sign out every other session for this user.
      */
     public function destroyOtherSessions(Request $request): RedirectResponse

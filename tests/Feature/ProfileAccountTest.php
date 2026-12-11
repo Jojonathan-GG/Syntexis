@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ProfileController;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -137,6 +141,51 @@ class ProfileAccountTest extends TestCase
         $this->delete('/profile/sessions', ['password' => 'password'])->assertRedirect();
 
         $this->assertDatabaseMissing('sessions', ['id' => 'other-session']);
+    }
+
+    public function test_a_single_session_belonging_to_the_user_can_be_revoked(): void
+    {
+        DB::table('sessions')->insert([
+            ['id' => 'other-session', 'user_id' => $this->user->id, 'ip_address' => '10.0.0.2', 'user_agent' => 'Other Browser', 'payload' => '', 'last_activity' => time()],
+        ]);
+
+        $this->delete('/profile/sessions/other-session')->assertRedirect();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'other-session']);
+    }
+
+    public function test_a_user_cannot_revoke_another_users_session(): void
+    {
+        $otherUser = User::factory()->create(['organization_id' => $this->user->organization_id]);
+
+        DB::table('sessions')->insert([
+            ['id' => 'foreign-session', 'user_id' => $otherUser->id, 'ip_address' => '10.0.0.3', 'user_agent' => 'Other Browser', 'payload' => '', 'last_activity' => time()],
+        ]);
+
+        $this->delete('/profile/sessions/foreign-session')->assertNotFound();
+
+        $this->assertDatabaseHas('sessions', ['id' => 'foreign-session']);
+    }
+
+    public function test_the_current_session_cannot_be_revoked(): void
+    {
+        // Over HTTP the array session driver hands each request a fresh id, so
+        // the "current session" guard is exercised on the controller directly.
+        $currentSessionId = str_repeat('a', 40);
+        $session = new Store('test-session', new ArraySessionHandler(60), $currentSessionId);
+        $session->start();
+
+        $request = Request::create('/profile/sessions/'.$currentSessionId, 'DELETE');
+        $request->setLaravelSession($session);
+        $request->setUserResolver(fn () => $this->user);
+
+        $response = (new ProfileController)->destroySession($request, $currentSessionId);
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(
+            'You cannot revoke the session you are currently using.',
+            $response->getSession()->get('error'),
+        );
     }
 
     public function test_the_appearance_endpoint_persists_light_dark_and_system(): void

@@ -133,6 +133,7 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
         Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('profile.appearance');
         Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications');
+        Route::delete('/profile/sessions/{session}', [ProfileController::class, 'destroySession'])->name('profile.sessions.destroy');
         Route::delete('/profile/sessions', [ProfileController::class, 'destroyOtherSessions'])->name('profile.sessions.destroy-others');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     });
