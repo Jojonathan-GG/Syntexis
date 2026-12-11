@@ -30,6 +30,39 @@ class AiSettingTest extends TestCase
         $this->assertSame('sk-secret-123', AiSetting::current()->api_key);
     }
 
+    public function test_saving_settings_without_replacing_the_key_keeps_it(): void
+    {
+        $organization = Organization::factory()->create();
+        $user = User::factory()->create([
+            'organization_id' => $organization->id,
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ]);
+
+        $setting = AiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'api_key' => 'sk-existing-key',
+            'is_enabled' => false,
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('ai.settings.update'), [
+                'provider' => 'openai',
+                'base_url' => 'https://api.test/v1',
+                'model' => 'm',
+                'api_key' => '',
+                'is_enabled' => true,
+                'managed_disabled' => false,
+            ])
+            ->assertRedirect();
+
+        $setting->refresh();
+        $this->assertSame('sk-existing-key', $setting->api_key);
+        $this->assertTrue($setting->is_enabled);
+    }
+
     public function test_managed_disabled_casts_to_boolean_and_source_is_nullable(): void
     {
         $organization = Organization::factory()->create();
