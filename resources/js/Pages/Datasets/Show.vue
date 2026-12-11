@@ -6,6 +6,7 @@ import PageHeader from '../../Components/Ui/PageHeader.vue';
 import { Badge } from '@/Components/Ui/badge';
 import Icon from '../../Components/Ui/Icon.vue';
 import WidgetRenderer from '../../Components/DashboardWidgets/WidgetRenderer.vue';
+import DirectiveList from '@/Components/Directives/DirectiveList.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
 import { Button } from '@/Components/Ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
@@ -24,6 +25,7 @@ const props = defineProps({
     records: { type: Array, default: () => [] },
     pipelines: { type: Array, default: () => [] },
     dashboard: { type: Object, default: null },
+    directives: { type: Object, default: null },
 });
 
 function formatDate(value) {
@@ -48,6 +50,8 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                 </Button>
             </template>
         </PageHeader>
+
+        <DirectiveList v-if="directives" :directives="directives" />
 
         <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Card><CardContent class="p-6">
