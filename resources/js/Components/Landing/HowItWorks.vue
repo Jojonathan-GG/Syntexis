@@ -1,4 +1,5 @@
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import Icon from '@/Components/Ui/Icon.vue';
 
 const steps = [
@@ -80,6 +81,16 @@ const steps = [
                         </div>
                     </li>
                 </ol>
+
+                <p class="mt-6 text-[13px] text-muted-foreground">
+                    Want the detail behind each step?
+                    <Link
+                        :href="route('features.index')"
+                        class="font-semibold text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                    >
+                        See what each one produces
+                    </Link>
+                </p>
             </div>
         </div>
     </section>

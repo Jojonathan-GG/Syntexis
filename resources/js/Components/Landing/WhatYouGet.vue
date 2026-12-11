@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import Icon from '@/Components/Ui/Icon.vue';
 
 /**
@@ -101,6 +102,13 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                                 <p class="mt-2 max-w-sm text-[14.5px] leading-relaxed text-muted-foreground">
                                     {{ item.body }}
                                 </p>
+                                <Link
+                                    v-if="item.key === 'breakage'"
+                                    :href="route('security.index')"
+                                    class="mt-3 inline-block text-[13px] font-semibold text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                                >
+                                    How we handle your data
+                                </Link>
                             </article>
                         </div>
 
