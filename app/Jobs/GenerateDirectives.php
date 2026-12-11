@@ -53,6 +53,7 @@ class GenerateDirectives implements ShouldQueue
 
         $phrased = $this->shouldPhrase($candidates, $repository) ? $phraser->phrase($this->organizationId, $candidates) : [];
         $phrasedAt = $phrased === [] ? null : now();
+        $stored = $repository->newDirectives($this->datasetId);
 
         foreach ($candidates as &$candidate) {
             $fragment = $surfaceBuilder->build($dataset, $candidate, $roles);
@@ -62,11 +63,21 @@ class GenerateDirectives implements ShouldQueue
             $candidate['source'] = 'rules';
             $candidate['ai_phrased_at'] = null;
 
+            $existing = $stored->get((string) $candidate['key']);
+            $rulesUnchanged = $existing !== null && $existing->rule_fingerprint === $candidate['rule_fingerprint'];
+
             if (isset($phrased[$candidate['key']])) {
                 $candidate['title'] = $phrased[$candidate['key']]['title'];
                 $candidate['summary'] = $phrased[$candidate['key']]['summary'];
                 $candidate['source'] = 'ai';
                 $candidate['ai_phrased_at'] = $phrasedAt;
+            } elseif ($rulesUnchanged && $existing->source === 'ai' && $existing->ai_phrased_at !== null) {
+                // The rules did not move, so the phrased copy still describes
+                // these numbers; keeping it also keeps the throttle honest.
+                $candidate['title'] = $existing->title;
+                $candidate['summary'] = $existing->summary;
+                $candidate['source'] = 'ai';
+                $candidate['ai_phrased_at'] = $existing->ai_phrased_at;
             }
         }
         unset($candidate);

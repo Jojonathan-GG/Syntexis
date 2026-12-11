@@ -459,7 +459,7 @@ final class DirectiveAnalyzer
     {
         $total = $stats->total();
 
-        if ($roles['profit'] === null || $roles['quantity'] === null || $total['margin'] === null) {
+        if ($roles['profit'] === null || $roles['quantity'] === null || $total['margin'] === null || $total['units'] <= 0.0) {
             return [];
         }
 

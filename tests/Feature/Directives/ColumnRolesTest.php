@@ -51,6 +51,24 @@ class ColumnRolesTest extends TestCase
         $this->assertSame([], $roles['dimensions']);
     }
 
+    public function test_it_recognises_a_measure_that_is_zero_on_most_rows(): void
+    {
+        $rows = [];
+
+        for ($index = 0; $index < 20; $index++) {
+            $rows[] = [
+                'region' => $index % 2 === 0 ? 'EMEA' : 'AMER',
+                'revenue_usd' => '100',
+                'net_profit_usd' => '20',
+                'discount_rate' => $index < 2 ? '0.2' : '0',
+            ];
+        }
+
+        [$dataset] = $this->datasetWith($rows);
+
+        $this->assertSame('discount_rate', (new ColumnRoles)->detect($dataset)['discount']);
+    }
+
     public function test_it_falls_back_to_the_largest_sum_as_revenue(): void
     {
         [$dataset] = $this->datasetWith([

@@ -101,7 +101,10 @@ final class ColumnRoles
         $numeric = [];
 
         foreach ($values as $name => $columnValues) {
-            $numbers = array_filter(array_map(fn (mixed $value): int|float|null => Numbers::toFloatOrNull($value), $columnValues));
+            $numbers = array_filter(
+                array_map(fn (mixed $value): int|float|null => Numbers::toFloatOrNull($value), $columnValues),
+                fn (int|float|null $value): bool => $value !== null,
+            );
 
             if ($numbers !== [] && count($numbers) / count($columnValues) >= 0.8) {
                 $numeric[$name] = (float) array_sum($numbers);

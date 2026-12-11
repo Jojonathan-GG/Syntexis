@@ -59,6 +59,22 @@ class DirectiveAnalyzerTest extends TestCase
         $this->assertSame('marketing', $this->only((new DirectiveAnalyzer)->analyze($dataset), 'high_margin_low_volume')['action']);
     }
 
+    public function test_it_does_not_push_a_segment_when_no_units_are_recorded(): void
+    {
+        $this->allowSmallSamples();
+        [$dataset] = $this->datasetWith($this->rowsForSegment(
+            ['EMEA' => [0.40], 'AMER' => [0.05, 0.05, 0.05, 0.05]],
+            units: ['EMEA' => [0], 'AMER' => [0, 0, 0, 0]],
+        ));
+
+        $directives = array_values(array_filter(
+            (new DirectiveAnalyzer)->analyze($dataset),
+            fn (array $directive): bool => $directive['check'] === 'high_margin_low_volume',
+        ));
+
+        $this->assertSame([], $directives);
+    }
+
     public function test_it_flags_revenue_concentration(): void
     {
         $this->allowSmallSamples();

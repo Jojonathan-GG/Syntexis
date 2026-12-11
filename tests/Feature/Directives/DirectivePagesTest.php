@@ -84,6 +84,22 @@ class DirectivePagesTest extends TestCase
                 ->has('directives.0.dataset_name'));
     }
 
+    public function test_the_resolved_list_is_capped_but_counted_in_full(): void
+    {
+        $this->directive(['status' => 'new']);
+
+        foreach (range(1, 30) as $index) {
+            $this->directive(['status' => 'dismissed', 'title' => 'Resolved '.$index]);
+        }
+
+        $this->actingAs($this->user)
+            ->get(route('datasets.show', $this->dataset))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('directives.resolved', 25)
+                ->where('directives.resolved_count', 30));
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */

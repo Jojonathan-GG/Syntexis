@@ -185,6 +185,32 @@ class GenerateDirectivesTest extends TestCase
         $this->assertNotNull($directive->ai_phrased_at);
     }
 
+    public function test_it_keeps_ai_copy_when_the_rules_have_not_changed(): void
+    {
+        $target = $this->only((new DirectiveAnalyzer)->analyze($this->dataset), 'margin_gap');
+        $percent = DirectiveNumber::percent((float) ($target['evidence']['margin'] ?? 0.0));
+        $rows = (int) ($target['evidence']['rows'] ?? 0);
+
+        $this->configureAi($this->organization);
+        Http::fake(['*' => Http::response($this->phrasingResponseFor(
+            $target['key'],
+            'Act on '.$percent,
+            'This segment nets '.$percent.' across '.$rows.' records.',
+        ))]);
+
+        $this->runJob();
+        $first = Directive::withoutGlobalScopes()->where('key', $target['key'])->firstOrFail();
+        $this->assertSame('ai', $first->source);
+
+        $this->runJob();
+
+        $again = $first->fresh();
+        $this->assertSame('ai', $again->source);
+        $this->assertNotNull($again->ai_phrased_at);
+        $this->assertSame($first->title, $again->title);
+        Http::assertSentCount(1);
+    }
+
     public function test_a_successful_pipeline_run_dispatches_the_job(): void
     {
         Queue::fake();
@@ -215,6 +241,16 @@ class GenerateDirectivesTest extends TestCase
             new DirectivePhraser,
             new DirectiveRepository,
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function phrasingResponseFor(string $key, string $title, string $summary): array
+    {
+        return ['choices' => [['message' => ['content' => json_encode(['items' => [
+            ['key' => $key, 'title' => $title, 'summary' => $summary],
+        ]])]]]];
     }
 
     /**

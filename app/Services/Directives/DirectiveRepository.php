@@ -15,6 +15,8 @@ use Illuminate\Support\Collection;
  */
 final class DirectiveRepository
 {
+    private const RESOLVED_LIMIT = 25;
+
     /**
      * @param  array<int, array<string, mixed>>  $candidates
      */
@@ -85,8 +87,23 @@ final class DirectiveRepository
     {
         return Directive::withoutGlobalScopes()
             ->where('dataset_id', $datasetId)
+            ->where('status', 'new')
             ->pluck('rule_fingerprint', 'key')
             ->all();
+    }
+
+    /**
+     * The open rows a regeneration may rewrite, keyed by directive key.
+     *
+     * @return Collection<string, Directive>
+     */
+    public function newDirectives(int $datasetId): Collection
+    {
+        return Directive::withoutGlobalScopes()
+            ->where('dataset_id', $datasetId)
+            ->where('status', 'new')
+            ->get()
+            ->keyBy('key');
     }
 
     /**
@@ -94,35 +111,57 @@ final class DirectiveRepository
      */
     public function forDataset(int $datasetId): array
     {
-        $directives = Directive::withoutGlobalScopes()
+        $active = $this->rank(
+            Directive::withoutGlobalScopes()
+                ->with('dataset:id,name')
+                ->where('dataset_id', $datasetId)
+                ->where('status', 'new')
+                ->get(),
+        );
+        $resolved = Directive::withoutGlobalScopes()
             ->with('dataset:id,name')
             ->where('dataset_id', $datasetId)
+            ->whereIn('status', ['dismissed', 'done'])
+            ->orderByDesc('updated_at')
+            ->limit(self::RESOLVED_LIMIT)
             ->get();
-
-        $active = $this->rank($directives->where('status', 'new')->values());
-        $resolved = $directives->whereIn('status', ['dismissed', 'done'])->sortByDesc('updated_at')->values();
 
         return [
             'active' => $active->map(fn (Directive $directive): array => self::payload($directive))->all(),
             'resolved' => $resolved->map(fn (Directive $directive): array => self::payload($directive))->all(),
-            'resolved_count' => $resolved->count(),
+            'resolved_count' => Directive::withoutGlobalScopes()
+                ->where('dataset_id', $datasetId)
+                ->whereIn('status', ['dismissed', 'done'])
+                ->count(),
         ];
     }
 
     /**
+     * Rank and cut in SQL, then hydrate only the rows that will be rendered.
+     *
      * @return array<int, array<string, mixed>>
      */
     public function forOrganization(int $organizationId, ?int $datasetId, int $limit): array
     {
-        $directives = Directive::withoutGlobalScopes()
-            ->with('dataset:id,name')
+        $ids = Directive::withoutGlobalScopes()
             ->where('organization_id', $organizationId)
             ->where('status', 'new')
             ->when($datasetId !== null, fn ($query) => $query->where('dataset_id', $datasetId))
-            ->get();
+            ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END")
+            ->orderByDesc('computed_at')
+            ->limit(max(0, $limit))
+            ->pluck('id')
+            ->all();
 
-        return $this->rank($directives)
-            ->take(max(0, $limit))
+        if ($ids === []) {
+            return [];
+        }
+
+        return Directive::withoutGlobalScopes()
+            ->with('dataset:id,name')
+            ->whereIn('id', $ids)
+            ->get()
+            ->sortBy(fn (Directive $directive): int => (int) array_search($directive->id, $ids, true))
             ->map(fn (Directive $directive): array => self::payload($directive))
             ->values()
             ->all();
