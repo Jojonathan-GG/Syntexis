@@ -191,6 +191,21 @@ class AiController extends Controller
         ]);
     }
 
+    public function clearChat(): RedirectResponse
+    {
+        $organizationId = Organization::currentId();
+        $userId = auth()->id();
+
+        if ($organizationId !== null && $userId !== null) {
+            AiChatMessage::withoutGlobalScopes()
+                ->where('organization_id', $organizationId)
+                ->where('user_id', $userId)
+                ->delete();
+        }
+
+        return back();
+    }
+
     public function analyze(Request $request): JsonResponse
     {
         $this->ensureWithinRateLimit();

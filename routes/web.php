@@ -124,6 +124,7 @@ Route::domain(config('app.domains.app'))->group(function () {
 
         Route::get('ai', [AiController::class, 'index'])->name('ai.index');
         Route::post('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+        Route::post('ai/chat/clear', [AiController::class, 'clearChat'])->name('ai.chat.clear');
         Route::post('ai/analyze', [AiController::class, 'analyze'])->name('ai.analyze');
         Route::get('ai/usage', [AiController::class, 'usage'])->name('ai.usage');
         Route::get('ai/digest', [AiController::class, 'digest'])->name('ai.digest');

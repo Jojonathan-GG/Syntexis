@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiChatMessage;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
 use App\Models\Metric;
@@ -31,12 +32,12 @@ class AiChatTest extends TestCase
         $organization = $this->organization();
         $user = $this->user($organization);
         $other = $this->user($organization);
-        \App\Models\AiChatMessage::factory()->create([
+        AiChatMessage::factory()->create([
             'organization_id' => $organization->id,
             'user_id' => $user->id,
             'content' => 'mine',
         ]);
-        \App\Models\AiChatMessage::factory()->create([
+        AiChatMessage::factory()->create([
             'organization_id' => $organization->id,
             'user_id' => $other->id,
             'content' => 'theirs',
@@ -46,6 +47,26 @@ class AiChatTest extends TestCase
 
         $response->assertInertia(fn ($page) => $page
             ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
+    }
+
+    public function test_clear_chat_only_deletes_current_users_history(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $other = $this->user($organization);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+        ]);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $other->id,
+        ]);
+
+        $this->actingAs($user)->post(route('ai.chat.clear'))->assertRedirect();
+
+        $this->assertSame(0, AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
+        $this->assertSame(1, AiChatMessage::withoutGlobalScopes()->where('user_id', $other->id)->count());
     }
 
     public function test_chat_streams_tokens_from_provider(): void
@@ -95,7 +116,7 @@ class AiChatTest extends TestCase
             ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
             ->streamedContent();
 
-        $this->assertSame(2, \App\Models\AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
+        $this->assertSame(2, AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
         $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'hi']);
         $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'assistant', 'content' => 'Hello']);
     }
@@ -113,7 +134,7 @@ class AiChatTest extends TestCase
 
         $this->assertStringContainsString('event: error', $content);
         $this->assertStringContainsString('empty response', $content);
-        $this->assertSame(0, \App\Models\AiChatMessage::withoutGlobalScopes()->count());
+        $this->assertSame(0, AiChatMessage::withoutGlobalScopes()->count());
     }
 
     public function test_chat_runs_tool_calls_before_final_answer(): void

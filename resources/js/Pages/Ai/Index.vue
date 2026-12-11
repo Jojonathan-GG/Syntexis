@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
 import Renderer from '../../Components/A2ui/Renderer.vue';
 import { parseFrames } from '../../Components/A2ui/chatStream';
@@ -129,6 +129,11 @@ async function send() {
             assistant.content += delta;
             scrollToBottom();
         });
+
+        if (!assistant.content && !error.value) {
+            error.value = 'The AI provider returned an empty response. Check the model name and try again.';
+            messages.value.pop();
+        }
     } catch (exception) {
         if (exception.name !== 'AbortError') {
             error.value = exception.message;
@@ -145,6 +150,17 @@ async function send() {
 
 function stop() {
     controller?.abort();
+}
+
+function newChat() {
+    router.post(route('ai.chat.clear'), {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            messages.value = [];
+            surfaces.value = [];
+            error.value = '';
+        },
+    });
 }
 
 async function analyze() {
@@ -185,10 +201,16 @@ async function analyze() {
             subtitle="Ask about your workspace, or generate a one-shot analysis across metrics, runs and alerts."
         >
             <template #actions>
-                <Button v-if="configured" variant="outline" :disabled="analyzing || streaming" @click="analyze">
-                    <Icon name="bolt" :size="15" />
-                    {{ analyzing ? 'Analyzing...' : 'Analyze workspace' }}
-                </Button>
+                <div class="flex gap-2">
+                    <Button variant="outline" :disabled="analyzing || streaming" @click="newChat">
+                        <Icon name="plus" :size="15" />
+                        New chat
+                    </Button>
+                    <Button v-if="configured" variant="outline" :disabled="analyzing || streaming" @click="analyze">
+                        <Icon name="bolt" :size="15" />
+                        {{ analyzing ? 'Analyzing...' : 'Analyze workspace' }}
+                    </Button>
+                </div>
             </template>
         </PageHeader>
 
