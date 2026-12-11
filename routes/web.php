@@ -19,6 +19,7 @@ use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\RedirectAuthenticatedFromLanding;
+use App\Support\PlanCatalog;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -42,6 +43,10 @@ Route::domain(config('app.domains.marketing'))->group(function () {
     Route::get('features', [FeaturesController::class, 'index'])->name('features.index');
 
     Route::get('integrations', [IntegrationsController::class, 'index'])->name('integrations.index');
+
+    Route::get('security', fn () => Inertia::render('Landing/Security', [
+        'fromPrice' => PlanCatalog::fromPrice(),
+    ]))->name('security.index');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])

@@ -41,8 +41,10 @@ import LegalPage from '@/Components/Landing/LegalPage.vue';
 
         <h2>5. Credentials for connected sources</h2>
         <p>
-            Connection credentials you supply are stored encrypted and used only to reach the source
-            you configured. You can revoke a connection at any time, which stops further access.
+            Connection credentials you supply are used only to reach the source you configured and
+            for no other purpose. You can revoke a connection at any time, which stops further
+            access. A read-only account on your side is enough — Syntexis does not need write
+            access to your systems.
         </p>
 
         <h2>6. AI processing</h2>
@@ -85,10 +87,10 @@ import LegalPage from '@/Components/Landing/LegalPage.vue';
 
         <h2>11. Security</h2>
         <p>
-            Access is authenticated and authorised per workspace, credentials are encrypted, and
-            actions on connections and pipelines are written to an audit log. No system is perfectly
-            secure, but we take these measures seriously and will notify affected users of a breach
-            where the law requires it.
+            Access is authenticated and authorised per workspace, access to a connected source is
+            limited to the connection that owns it, and actions on connections and pipelines are
+            written to an audit log. No system is perfectly secure, but we take these measures
+            seriously and will notify affected users of a breach where the law requires it.
         </p>
 
         <h2>12. Children</h2>
