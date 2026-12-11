@@ -49,16 +49,19 @@ import LegalPage from '@/Components/Landing/LegalPage.vue';
 
         <h2>6. AI processing</h2>
         <p>
-            Copilot and analysis features send relevant excerpts of your data to the AI provider
-            configured for your workspace in order to generate a response. That provider processes
-            the excerpts to answer the request. If no provider is configured, those features are
+            Copilot and analysis features send relevant excerpts of your data to an AI provider in
+            order to generate a response. A workspace can supply its own provider; where it does
+            not, it uses Syntexis's managed provider, backed by Cloudflare Workers AI, under a
+            daily request cap, unless an admin turns managed AI off. That provider processes the
+            excerpts to answer the request. If neither is available, those features are
             unavailable rather than silently failing.
         </p>
 
         <h2>7. Sharing</h2>
         <p>
             We share data with service providers who help us operate the Service — hosting, email
-            delivery, payment processing, and the configured AI provider — under contracts that limit
+            delivery, payment processing, and the AI provider in use for your workspace (your own,
+            or our managed provider where you have not configured one) — under contracts that limit
             their use of it to providing that service. We do not sell personal data.
         </p>
 

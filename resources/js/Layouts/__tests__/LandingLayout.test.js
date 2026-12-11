@@ -56,7 +56,9 @@ describe('marketing layout navigation', () => {
             .map((link) => link.attributes('href'));
 
         expect(hrefs).toContain('/#how');
+        expect(hrefs).toContain('/#stack');
         expect(hrefs).not.toContain('#how');
+        expect(hrefs).not.toContain('#stack');
     });
 
     it('keeps the mobile menu closed until the toggle is pressed, and closes it again', async () => {

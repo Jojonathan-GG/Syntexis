@@ -23,7 +23,7 @@ class ChangelogController extends Controller
      * Entries come from config, sorted by date descending. PHP's sort is stable,
      * so entries that shipped the same day keep the order config lists them in.
      *
-     * @return array<int, array{date: string, title: string, tag: string, summary: string, items: array<int, string>}>
+     * @return array<int, array{date: string, title: string, tag: string, summary: string, items?: array<int, string>}>
      */
     private function entries(): array
     {

@@ -26,7 +26,7 @@ const sections = [
     {
         key: 'ai',
         title: 'AI processing',
-        body: 'Answering a copilot question sends relevant excerpts of your data to the AI provider configured for your workspace. An admin chooses that provider per workspace; with none configured the copilot is unavailable rather than quietly failing.',
+        body: 'Answering a copilot question sends relevant excerpts of your data to an AI provider. A workspace can configure its own provider, and then only that provider is used. If it does not, the workspace uses Syntexis’s managed provider under a daily request cap, unless an admin turns managed AI off. With neither available the copilot is unavailable rather than quietly failing.',
     },
     {
         key: 'payments',

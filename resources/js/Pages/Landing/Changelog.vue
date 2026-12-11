@@ -61,7 +61,7 @@ const formatDate = (iso) =>
                                 {{ entry.summary }}
                             </p>
 
-                            <ul v-if="entry.items.length > 0" class="mt-3 space-y-1.5">
+                            <ul v-if="entry.items?.length" class="mt-3 space-y-1.5">
                                 <li
                                     v-for="item in entry.items"
                                     :key="item"

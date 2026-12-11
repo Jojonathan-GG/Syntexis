@@ -79,6 +79,19 @@ class MarketingPagesTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('Landing/About'));
     }
 
+    public function test_security_and_privacy_pages_disclose_the_managed_ai_fallback(): void
+    {
+        // Managed AI (config/ai.php, enabled by default) answers for a workspace
+        // with no provider of its own, so "the copilot is unavailable unless you
+        // configure one" is false. Both pages have to say where the data goes.
+        $security = file_get_contents(resource_path('js/Pages/Landing/Security.vue'));
+        $privacy = file_get_contents(resource_path('js/Pages/Landing/Legal/Privacy.vue'));
+
+        $this->assertStringContainsString('managed provider', $security);
+        $this->assertStringContainsString('managed provider', $privacy);
+        $this->assertStringNotContainsString('configured for your workspace', $privacy);
+    }
+
     public function test_changelog_page_renders_for_a_guest(): void
     {
         $this->get('/changelog')
@@ -101,7 +114,7 @@ class MarketingPagesTest extends TestCase
     {
         foreach (config('changelog.entries') as $entry) {
             $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $entry['date']);
-            $this->assertStringStartsWith(date('Y-'), $entry['date'], 'An entry is dated in the future: dates are ship dates.');
+            $this->assertLessThanOrEqual(now()->toDateString(), $entry['date'], 'Changelog dates are ship dates, never in the future.');
             $this->assertNotSame('', trim($entry['title']));
             $this->assertNotSame('', trim($entry['tag']));
             $this->assertNotSame('', trim($entry['summary']));
