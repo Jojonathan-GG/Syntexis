@@ -34,6 +34,24 @@ class LandingRoutingTest extends TestCase
         $this->get('/privacy')->assertOk();
     }
 
+    public function test_new_marketing_pages_resolve_without_domain_config(): void
+    {
+        config(['app.domains.app' => null, 'app.domains.marketing' => null]);
+
+        foreach (['/features', '/integrations', '/security', '/about', '/changelog', '/sitemap.xml'] as $path) {
+            $this->get($path)->assertOk();
+        }
+    }
+
+    public function test_new_marketing_pages_are_not_served_on_the_app_host(): void
+    {
+        $this->bootWithDomains(app: 'app.test.local', marketing: 'test.local');
+
+        foreach (['/features', '/integrations', '/security', '/about', '/changelog'] as $path) {
+            $this->get('http://app.test.local'.$path)->assertNotFound();
+        }
+    }
+
     public function test_redirect_target_uses_configured_app_domain(): void
     {
         config(['app.domains.app' => 'app.syntexis.test']);

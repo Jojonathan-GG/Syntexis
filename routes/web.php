@@ -18,6 +18,8 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\RedirectAuthenticatedFromLanding;
 use App\Support\PlanCatalog;
@@ -52,6 +54,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
     Route::get('about', fn () => Inertia::render('Landing/About'))->name('about.index');
 
     Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog.index');
+
+    Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
@@ -159,6 +163,10 @@ Route::domain(config('app.domains.app'))->group(function () {
 
     require __DIR__.'/auth.php';
 });
+
+// One robots file per host, written from config: a static file in public/ is
+// served before PHP and cannot tell the marketing host from the app host.
+Route::get('robots.txt', RobotsController::class)->name('robots');
 
 // Stripe webhooks are signature-verified by Cashier's VerifyWebhookSignature
 // middleware, so they are registered outside the `web` group (no CSRF token).
