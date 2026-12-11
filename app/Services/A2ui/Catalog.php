@@ -4,6 +4,7 @@ namespace App\Services\A2ui;
 
 use App\Services\A2ui\Catalog\ComponentSpec;
 use App\Services\A2ui\Catalog\FunctionSpec;
+use App\Services\A2ui\Data\QueryContract;
 
 /**
  * The single declaration of what a surface may contain.
@@ -103,9 +104,11 @@ final class Catalog
     }
 
     /**
-     * The catalog as the browser and the curator see it.
+     * The catalog as the browser and the curator see it. `queries` declares
+     * the parameters each binding may use, so a proposal names columns the
+     * query actually reads.
      *
-     * @return array{name: string, version: int, components: array<string, mixed>, functions: array<string, mixed>}
+     * @return array{name: string, version: int, components: array<string, mixed>, functions: array<string, mixed>, queries: array<string, mixed>}
      */
     public static function forClient(): array
     {
@@ -120,6 +123,7 @@ final class Catalog
                 fn (FunctionSpec $spec): array => $spec->toArray(),
                 self::functions(),
             ),
+            'queries' => QueryContract::forClient(),
         ];
     }
 }
