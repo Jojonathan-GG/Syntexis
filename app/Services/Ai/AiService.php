@@ -378,10 +378,12 @@ class AiService
 
     private function providerMessage(Response $response): string
     {
-        $message = $response->json('error.message');
+        foreach (['error.message', 'errors.0.message', 'message'] as $key) {
+            $message = $response->json($key);
 
-        if (is_string($message) && $message !== '') {
-            return $message;
+            if (is_string($message) && $message !== '') {
+                return $message;
+            }
         }
 
         return match (true) {

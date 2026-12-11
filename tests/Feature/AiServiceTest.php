@@ -148,6 +148,42 @@ class AiServiceTest extends TestCase
         $service->runForJson([['role' => 'user', 'content' => 'u']]);
     }
 
+    public function test_provider_message_reads_cloudflare_errors_envelope(): void
+    {
+        Http::fake(['*' => Http::response(['errors' => [['message' => 'daily neuron limit reached']]], 429)]);
+        $service = new AiService(AiSetting::factory()->create([
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]));
+
+        try {
+            $service->runForJson([['role' => 'user', 'content' => 'hi']]);
+            $this->fail('Expected an AiException.');
+        } catch (\App\Services\Ai\AiException $exception) {
+            $this->assertSame('daily neuron limit reached', $exception->getMessage());
+        }
+    }
+
+    public function test_provider_message_reads_openrouter_error_envelope(): void
+    {
+        Http::fake(['*' => Http::response(['error' => ['message' => 'invalid api key']], 401)]);
+        $service = new AiService(AiSetting::factory()->create([
+            'is_enabled' => true,
+            'api_key' => 'k',
+            'base_url' => 'https://api.test/v1',
+            'model' => 'm',
+        ]));
+
+        try {
+            $service->runForJson([['role' => 'user', 'content' => 'hi']]);
+            $this->fail('Expected an AiException.');
+        } catch (\App\Services\Ai\AiException $exception) {
+            $this->assertSame('invalid api key', $exception->getMessage());
+        }
+    }
+
     public function test_managed_service_built_from_config_and_tagged(): void
     {
         config([
