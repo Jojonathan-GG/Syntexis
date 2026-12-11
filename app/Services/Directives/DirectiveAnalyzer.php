@@ -21,9 +21,9 @@ final class DirectiveAnalyzer
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function analyze(Dataset $dataset): array
+    public function analyze(Dataset $dataset, ?array $roles = null): array
     {
-        $roles = (new ColumnRoles)->detect($dataset);
+        $roles ??= (new ColumnRoles)->detect($dataset);
 
         if ($roles['revenue'] === null || $roles['dimensions'] === []) {
             return [];

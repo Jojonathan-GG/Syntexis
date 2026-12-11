@@ -86,6 +86,17 @@ final class DirectivePhraser
     }
 
     /**
+     * The fingerprint of one directive's rule copy, so a regenerated row knows
+     * whether the words it holds came from these rules.
+     *
+     * @param  array<string, mixed>  $candidate
+     */
+    public static function fingerprintFor(array $candidate): string
+    {
+        return sha1(implode('|', [(string) $candidate['key'], (string) $candidate['title'], (string) $candidate['summary']]));
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $candidates
      */
     public function fingerprint(array $candidates): string
