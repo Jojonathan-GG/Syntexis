@@ -5,8 +5,9 @@ import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
 import { useTour } from '../lib/useTour';
+import BrandLogo from '../Components/Ui/BrandLogo.vue';
 import { Button } from '@/Components/Ui/button';
-import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/Ui/avatar';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
 import {
     CommandDialog,
@@ -37,6 +38,8 @@ import {
     BreadcrumbSeparator,
 } from '@/Components/Ui/breadcrumb';
 import { Toaster } from '@/Components/Ui/sonner';
+import TrialNotice from '@/Components/Trial/TrialNotice.vue';
+import { applyTheme, storedTheme } from '@/lib/theme';
 
 const page = usePage();
 const tour = useTour();
@@ -44,18 +47,26 @@ const navigation = computed(() => page.props.navigation ?? []);
 const organization = computed(() => page.props.auth?.organization);
 const user = computed(() => page.props.auth?.user);
 const openAlertCount = computed(() => page.props.openAlertCount ?? 0);
+const trial = computed(() => page.props.trial ?? null);
+const planLine = computed(() =>
+    trial.value?.active ? `Pro trial · ${trial.value.daysLeft}d` : `${organization.value?.plan ?? 'starter'} plan`,
+);
 
 const sidebarOpen = ref(false);
 const sidebarCollapsed = ref(false);
 const SIDEBAR_STORAGE_KEY = 'syntexis-sidebar-collapsed';
 const paletteOpen = ref(false);
 const searchQuery = ref('');
-const isDark = ref(false);
+const theme = ref(user.value?.theme ?? storedTheme());
+const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+const systemDark = ref(themeMedia.matches);
+const isDark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value));
 
 const currentPath = computed(() => page.url.split('?')[0]);
 
 const userInitial = computed(() => user.value?.name?.slice(0, 1).toUpperCase() ?? 'U');
 const userAvatarColor = computed(() => user.value?.avatar_color ?? '#D6462F');
+const userAvatarUrl = computed(() => user.value?.avatar_url ?? null);
 const organizationInitial = computed(() => (organization.value?.name ?? 'S').slice(0, 1).toUpperCase());
 
 function hrefFor(item) {
@@ -121,10 +132,26 @@ function toggleSidebarCollapsed() {
     sidebarCollapsed.value = !sidebarCollapsed.value;
 }
 
+function setTheme(next) {
+    theme.value = next;
+    applyTheme(next);
+
+    router.patch(route('profile.appearance'), { theme: next }, {
+        preserveScroll: true,
+        preserveState: true,
+    });
+}
+
 function toggleTheme() {
-    isDark.value = !isDark.value;
-    document.documentElement.classList.toggle('dark', isDark.value);
-    localStorage.setItem('syntexis-theme', isDark.value ? 'dark' : 'light');
+    setTheme(isDark.value ? 'light' : 'dark');
+}
+
+function handleSystemThemeChange() {
+    systemDark.value = themeMedia.matches;
+
+    if (theme.value === 'system') {
+        applyTheme('system', { persist: false });
+    }
 }
 
 function handleKeydown(event) {
@@ -143,6 +170,16 @@ watch(sidebarCollapsed, (collapsed) => {
 });
 
 watch(
+    () => user.value?.theme,
+    (value) => {
+        if (value && value !== theme.value) {
+            theme.value = value;
+            applyTheme(value, { persist: false });
+        }
+    }
+);
+
+watch(
     () => [page.props.flash?.success, page.props.flash?.error],
     ([success, error]) => {
         if (!success && !error) {
@@ -159,8 +196,11 @@ watch(
 );
 
 onMounted(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
+    systemDark.value = themeMedia.matches;
+    theme.value = user.value?.theme ?? storedTheme();
+    applyTheme(theme.value, { persist: false });
     sidebarCollapsed.value = localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    themeMedia.addEventListener('change', handleSystemThemeChange);
     window.addEventListener('keydown', handleKeydown);
 
     tour.setUser(user.value?.id);
@@ -177,6 +217,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    themeMedia.removeEventListener('change', handleSystemThemeChange);
     window.removeEventListener('keydown', handleKeydown);
 });
 </script>
@@ -190,7 +231,7 @@ onUnmounted(() => {
                 :class="sidebarCollapsed ? 'w-16' : 'w-64'"
             >
                 <div class="flex h-16 items-center" :class="sidebarCollapsed ? 'justify-center' : 'justify-between px-5'">
-                    <Icon name="layers" :size="20" class="text-foreground" />
+                    <BrandLogo label="Syntexis" class="size-5 rounded-[3px]" />
                     <Button
                         variant="ghost"
                         size="icon"
@@ -211,7 +252,7 @@ onUnmounted(() => {
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-xs font-semibold">{{ organization?.name ?? 'Workspace' }}</p>
-                            <p class="text-[10px] text-muted-foreground">{{ organization?.plan ?? 'starter' }} plan</p>
+                            <p class="text-[10px] text-muted-foreground">{{ planLine }}</p>
                         </div>
                         <Icon name="chevron-down" :size="14" class="text-muted-foreground" />
                     </div>
@@ -269,6 +310,7 @@ onUnmounted(() => {
                         :class="sidebarCollapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2 py-2'"
                     >
                         <Avatar class="h-8 w-8">
+                            <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                             <AvatarFallback :style="{ background: userAvatarColor }" class="text-xs font-bold text-white">
                                 {{ userInitial }}
                             </AvatarFallback>
@@ -289,7 +331,7 @@ onUnmounted(() => {
                 <SheetContent side="left" class="w-72 bg-card p-0">
                     <SheetTitle class="sr-only">Navigation</SheetTitle>
                     <div class="flex h-16 items-center px-5">
-                        <Icon name="layers" :size="20" class="text-foreground" />
+                        <BrandLogo label="Syntexis" class="size-5 rounded-[3px]" />
                     </div>
                     <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
                         <Link
@@ -384,6 +426,7 @@ onUnmounted(() => {
                         <DropdownMenuTrigger as-child>
                             <Button variant="ghost" class="flex items-center gap-2 p-1.5">
                                 <Avatar class="h-7 w-7">
+                                    <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                                     <AvatarFallback :style="{ background: userAvatarColor }" class="text-[11px] font-bold text-white">
                                         {{ userInitial }}
                                     </AvatarFallback>
@@ -406,6 +449,8 @@ onUnmounted(() => {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </header>
+
+                <TrialNotice v-if="user" />
 
                 <main class="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
                     <slot />

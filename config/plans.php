@@ -2,6 +2,9 @@
 
 return [
 
+    // Days of Pro granted to every new workspace before it picks a plan.
+    'trial_days' => 30,
+
     /*
     |--------------------------------------------------------------------------
     | Plans

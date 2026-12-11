@@ -25,6 +25,7 @@ class Organization extends Model
     {
         return [
             'settings' => 'array',
+            'trial_ends_at' => 'datetime',
         ];
     }
 

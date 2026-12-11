@@ -1,7 +1,9 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import AppShell from '../../Layouts/AppShell.vue';
+import Renderer from '../../Components/A2ui/Renderer.vue';
+import { parseFrames } from '../../Components/A2ui/chatStream';
 import PageHeader from '../../Components/Ui/PageHeader.vue';
 import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
@@ -10,10 +12,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 
 const props = defineProps({
     configured: { type: Boolean, default: false },
+    managed: { type: Object, default: null },
     digest: { type: Object, default: null },
+    chatMessages: { type: Array, default: () => [] },
 });
 
-const messages = ref([]);
+const messages = ref([...props.chatMessages]);
+const surfaces = ref([]);
 const input = ref('');
 const streaming = ref(false);
 const analyzing = ref(false);
@@ -60,43 +65,16 @@ async function consumeStream(response, onToken) {
 
         buffer += decoder.decode(value, { stream: true });
 
-        const chunks = buffer.split('\n\n');
+        const chunks = buffer.split(/\r?\n\r?\n/);
         buffer = chunks.pop() ?? '';
 
-        for (const chunk of chunks) {
-            let event = 'message';
-            const dataLines = [];
-
-            for (const line of chunk.split('\n')) {
-                if (line.startsWith('event:')) {
-                    event = line.slice(6).trim();
-                } else if (line.startsWith('data:')) {
-                    dataLines.push(line.slice(5).trim());
-                }
-            }
-
-            const data = dataLines.join('\n');
-
-            if (event === 'token' && data) {
-                try {
-                    const parsed = JSON.parse(data);
-
-                    if (parsed.delta) {
-                        onToken(parsed.delta);
-                    }
-                } catch {
-                    // Ignore malformed keep-alive frames.
-                }
-            } else if (event === 'error') {
-                let message = 'The copilot request failed.';
-
-                try {
-                    message = JSON.parse(data).message ?? message;
-                } catch {
-                    // Keep the fallback message.
-                }
-
-                throw new Error(message);
+        for (const frame of parseFrames(chunks.join('\n\n') + '\n\n')) {
+            if (frame.event === 'token' && frame.payload.delta) {
+                onToken(frame.payload.delta);
+            } else if (frame.event === 'surface' && frame.payload.surface) {
+                surfaces.value = [...surfaces.value, frame.payload.surface];
+            } else if (frame.event === 'error') {
+                throw new Error(frame.payload.message ?? 'The copilot request failed.');
             }
         }
     }
@@ -112,6 +90,8 @@ async function send() {
     }
 
     error.value = '';
+
+    surfaces.value = [];
 
     const history = messages.value.map((message) => ({ role: message.role, content: message.content }));
     history.push({ role: 'user', content });
@@ -135,13 +115,25 @@ async function send() {
         });
 
         if (!response.ok) {
-            throw new Error(response.status === 422 ? 'AI is not configured yet.' : 'The copilot request failed.');
+            let message = 'The copilot request failed.';
+            try {
+                const body = await response.json();
+                message = body.message ?? body.error ?? message;
+            } catch {
+                // non-JSON error body: keep the generic message
+            }
+            throw new Error(message);
         }
 
         await consumeStream(response, (delta) => {
             assistant.content += delta;
             scrollToBottom();
         });
+
+        if (!assistant.content && !error.value) {
+            error.value = 'The AI provider returned an empty response. Check the model name and try again.';
+            messages.value.pop();
+        }
     } catch (exception) {
         if (exception.name !== 'AbortError') {
             error.value = exception.message;
@@ -158,6 +150,17 @@ async function send() {
 
 function stop() {
     controller?.abort();
+}
+
+function newChat() {
+    router.post(route('ai.chat.clear'), {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            messages.value = [];
+            surfaces.value = [];
+            error.value = '';
+        },
+    });
 }
 
 async function analyze() {
@@ -198,10 +201,16 @@ async function analyze() {
             subtitle="Ask about your workspace, or generate a one-shot analysis across metrics, runs and alerts."
         >
             <template #actions>
-                <Button v-if="configured" variant="outline" :disabled="analyzing || streaming" @click="analyze">
-                    <Icon name="bolt" :size="15" />
-                    {{ analyzing ? 'Analyzing...' : 'Analyze workspace' }}
-                </Button>
+                <div class="flex gap-2">
+                    <Button variant="outline" :disabled="analyzing || streaming" @click="newChat">
+                        <Icon name="plus" :size="15" />
+                        New chat
+                    </Button>
+                    <Button v-if="configured" variant="outline" :disabled="analyzing || streaming" @click="analyze">
+                        <Icon name="bolt" :size="15" />
+                        {{ analyzing ? 'Analyzing...' : 'Analyze workspace' }}
+                    </Button>
+                </div>
             </template>
         </PageHeader>
 
@@ -216,6 +225,19 @@ async function analyze() {
         <Card v-if="!configured">
             <CardContent class="p-0">
                 <EmptyState
+                    v-if="managed?.disabled"
+                    icon="shield"
+                    title="Managed AI is disabled for this workspace"
+                    description="This workspace opted out of managed AI. Add your own OpenAI-compatible provider, model and API key in the Admin console to use the copilot."
+                >
+                    <Button as-child>
+                        <Link :href="route('admin.index')">
+                            <Icon name="shield" :size="15" /> Open Admin console
+                        </Link>
+                    </Button>
+                </EmptyState>
+                <EmptyState
+                    v-else
                     icon="sparkles"
                     title="AI Copilot is not configured"
                     description="An admin needs to add an OpenAI-compatible provider, model and API key in the Admin console."
@@ -229,7 +251,8 @@ async function analyze() {
             </CardContent>
         </Card>
 
-        <div v-else class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <template v-else>
+            <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card class="flex flex-col xl:col-span-2">
                 <CardHeader>
                     <CardTitle class="text-sm font-bold tracking-[-0.015em]">Workspace chat</CardTitle>
@@ -267,6 +290,12 @@ async function analyze() {
                             >
                                 {{ message.content || (streaming ? '…' : '') }}
                             </div>
+                            <div
+                                v-if="message.role !== 'user' && index === messages.length - 1 && surfaces.length"
+                                class="min-w-0 max-w-[85%] space-y-3"
+                            >
+                                <Renderer v-for="(surface, surfaceIndex) in surfaces" :key="surface.id + surfaceIndex" :surface="surface" />
+                            </div>
                         </div>
                     </div>
 
@@ -303,6 +332,13 @@ async function analyze() {
                     <p v-else class="whitespace-pre-wrap text-sm leading-relaxed">{{ summary }}</p>
                 </CardContent>
             </Card>
-        </div>
+            </div>
+            <p
+                v-if="managed?.available && !managed?.disabled"
+                class="mt-2 text-xs text-muted-foreground"
+            >
+                Managed AI: {{ managed.remaining_today }} / {{ managed.cap }} requests left today.
+            </p>
+        </template>
     </AppShell>
 </template>

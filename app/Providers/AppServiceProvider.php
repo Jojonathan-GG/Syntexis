@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Organization;
-use App\Services\Ai\AiService;
+use App\Services\Ai\AiProviderResolver;
 use App\Services\Dashboard\AiDashboardCuratorAiResolver;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -17,16 +17,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // The AI dashboard curator resolves its provider through this seam so
-        // tests and decorators can swap the AI service wholesale.
-        $this->app->bind(AiDashboardCuratorAiResolver::class, fn (): AiDashboardCuratorAiResolver => new class implements AiDashboardCuratorAiResolver
-        {
-            public function resolve(int $organizationId): ?AiService
-            {
-                $service = AiService::forOrganization($organizationId);
-
-                return $service->isConfigured() ? $service : null;
-            }
-        });
+        // tests and decorators can swap the AI service wholesale. The resolver
+        // applies the managed-AI fallback, opt-out and daily cap for it.
+        $this->app->bind(AiDashboardCuratorAiResolver::class, AiProviderResolver::class);
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\A2uiActionController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ConnectionController;
@@ -8,9 +9,11 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
+use App\Http\Controllers\DirectiveController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\RedirectAuthenticatedFromLanding;
@@ -31,6 +34,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
     Route::get('/', [LandingController::class, 'index'])
         ->middleware(RedirectAuthenticatedFromLanding::class)
         ->name('landing.index');
+
+    Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
@@ -66,11 +71,11 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::post('dashboard/confirm', [DashboardCurationController::class, 'confirm'])->name('dashboard.confirm');
         Route::patch('dashboard/layout', [DashboardCurationController::class, 'updateLayout'])->name('dashboard.layout.update');
         Route::patch('dashboard/layout/nodes', [DashboardCurationController::class, 'updateNode'])->name('dashboard.layout.nodes');
-        Route::post('dashboard/widgets', [DashboardCurationController::class, 'storeWidget'])->name('dashboard.widgets.store');
-        Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
         Route::post('dashboard/proposals/{proposal}/accept', [DashboardCurationController::class, 'acceptProposal'])->name('dashboard.proposals.accept');
         Route::post('dashboard/proposals/{proposal}/dismiss', [DashboardCurationController::class, 'dismissProposal'])->name('dashboard.proposals.dismiss');
         Route::post('dashboard/curate', [DashboardCurationController::class, 'curate'])->name('dashboard.curate');
+        Route::post('dashboard/actions/{function}', A2uiActionController::class)->name('dashboard.actions.invoke');
+        Route::delete('dashboard/widgets/{widgetId}', [DashboardCurationController::class, 'destroyWidget'])->name('dashboard.widgets.destroy');
 
         // Declared before the resource so 'uploads' is not bound as a connection id.
         Route::middleware('throttle:20,1')->group(function () {
@@ -93,6 +98,7 @@ Route::domain(config('app.domains.app'))->group(function () {
             ->name('pipelines.toggle');
 
         Route::get('insights', [InsightController::class, 'index'])->name('insights.index');
+        Route::patch('directives/{directive}', [DirectiveController::class, 'update'])->name('directives.update');
         Route::post('alerts/{alert}/acknowledge', [InsightController::class, 'acknowledge'])
             ->name('alerts.acknowledge');
 
@@ -105,6 +111,7 @@ Route::domain(config('app.domains.app'))->group(function () {
             Route::get('billing', fn () => redirect()->route('profile.edit', ['tab' => 'billing']))
                 ->name('billing.index');
             Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+            Route::post('billing/trial/decline', [BillingController::class, 'declineTrial'])->name('billing.trial.decline');
             Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
             Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
         });
@@ -117,6 +124,7 @@ Route::domain(config('app.domains.app'))->group(function () {
 
         Route::get('ai', [AiController::class, 'index'])->name('ai.index');
         Route::post('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+        Route::post('ai/chat/clear', [AiController::class, 'clearChat'])->name('ai.chat.clear');
         Route::post('ai/analyze', [AiController::class, 'analyze'])->name('ai.analyze');
         Route::get('ai/usage', [AiController::class, 'usage'])->name('ai.usage');
         Route::get('ai/digest', [AiController::class, 'digest'])->name('ai.digest');
@@ -124,8 +132,11 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+        Route::post('/profile/avatar', [ProfileController::class, 'storeAvatar'])->name('profile.avatar.store');
+        Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
         Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('profile.appearance');
         Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications');
+        Route::delete('/profile/sessions/{session}', [ProfileController::class, 'destroySession'])->name('profile.sessions.destroy');
         Route::delete('/profile/sessions', [ProfileController::class, 'destroyOtherSessions'])->name('profile.sessions.destroy-others');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     });

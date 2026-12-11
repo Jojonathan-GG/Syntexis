@@ -19,7 +19,7 @@ class AdminPresenter
             'organization' => Organization::current(),
             'users' => User::where('organization_id', Organization::currentId())
                 ->latest()
-                ->get(['id', 'name', 'email', 'role', 'created_at']),
+                ->get(['id', 'name', 'email', 'role', 'avatar_color', 'avatar_path', 'created_at']),
             'auditLogs' => AuditLog::with('user')->latest('created_at')->limit(30)->get(),
         ];
     }

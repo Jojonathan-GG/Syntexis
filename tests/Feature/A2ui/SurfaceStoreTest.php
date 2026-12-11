@@ -122,6 +122,25 @@ class SurfaceStoreTest extends TestCase
         $this->assertSame('text', $this->nodeById($surface->tree, 'text_note')['component']);
     }
 
+    public function test_a_chart_bound_with_curator_style_axis_names_renders_its_points(): void
+    {
+        DataRecord::factory()->create([
+            'organization_id' => $this->organization->id,
+            'dataset_id' => $this->dataset->id,
+            'data' => ['total' => '25.50', 'date' => '2026-01-02'],
+        ]);
+
+        $dashboard = $this->dashboardWithWidgets([
+            $this->widget('line_chart', 'Revenue over time', ['field' => 'date', 'value' => 'total', 'agg' => 'sum']),
+        ]);
+
+        $surface = (new SurfaceStore($this->organization->id))->assemble($dashboard);
+        $chartNodeId = $surface->tree['children'][0]['children'][0]['id'];
+
+        $this->assertNotEmpty($surface->data[$chartNodeId]['points']);
+        $this->assertSame(25.5, (float) $surface->data[$chartNodeId]['points'][0]['value']);
+    }
+
     public function test_missing_snapshot_is_computed_during_assembly(): void
     {
         DashboardSnapshot::query()->delete();

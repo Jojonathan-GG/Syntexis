@@ -35,7 +35,11 @@ final class TimeSeriesQuery implements Query
         $points = [];
 
         foreach ($groups as $date => $values) {
-            $numericValues = array_values(array_filter($values, fn ($value): bool => is_int($value) || is_float($value)));
+            $numericValues = array_values(array_map(
+                fn ($value): int|float|null => is_int($value) || is_float($value) ? $value : (is_string($value) && is_numeric(trim($value)) ? trim($value) + 0 : null),
+                $values,
+            ));
+            $numericValues = array_values(array_filter($numericValues, fn ($value): bool => $value !== null));
             $points[] = [
                 'label' => Carbon::parse($date)->format('M d'),
                 'value' => $this->aggregate($numericValues, (string) ($params['agg'] ?? 'count')) ?? 0,

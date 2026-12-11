@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AiSetting;
+use App\Models\Organization;
 use App\Services\Ai\AiException;
-use App\Services\Ai\AiService;
+use App\Services\Ai\AiProviderResolver;
 use Illuminate\Console\Command;
 
 class TestAiConnection extends Command
@@ -15,8 +15,7 @@ class TestAiConnection extends Command
 
     public function handle(): int
     {
-        $organizationId = $this->option('organization')
-            ?? AiSetting::withoutGlobalScopes()->value('organization_id');
+        $organizationId = $this->option('organization') ?? Organization::query()->value('id');
 
         if ($organizationId === null) {
             $this->error('No AI settings found. Configure a provider in the Admin console first.');
@@ -24,17 +23,24 @@ class TestAiConnection extends Command
             return self::FAILURE;
         }
 
-        $service = AiService::forOrganization((int) $organizationId);
+        $resolved = (new AiProviderResolver)->resolveWithReason((int) $organizationId);
+
+        if ($resolved->service === null) {
+            $this->error($resolved->message());
+
+            return self::FAILURE;
+        }
 
         try {
-            $service->testConnection();
+            $resolved->service->testConnection();
         } catch (AiException $exception) {
             $this->error("AI provider error: {$exception->getMessage()}");
 
             return self::FAILURE;
         }
 
-        $this->info('AI provider connected successfully.');
+        $via = $resolved->service->source() === 'managed' ? 'via managed AI' : 'via custom provider';
+        $this->info("AI provider connected successfully {$via}.");
 
         return self::SUCCESS;
     }

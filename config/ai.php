@@ -27,4 +27,24 @@ return [
 
     'max_output_tokens' => (int) env('AI_MAX_OUTPUT_TOKENS', 800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Managed AI (platform-provided)
+    |--------------------------------------------------------------------------
+    |
+    | Zero-config AI fallback backed by Cloudflare Workers AI. Credentials come
+    | from the environment and are never exposed to users. Organizations
+    | without their own provider use managed AI under a hard daily cap.
+    |
+    */
+
+    'managed' => [
+        'enabled' => (bool) env('AI_MANAGED_ENABLED', true),
+        'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'api_token' => env('CLOUDFLARE_AI_API_TOKEN'),
+        'base_url' => env('CLOUDFLARE_AI_BASE_URL', 'https://api.cloudflare.com/client/v4'),
+        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'),
+        'daily_request_cap' => (int) env('AI_MANAGED_DAILY_CAP', 25),
+    ],
+
 ];

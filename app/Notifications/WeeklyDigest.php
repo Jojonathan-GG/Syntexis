@@ -12,10 +12,12 @@ class WeeklyDigest extends Notification
 
     /**
      * @param  array{runs: int, records: int, alerts: int}  $summary
+     * @param  array<int, array{action: string, title: string, summary: string}>  $directives
      */
     public function __construct(
         public string $organizationName,
         public array $summary,
+        public array $directives = [],
     ) {}
 
     /**
@@ -33,6 +35,7 @@ class WeeklyDigest extends Notification
             ->markdown('mail.weekly-digest', [
                 'organizationName' => $this->organizationName,
                 'summary' => $this->summary,
+                'directives' => $this->directives,
             ]);
     }
 }

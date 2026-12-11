@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiChatMessage;
 use App\Models\AiSetting;
+use App\Models\AiUsageLog;
 use App\Models\Metric;
 use App\Models\Organization;
 use App\Models\User;
@@ -25,6 +27,95 @@ class AiChatTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_index_loads_only_the_current_users_chat_history(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $other = $this->user($organization);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'content' => 'mine',
+        ]);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $other->id,
+            'content' => 'theirs',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('ai.index'));
+
+        $response->assertInertia(fn ($page) => $page
+            ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
+    }
+
+    public function test_chat_history_is_scoped_to_the_authenticated_users_organization(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $otherOrganization = Organization::factory()->create();
+
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'content' => 'mine',
+        ]);
+        AiChatMessage::factory()->create([
+            'organization_id' => $otherOrganization->id,
+            'user_id' => $user->id,
+            'content' => 'other-org',
+        ]);
+
+        session(['current_organization_id' => $otherOrganization->id]);
+
+        $response = $this->actingAs($user)->get(route('ai.index'));
+
+        $response->assertInertia(fn ($page) => $page
+            ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
+    }
+
+    public function test_chat_does_not_persist_a_trailing_system_message_as_the_user_turn(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $this->actingAs($user)->post(route('ai.chat'), [
+            'messages' => [
+                ['role' => 'system', 'content' => 'extra'],
+                ['role' => 'user', 'content' => 'real question'],
+                ['role' => 'assistant', 'content' => 'trailing'],
+            ],
+        ])->streamedContent();
+
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'real question']);
+        $this->assertDatabaseMissing('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'trailing']);
+    }
+
+    public function test_clear_chat_only_deletes_current_users_history(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $other = $this->user($organization);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+        ]);
+        AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $other->id,
+        ]);
+
+        $this->actingAs($user)->post(route('ai.chat.clear'))->assertRedirect();
+
+        $this->assertSame(0, AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
+        $this->assertSame(1, AiChatMessage::withoutGlobalScopes()->where('user_id', $other->id)->count());
+    }
+
     public function test_chat_streams_tokens_from_provider(): void
     {
         Http::fake([
@@ -39,6 +130,58 @@ class AiChatTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertStringContainsString('Hello', $response->streamedContent());
+    }
+
+    public function test_chat_stream_uses_lf_line_endings_on_every_platform(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $response = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]]);
+
+        $response->assertOk();
+        $this->assertStringNotContainsString("\r\n", $response->streamedContent());
+        $this->assertStringContainsString("event: token\ndata: {\"delta\":\"Hello\"}\n\n", $response->streamedContent());
+    }
+
+    public function test_chat_persists_user_and_assistant_turns(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $this->actingAs($user)
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        $this->assertSame(2, AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'hi']);
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'assistant', 'content' => 'Hello']);
+    }
+
+    public function test_chat_emits_error_event_for_empty_provider_reply(): void
+    {
+        Http::fake(['*' => Http::response("data: [DONE]\n\n", 200)]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $content = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        $this->assertStringContainsString('event: error', $content);
+        $this->assertStringContainsString('empty response', $content);
+        $this->assertSame(0, AiChatMessage::withoutGlobalScopes()->count());
     }
 
     public function test_chat_runs_tool_calls_before_final_answer(): void
@@ -321,5 +464,30 @@ class AiChatTest extends TestCase
             'email_verified_at' => now(),
             'password' => Hash::make('password'),
         ]);
+    }
+
+    public function test_chat_returns_429_when_managed_cap_consumed_mid_session(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token-secret',
+            'ai.managed.daily_request_cap' => 1,
+        ]);
+
+        $organization = $this->organization();
+
+        AiUsageLog::create([
+            'organization_id' => $organization->id,
+            'kind' => 'chat',
+            'status' => 'ok',
+            'duration_ms' => 10,
+            'source' => 'managed',
+        ]);
+
+        $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->assertStatus(429)
+            ->assertSee('Managed AI quota reached for today');
     }
 }

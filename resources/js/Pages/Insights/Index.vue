@@ -10,6 +10,7 @@ import EmptyState from '../../Components/Ui/EmptyState.vue';
 import Icon from '../../Components/Ui/Icon.vue';
 import { Pagination } from '@/Components/Ui/pagination';
 import Sparkline from '../../Components/Ui/Sparkline.vue';
+import DirectiveCard from '@/Components/Directives/DirectiveCard.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/Ui/card';
 import { Skeleton } from '@/Components/Ui/skeleton';
 
@@ -19,6 +20,7 @@ const props = defineProps({
     runVolume: { type: Array, default: () => [] },
     statusMix: { type: Object, default: () => ({}) },
     datasets: { type: Array, default: () => [] },
+    directives: { type: Array, default: () => [] },
 });
 
 const loading = ref(false);
@@ -88,6 +90,28 @@ function statusPercentage(value) {
                 </Button>
             </template>
         </PageHeader>
+
+        <Card class="mb-5">
+            <CardHeader><CardTitle class="text-sm font-bold tracking-[-0.015em]">Directives today</CardTitle></CardHeader>
+            <CardContent class="grid gap-3">
+                <template v-if="directives.length">
+                    <Link
+                        v-for="directive in directives"
+                        :key="directive.id"
+                        :href="route('datasets.show', directive.dataset_id)"
+                        class="block"
+                    >
+                        <DirectiveCard :directive="directive" readonly />
+                    </Link>
+                </template>
+                <EmptyState
+                    v-else
+                    icon="bolt"
+                    title="No directives yet"
+                    description="Directives appear once a dataset has enough recognisable columns."
+                />
+            </CardContent>
+        </Card>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tour="insights-metrics">
             <Card v-for="(metric, index) in metrics" :key="metric.id">

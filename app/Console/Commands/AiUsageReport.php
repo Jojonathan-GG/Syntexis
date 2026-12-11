@@ -30,9 +30,11 @@ class AiUsageReport extends Command
             }
 
             $errors = (clone $logs)->where('status', 'error')->count();
+            $managed = (clone $logs)->where('source', 'managed')->count();
+            $byok = (clone $logs)->where('source', 'byok')->count();
             $successRate = (int) round((($total - $errors) / $total) * 100);
 
-            $this->line("{$organization->name}: {$total} requests, {$errors} error(s), {$successRate}% success (last {$days} days)");
+            $this->line("{$organization->name}: {$total} requests, {$errors} error(s), {$successRate}% success (managed {$managed}, byok {$byok}) (last {$days} days)");
 
             $reported++;
         }

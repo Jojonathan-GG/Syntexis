@@ -8,6 +8,7 @@ use App\Models\Dataset;
 use App\Services\A2ui\Data\QueryRegistry;
 use App\Services\A2ui\Data\QuerySpec;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Assembles a surface from a persisted tree at read time.
@@ -29,6 +30,8 @@ final class SurfaceStore
         }
 
         $tree = $this->degradeMissingDatasets($tree);
+        $tree = $this->degradeUnknownComponents($tree);
+        $tree = $this->trimToBudgets($dashboard, $tree);
 
         [$bindings, $specs] = $this->collectBindings($tree);
         $snapshots = $this->loadSnapshots($dashboard, $specs);
@@ -102,6 +105,67 @@ final class SurfaceStore
         $tree['children'] = $children;
 
         return $tree;
+    }
+
+    /**
+     * Replace a node whose component is no longer in the catalog, so a stale
+     * tree shows an honest "unavailable" card instead of nothing.
+     *
+     * @param  array<string, mixed>  $tree
+     * @return array<string, mixed>
+     */
+    private function degradeUnknownComponents(array $tree): array
+    {
+        $component = $tree['component'] ?? null;
+
+        if (! is_string($component) || ! Catalog::has($component)) {
+            return [
+                'id' => is_string($tree['id'] ?? null) ? $tree['id'] : 'unknown',
+                'component' => 'unavailable',
+                'props' => ['reason' => 'component_retired'],
+                'binding' => null,
+                'children' => [],
+                'meta' => [
+                    'title' => is_string($tree['meta']['title'] ?? null) ? $tree['meta']['title'] : '',
+                    'hidden' => (bool) ($tree['meta']['hidden'] ?? false),
+                    'origin' => 'system',
+                    'section' => is_string($tree['meta']['section'] ?? null) ? $tree['meta']['section'] : 'overview',
+                ],
+            ];
+        }
+
+        $children = [];
+
+        foreach ($tree['children'] ?? [] as $child) {
+            $children[] = is_array($child) ? $this->degradeUnknownComponents($child) : $child;
+        }
+
+        $tree['children'] = $children;
+
+        return $tree;
+    }
+
+    /**
+     * Enforce the catalog budgets at read time: a stored tree that exceeds the
+     * node, depth or binding budgets is trimmed before its queries are run.
+     *
+     * @param  array<string, mixed>  $tree
+     * @return array<string, mixed>
+     */
+    private function trimToBudgets(Dashboard $dashboard, array $tree): array
+    {
+        $validation = (new Validator)->validate($tree);
+
+        if ($validation->isValid()) {
+            return $tree;
+        }
+
+        Log::warning('Surface validation trimmed a stored tree.', [
+            'dashboard_id' => $dashboard->id,
+            'errors' => $validation->errors(),
+        ]);
+
+        return $validation->tree() ?? $tree;
     }
 
     /**

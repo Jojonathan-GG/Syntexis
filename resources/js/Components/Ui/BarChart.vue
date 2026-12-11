@@ -18,22 +18,24 @@ function barHeight(value) {
 
 <template>
     <div class="w-full">
-        <div class="flex items-end gap-1" :style="{ height: `${height}px` }">
-            <div v-for="(item, index) in data" :key="index" class="group flex h-full min-w-0 flex-1 flex-col justify-end">
-                <div class="flex h-full items-end justify-center gap-0.5">
-                    <div
-                        class="w-1/3 rounded-t bg-accent transition group-hover:opacity-80"
-                        :style="{ height: barHeight(item.success) }"
-                        :title="`${item.success} successful`"
-                    />
-                    <div
-                        v-if="item.failed"
-                        class="w-1/3 rounded-t bg-destructive transition group-hover:opacity-80"
-                        :style="{ height: barHeight(item.failed) }"
-                        :title="`${item.failed} failed`"
-                    />
+        <div class="overflow-x-auto pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" tabindex="0" role="group" aria-label="Chart values, scroll horizontally for more dates">
+            <div class="flex items-end gap-1" :style="{ height: `${height}px` }">
+                <div v-for="(item, index) in data" :key="index" class="group flex h-full min-w-9 flex-1 flex-col justify-end">
+                    <div class="flex h-full items-end justify-center gap-0.5">
+                        <div
+                            class="w-1/3 rounded-t bg-accent transition group-hover:opacity-80"
+                            :style="{ height: barHeight(item.success) }"
+                            :title="`${item.success} successful`"
+                        />
+                        <div
+                            v-if="item.failed"
+                            class="w-1/3 rounded-t bg-destructive transition group-hover:opacity-80"
+                            :style="{ height: barHeight(item.failed) }"
+                            :title="`${item.failed} failed`"
+                        />
+                    </div>
+                    <span class="mt-2 whitespace-nowrap text-center text-[10px] text-muted-foreground">{{ item.label }}</span>
                 </div>
-                <span class="mt-2 truncate text-center text-[10px] text-muted-foreground">{{ item.label }}</span>
             </div>
         </div>
         <div class="mt-3 flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">

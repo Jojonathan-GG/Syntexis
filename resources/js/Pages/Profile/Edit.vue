@@ -27,6 +27,7 @@ const props = defineProps({
     mustVerifyEmail: { type: Boolean },
     status: { type: String },
     avatarSwatches: { type: Array, default: () => [] },
+    timezones: { type: Array, default: () => [] },
     notifications: { type: Object, default: () => ({ run_failures: false, weekly_digest: false }) },
     sessions: { type: Array, default: () => [] },
     currentSessionId: { type: String, default: '' },
@@ -36,9 +37,9 @@ const props = defineProps({
     aiSettings: { type: Object, default: null },
 });
 
-const user = usePage().props.auth.user;
-const isAdmin = computed(() => user?.role === 'admin');
-const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => user.value?.role === 'admin');
 
 const aiForm = useForm({
     provider: props.aiSettings?.provider ?? 'openai',
@@ -46,6 +47,7 @@ const aiForm = useForm({
     model: props.aiSettings?.model ?? '',
     api_key: '',
     is_enabled: props.aiSettings?.is_enabled ?? false,
+    managed_disabled: props.aiSettings?.managed_disabled ?? false,
 });
 
 function saveAiSettings() {
@@ -54,6 +56,15 @@ function saveAiSettings() {
         onSuccess: () => aiForm.reset('api_key'),
     });
 }
+
+// The switch reads "Use managed AI", so its checked state is the inverse of
+// the stored managed_disabled flag (true = opted out).
+const useManagedAi = computed({
+    get: () => !aiForm.managed_disabled,
+    set: (value) => {
+        aiForm.managed_disabled = !value;
+    },
+});
 
 function testAiConnection() {
     router.post(route('ai.test'), {}, { preserveScroll: true });
@@ -112,14 +123,19 @@ const tabs = computed(() => {
                 <TabsContent value="profile" class="space-y-4">
                     <Card>
                         <CardContent class="space-y-6 p-6">
-                            <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" />
+                            <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" :timezones="timezones" />
                             <Separator />
-                            <AvatarForm :swatches="avatarSwatches" :current="user.avatar_color" />
+                            <AvatarForm
+                                :swatches="avatarSwatches"
+                                :current="user.avatar_color"
+                                :avatar-url="user.avatar_url"
+                                :name="user.name"
+                            />
                         </CardContent>
                     </Card>
                     <Card>
                         <CardContent class="p-6">
-                            <AppearanceForm :current="currentTheme" />
+                            <AppearanceForm :current="user.theme ?? 'system'" />
                         </CardContent>
                     </Card>
                     <Card>
@@ -206,6 +222,16 @@ const tabs = computed(() => {
                                         :placeholder="aiSettings?.has_api_key ? '•••••••• (leave blank to keep)' : 'sk-…'"
                                     />
                                     <p v-if="aiForm.errors.api_key" class="text-xs text-destructive">{{ aiForm.errors.api_key }}</p>
+                                </div>
+
+                                <div v-if="aiSettings?.managed_available" class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                                    <label class="flex items-center gap-2 text-sm font-medium" for="ai-managed">
+                                        <Switch id="ai-managed" v-model="useManagedAi" />
+                                        Use managed AI (no API key required)
+                                    </label>
+                                    <p class="text-xs text-muted-foreground sm:col-span-2">
+                                        Turn off to keep all workspace data away from Cloudflare-managed AI.
+                                    </p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 sm:col-span-2">

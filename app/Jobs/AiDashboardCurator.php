@@ -2,11 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Models\AiUsageLog;
 use App\Models\Dashboard;
 use App\Models\DashboardProposal;
+use App\Services\A2ui\ProposalParser;
 use App\Services\Ai\AiException;
 use App\Services\Dashboard\AiDashboardCuratorAiResolver;
-use App\Services\Dashboard\CuratorResponseParser;
 use App\Services\Dashboard\PromptBuilder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
@@ -32,23 +33,54 @@ class AiDashboardCurator implements ShouldQueue
 
         $prompts = $promptBuilder->build($this->organizationId);
 
+        $started = hrtime(true);
+
         try {
             $response = $ai->runForJson([
                 ['role' => 'system', 'content' => $prompts['system']],
                 ['role' => 'user', 'content' => $prompts['user']],
             ]);
         } catch (AiException $exception) {
+            AiUsageLog::recordFor(
+                $this->organizationId,
+                'curate',
+                'error',
+                $this->elapsedMs($started),
+                $exception->getMessage(),
+                $ai->model(),
+                $ai->source(),
+            );
+
             Log::warning('AI dashboard curation failed for organization '.$this->organizationId.': '.$exception->getMessage());
 
             return;
         } catch (Throwable $exception) {
+            AiUsageLog::recordFor(
+                $this->organizationId,
+                'curate',
+                'error',
+                $this->elapsedMs($started),
+                $exception->getMessage(),
+                $ai->model(),
+                $ai->source(),
+            );
+
             Log::warning('AI dashboard curation failed for organization '.$this->organizationId.': '.$exception->getMessage());
 
             return;
         }
 
-        $entries = CuratorResponseParser::parse($response, $this->organizationId);
+        AiUsageLog::recordFor(
+            $this->organizationId,
+            'curate',
+            'ok',
+            $this->elapsedMs($started),
+            null,
+            $ai->model(),
+            $ai->source(),
+        );
 
+        $entries = ProposalParser::parse($response, $this->organizationId);
         if ($entries === [] && trim($response) !== '') {
             Log::debug('AI dashboard curator received unparseable output for organization '.$this->organizationId, ['response' => $response]);
 
@@ -70,13 +102,7 @@ class AiDashboardCurator implements ShouldQueue
         }
 
         foreach ($entries as $entry) {
-            [$kind, $payload] = match ($entry['action']) {
-                'add_widget' => ['widget', $entry['widget']],
-                'retitle' => ['retitle', ['target_title' => $entry['target_title'], 'title' => $entry['title']]],
-                'reorder' => ['reorder', ['target_title' => $entry['target_title'], 'position' => $entry['position']]],
-            };
-
-            $key = $kind.':'.$this->proposalKey($payload);
+            $key = $entry['op'].':'.$this->proposalKey($entry);
 
             if (isset($pendingKeys[$key])) {
                 continue;
@@ -85,9 +111,9 @@ class AiDashboardCurator implements ShouldQueue
             DashboardProposal::create([
                 'organization_id' => $this->organizationId,
                 'dashboard_id' => $dashboard->id,
-                'kind' => $kind,
+                'kind' => $entry['op'],
                 'origin' => 'ai',
-                'payload' => $payload,
+                'payload' => $entry,
                 'rationale' => $entry['rationale'],
                 'status' => 'pending',
             ]);
@@ -97,14 +123,35 @@ class AiDashboardCurator implements ShouldQueue
     }
 
     /**
+     * Identity of a proposal for de-duplication: an insertion is identified by
+     * the node it would add, every other operation by the node it targets.
+     *
      * @param  array<string, mixed>  $payload
      */
+    private function elapsedMs(int $started): int
+    {
+        return (int) round((hrtime(true) - $started) / 1_000_000);
+    }
+
     private function proposalKey(array $payload): string
     {
+        $node = is_array($payload['node'] ?? null) ? $payload['node'] : null;
+
+        if ($node !== null) {
+            $binding = is_array($node['binding'] ?? null) ? $node['binding'] : [];
+
+            return implode(':', [
+                (string) ($node['component'] ?? ''),
+                (string) ($binding['name'] ?? ''),
+                (string) ($binding['dataset_id'] ?? ''),
+                sha1(json_encode($node['props'] ?? [], JSON_THROW_ON_ERROR)),
+            ]);
+        }
+
         return implode(':', [
-            $payload['template'] ?? ($payload['target_title'] ?? ''),
-            $payload['dataset_id'] ?? '',
-            sha1(json_encode($payload['params'] ?? [], JSON_THROW_ON_ERROR)),
+            (string) ($payload['node_id'] ?? ''),
+            (string) ($payload['title'] ?? ''),
+            (string) ($payload['index'] ?? ''),
         ]);
     }
 }

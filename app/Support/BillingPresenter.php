@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Organization;
 use App\Services\PlanService;
+use App\Services\TrialService;
 
 class BillingPresenter
 {
@@ -17,21 +18,18 @@ class BillingPresenter
         $organization = Organization::current();
         $plan = PlanService::current();
         $subscription = $organization?->subscription();
+        $trial = TrialService::state($organization);
+        $planLabel = PlanService::plans()[$plan]['label'] ?? ucfirst($plan);
+
+        if ($trial['active'] ?? false) {
+            $planLabel .= ' (trial)';
+        }
 
         return [
             'plan' => $plan,
-            'planLabel' => PlanService::plans()[$plan]['label'] ?? ucfirst($plan),
-            'plans' => collect(PlanService::plans())
-                ->except('internal')
-                ->map(fn (array $definition, string $key): array => [
-                    'key' => $key,
-                    'label' => $definition['label'],
-                    'monthly' => $definition['monthly'],
-                    'features' => $definition['features'],
-                    'limits' => $definition['limits'],
-                ])
-                ->values()
-                ->all(),
+            'planLabel' => $planLabel,
+            'trial' => $trial,
+            'plans' => PlanCatalog::publicPlans(),
             'limits' => PlanService::limits($plan),
             'usage' => PlanService::usage(),
             'billingConfigured' => PlanService::billingConfigured(),

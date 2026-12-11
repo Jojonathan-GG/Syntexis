@@ -23,6 +23,7 @@ class UpdateAiSettingsRequest extends FormRequest
             'model' => ['nullable', 'string', 'max:120'],
             'api_key' => ['nullable', 'string', 'max:200'],
             'is_enabled' => ['boolean'],
+            'managed_disabled' => ['boolean'],
         ];
     }
 }

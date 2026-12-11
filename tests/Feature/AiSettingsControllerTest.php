@@ -244,4 +244,36 @@ class AiSettingsControllerTest extends TestCase
             'password' => Hash::make('password'),
         ]);
     }
+
+    public function test_managed_disabled_persists_and_appears_in_props(): void
+    {
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))
+            ->put(route('ai.settings.update'), ['managed_disabled' => true])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('ai_settings', ['managed_disabled' => true]);
+
+        $this->get(route('profile.edit', ['tab' => 'admin']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('aiSettings.managed_disabled', true));
+    }
+
+    public function test_managed_available_prop_reflects_config(): void
+    {
+        config([
+            'ai.managed.enabled' => true,
+            'ai.managed.account_id' => 'acct123',
+            'ai.managed.api_token' => 'cf-token-secret',
+        ]);
+
+        $organization = $this->organization();
+
+        $this->actingAs($this->user($organization))
+            ->get(route('profile.edit', ['tab' => 'admin']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('aiSettings.managed_available', true)
+                ->where('aiSettings.managed_disabled', false));
+    }
 }

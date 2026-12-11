@@ -27,52 +27,50 @@ class AiDashboardCuratorTest extends TestCase
         $this->assertSame(0, DashboardProposal::withoutGlobalScopes()->where('organization_id', $organization->id)->count());
     }
 
-    public function test_curator_creates_widget_proposal_from_model_output(): void
+    public function test_curator_creates_a_node_proposal_from_model_output(): void
     {
         [$organization, $dashboard, $dataset] = $this->workspaceWithDashboard();
         $this->fakeAi($organization->id, json_encode(['proposals' => [[
-            'action' => 'add_widget',
-            'template' => 'category_breakdown',
-            'title' => 'Records by region',
-            'dataset_id' => $dataset->id,
-            'params' => ['field' => 'region', 'agg' => 'count'],
+            'op' => 'insert',
+            'parent_id' => 'root',
+            'index' => 0,
+            'node' => $this->breakdownNode($dataset->id, 'Records by region'),
             'rationale' => 'Your data varies by region.',
         ]]]));
 
         dispatch_sync(new AiDashboardCurator($organization->id));
 
         $proposal = DashboardProposal::withoutGlobalScopes()->where('organization_id', $organization->id)->firstOrFail();
-        $this->assertSame('widget', $proposal->kind);
+        $this->assertSame('insert', $proposal->kind);
         $this->assertSame('ai', $proposal->origin);
         $this->assertSame('pending', $proposal->status);
-        $this->assertSame('category_breakdown', $proposal->payload['template']);
+        $this->assertSame('table', $proposal->payload['node']['component']);
         $this->assertSame('Your data varies by region.', $proposal->rationale);
     }
 
-    public function test_curator_drops_proposals_with_unknown_template(): void
+    public function test_curator_drops_proposals_with_an_unknown_component(): void
     {
         [$organization, $dashboard, $dataset] = $this->workspaceWithDashboard();
         $this->fakeAi($organization->id, json_encode(['proposals' => [
-            ['action' => 'add_widget', 'template' => 'nonsense', 'title' => 'Nonsense', 'dataset_id' => $dataset->id, 'params' => [], 'rationale' => 'Why.'],
-            ['action' => 'add_widget', 'template' => 'stat_card', 'title' => 'Keep me', 'dataset_id' => $dataset->id, 'params' => ['agg' => 'count'], 'rationale' => 'Why.'],
+            ['op' => 'insert', 'parent_id' => 'root', 'index' => 0, 'node' => ['id' => 'n1', 'component' => 'nonsense', 'props' => []], 'rationale' => 'Why.'],
+            ['op' => 'insert', 'parent_id' => 'root', 'index' => 0, 'node' => $this->breakdownNode($dataset->id, 'Keep me'), 'rationale' => 'Why.'],
         ]]));
 
         dispatch_sync(new AiDashboardCurator($organization->id));
 
         $proposals = DashboardProposal::withoutGlobalScopes()->where('organization_id', $organization->id)->get();
         $this->assertCount(1, $proposals);
-        $this->assertSame('Keep me', $proposals[0]->payload['title']);
+        $this->assertSame('Keep me', $proposals[0]->payload['node']['props']['title']);
     }
 
     public function test_curator_does_not_duplicate_pending_proposals(): void
     {
         [$organization, $dashboard, $dataset] = $this->workspaceWithDashboard();
         $this->fakeAi($organization->id, json_encode(['proposals' => [[
-            'action' => 'add_widget',
-            'template' => 'stat_card',
-            'title' => 'Once',
-            'dataset_id' => $dataset->id,
-            'params' => ['agg' => 'count'],
+            'op' => 'insert',
+            'parent_id' => 'root',
+            'index' => 0,
+            'node' => $this->breakdownNode($dataset->id, 'Once'),
             'rationale' => 'Why.',
         ]]]));
 
@@ -88,7 +86,7 @@ class AiDashboardCuratorTest extends TestCase
 
         $entries = [];
         foreach (range(1, 7) as $index) {
-            $entries[] = ['action' => 'add_widget', 'template' => 'stat_card', 'title' => 'Widget '.$index, 'dataset_id' => $dataset->id, 'params' => ['agg' => 'count', 'field' => 'column_'.$index], 'rationale' => 'Why.'];
+            $entries[] = ['op' => 'insert', 'parent_id' => 'root', 'index' => 0, 'node' => $this->breakdownNode($dataset->id, 'Widget '.$index), 'rationale' => 'Why.'];
         }
         $this->fakeAi($organization->id, json_encode(['proposals' => $entries]));
 
@@ -180,5 +178,20 @@ class AiDashboardCuratorTest extends TestCase
                 return $this->service;
             }
         });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function breakdownNode(int $datasetId, string $title): array
+    {
+        return [
+            'id' => 'n_'.substr(sha1($title), 0, 13),
+            'component' => 'table',
+            'props' => ['title' => $title],
+            'binding' => ['name' => 'breakdown', 'dataset_id' => $datasetId, 'params' => ['field' => 'region', 'agg' => 'count']],
+            'children' => [],
+            'meta' => ['title' => $title, 'hidden' => false, 'origin' => 'ai_accepted', 'section' => 'overview'],
+        ];
     }
 }

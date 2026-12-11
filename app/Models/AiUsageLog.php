@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['organization_id', 'user_id', 'kind', 'status', 'model', 'duration_ms', 'error'])]
+#[Fillable(['organization_id', 'user_id', 'kind', 'status', 'model', 'duration_ms', 'error', 'source'])]
 class AiUsageLog extends Model
 {
     use BelongsToOrganization, HasFactory;
@@ -17,6 +17,7 @@ class AiUsageLog extends Model
         int $durationMs,
         ?string $error = null,
         ?string $model = null,
+        ?string $source = null,
     ): self {
         return static::recordFor(
             (int) Organization::currentId(),
@@ -25,6 +26,7 @@ class AiUsageLog extends Model
             $durationMs,
             $error,
             $model,
+            $source,
         );
     }
 
@@ -35,6 +37,7 @@ class AiUsageLog extends Model
         int $durationMs,
         ?string $error = null,
         ?string $model = null,
+        ?string $source = null,
     ): self {
         return static::create([
             'organization_id' => $organizationId,
@@ -44,6 +47,7 @@ class AiUsageLog extends Model
             'model' => $model,
             'duration_ms' => $durationMs,
             'error' => $error,
+            'source' => $source,
         ]);
     }
 }

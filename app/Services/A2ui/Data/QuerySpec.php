@@ -11,13 +11,24 @@ namespace App\Services\A2ui\Data;
 final class QuerySpec
 {
     /**
+     * Parameters are normalized against the query contract here, so a binding
+     * that names a column "field" or "value" keys and runs like the canonical
+     * binding for the same computation.
+     *
+     * @var array<string, mixed>
+     */
+    public readonly array $params;
+
+    /**
      * @param  array<string, mixed>  $params
      */
     public function __construct(
         public readonly string $name,
         public readonly ?int $datasetId,
-        public readonly array $params = [],
-    ) {}
+        array $params = [],
+    ) {
+        $this->params = QueryContract::normalize($name, $params);
+    }
 
     public function key(): string
     {

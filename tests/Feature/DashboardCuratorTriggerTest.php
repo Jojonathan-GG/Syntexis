@@ -20,21 +20,23 @@ class DashboardCuratorTriggerTest extends TestCase
     {
         [$organization, $dataset] = $this->workspaceWithAi();
         $this->fakeCuratorResponse(json_encode(['proposals' => [[
-            'action' => 'add_widget',
-            'template' => 'category_breakdown',
-            'title' => 'Records by region',
-            'target_title' => null,
-            'dataset_id' => $dataset->id,
-            'params' => ['field' => 'region', 'agg' => 'count'],
+            'op' => 'insert',
+            'parent_id' => 'root',
+            'index' => 0,
+            'node' => [
+                'id' => 'n_region',
+                'component' => 'table',
+                'props' => ['title' => 'Records by region'],
+                'binding' => ['name' => 'breakdown', 'dataset_id' => $dataset->id, 'params' => ['field' => 'region', 'agg' => 'count']],
+            ],
             'rationale' => 'Your data varies by region.',
-            'position' => null,
         ]]]));
 
         (new DashboardGenerator)->generateForOrganization($organization->id);
 
         $proposal = DashboardProposal::withoutGlobalScopes()->where('organization_id', $organization->id)->where('origin', 'ai')->first();
         $this->assertNotNull($proposal, 'Expected the sync curator to create an AI proposal.');
-        $this->assertSame('category_breakdown', $proposal->payload['template']);
+        $this->assertSame('table', $proposal->payload['node']['component']);
     }
 
     public function test_generation_without_ai_configured_skips_curation(): void
@@ -53,14 +55,16 @@ class DashboardCuratorTriggerTest extends TestCase
         $unconfigured = Organization::factory()->create();
         Dataset::factory()->create(['organization_id' => $unconfigured->id]);
         $this->fakeCuratorResponse(json_encode(['proposals' => [[
-            'action' => 'add_widget',
-            'template' => 'stat_card',
-            'title' => 'AI pick',
-            'target_title' => null,
-            'dataset_id' => $dataset->id,
-            'params' => ['agg' => 'count'],
+            'op' => 'insert',
+            'parent_id' => 'root',
+            'index' => 0,
+            'node' => [
+                'id' => 'n_pick',
+                'component' => 'metric',
+                'props' => ['label' => 'AI pick'],
+                'binding' => ['name' => 'stat_aggregate', 'dataset_id' => $dataset->id, 'params' => ['agg' => 'count']],
+            ],
             'rationale' => 'Why.',
-            'position' => null,
         ]]]));
 
         (new DashboardGenerator)->generateForOrganization($organization->id);

@@ -80,6 +80,30 @@ final class NodeOperations
     }
 
     /**
+     * @param  array<string, mixed>  $tree
+     * @return array<string, mixed>
+     */
+    public static function retitle(array $tree, string $nodeId, string $title): array
+    {
+        if (($tree['id'] ?? null) === $nodeId) {
+            $tree['meta']['title'] = $title;
+            $tree['props']['label'] = $title;
+
+            return $tree;
+        }
+
+        $children = [];
+
+        foreach ($tree['children'] ?? [] as $child) {
+            $children[] = is_array($child) ? self::retitle($child, $nodeId, $title) : $child;
+        }
+
+        $tree['children'] = $children;
+
+        return $tree;
+    }
+
+    /**
      * Move a node to an index within its own parent.
      *
      * @param  array<string, mixed>  $tree
