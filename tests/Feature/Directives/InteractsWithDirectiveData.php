@@ -6,6 +6,7 @@ use App\Models\AiSetting;
 use App\Models\DataRecord;
 use App\Models\Dataset;
 use App\Models\Organization;
+use Illuminate\Support\Carbon;
 
 /**
  * Fixtures for the directive tests: canonical rows plus the derived schema,
@@ -124,6 +125,54 @@ trait InteractsWithDirectiveData
 
                 $rows[] = $row;
             }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<int, int>  $units  oldest first
+     * @return array<int, array<string, mixed>>
+     */
+    protected function datedRows(array $units): array
+    {
+        $rows = [];
+
+        foreach ($units as $index => $unit) {
+            $rows[] = [
+                'region' => $index % 2 === 0 ? 'EMEA' : 'AMER',
+                'date' => Carbon::parse('2026-01-01')->addDays($index)->toDateString(),
+                'units_sold' => (string) $unit,
+                'revenue_usd' => '100',
+                'net_profit_usd' => '2',
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Forty rows that trigger margin gap, concentration, status mix, trend and
+     * slow-moving stock at once: EMEA (32 rows, thin margin) outweighs AMER
+     * (8 rows, fat margin), every fifth row is canceled, and units halve.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function problemRows(): array
+    {
+        $rows = [];
+
+        for ($index = 0; $index < 40; $index++) {
+            $amer = $index % 5 === 0;
+
+            $rows[] = [
+                'region' => $amer ? 'AMER' : 'EMEA',
+                'date' => Carbon::parse('2026-01-01')->addDays($index)->toDateString(),
+                'units_sold' => $index >= 20 ? '5' : '12',
+                'revenue_usd' => '100',
+                'net_profit_usd' => $amer ? '40' : '2',
+                'status' => $amer ? 'canceled' : 'paid',
+            ];
         }
 
         return $rows;

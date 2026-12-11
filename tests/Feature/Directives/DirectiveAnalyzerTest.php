@@ -89,4 +89,75 @@ class DirectiveAnalyzerTest extends TestCase
 
         $this->assertSame([], (new DirectiveAnalyzer)->analyze($dataset));
     }
+
+    public function test_it_flags_a_recent_volume_drop(): void
+    {
+        $this->allowSmallSamples();
+        config(['directives.trend_min_rows' => 2]);
+        [$dataset] = $this->datasetWith($this->datedRows([10, 10, 1, 1]));
+
+        $directive = $this->only((new DirectiveAnalyzer)->analyze($dataset), 'trend_drop');
+
+        $this->assertSame('inventory', $directive['action']);
+        $this->assertEqualsWithDelta(0.9, $directive['evidence']['drop_ratio'], 0.0001);
+    }
+
+    public function test_it_flags_slow_moving_stock_for_a_thin_margin_product(): void
+    {
+        $this->allowSmallSamples();
+        config(['directives.trend_min_rows' => 2]);
+        [$dataset] = $this->datasetWith([
+            ['product' => 'Starter CRM', 'date' => '2026-01-01', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '3'],
+            ['product' => 'Starter CRM', 'date' => '2026-01-02', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '3'],
+            ['product' => 'Starter CRM', 'date' => '2026-02-01', 'units_sold' => '1', 'revenue_usd' => '100', 'net_profit_usd' => '3'],
+            ['product' => 'Starter CRM', 'date' => '2026-02-02', 'units_sold' => '1', 'revenue_usd' => '100', 'net_profit_usd' => '3'],
+            ['product' => 'Growth Pack', 'date' => '2026-01-01', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '30'],
+            ['product' => 'Growth Pack', 'date' => '2026-01-02', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '30'],
+            ['product' => 'Growth Pack', 'date' => '2026-02-01', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '30'],
+            ['product' => 'Growth Pack', 'date' => '2026-02-02', 'units_sold' => '10', 'revenue_usd' => '100', 'net_profit_usd' => '30'],
+        ]);
+
+        $directive = $this->only((new DirectiveAnalyzer)->analyze($dataset), 'slow_moving_stock');
+
+        $this->assertSame('inventory', $directive['action']);
+        $this->assertSame('Starter CRM', $directive['segment']['value']);
+    }
+
+    public function test_it_flags_a_bad_status_mix(): void
+    {
+        $this->allowSmallSamples();
+        [$dataset] = $this->datasetWith($this->problemRows());
+
+        $directive = $this->only((new DirectiveAnalyzer)->analyze($dataset), 'status_mix');
+
+        $this->assertSame('risk', $directive['action']);
+        $this->assertSame(8, $directive['evidence']['negative_rows']);
+    }
+
+    public function test_it_caps_directives_per_dataset_and_per_check(): void
+    {
+        $this->allowSmallSamples();
+        config(['directives.max_directives' => 3, 'directives.max_per_check' => 1]);
+        [$dataset] = $this->datasetWith($this->problemRows());
+
+        $directives = (new DirectiveAnalyzer)->analyze($dataset);
+
+        $this->assertCount(3, $directives);
+        $this->assertSame(3, count(array_unique(array_column($directives, 'check'))));
+    }
+
+    public function test_it_orders_high_priority_directives_first(): void
+    {
+        $this->allowSmallSamples();
+        [$dataset] = $this->datasetWith($this->problemRows());
+
+        $priorities = array_map(
+            fn (array $directive): int => ['high' => 3, 'medium' => 2, 'low' => 1][$directive['priority']],
+            (new DirectiveAnalyzer)->analyze($dataset),
+        );
+        $sorted = $priorities;
+        rsort($sorted);
+
+        $this->assertSame($sorted, $priorities);
+    }
 }
