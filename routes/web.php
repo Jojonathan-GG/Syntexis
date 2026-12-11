@@ -12,6 +12,7 @@ use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\DirectiveController;
 use App\Http\Controllers\FeaturesController;
 use App\Http\Controllers\InsightController;
+use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PricingController;
@@ -39,6 +40,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
 
     Route::get('features', [FeaturesController::class, 'index'])->name('features.index');
+
+    Route::get('integrations', [IntegrationsController::class, 'index'])->name('integrations.index');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
