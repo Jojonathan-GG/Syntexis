@@ -27,6 +27,7 @@ const props = defineProps({
     mustVerifyEmail: { type: Boolean },
     status: { type: String },
     avatarSwatches: { type: Array, default: () => [] },
+    timezones: { type: Array, default: () => [] },
     notifications: { type: Object, default: () => ({ run_failures: false, weekly_digest: false }) },
     sessions: { type: Array, default: () => [] },
     currentSessionId: { type: String, default: '' },
@@ -36,9 +37,9 @@ const props = defineProps({
     aiSettings: { type: Object, default: null },
 });
 
-const user = usePage().props.auth.user;
-const isAdmin = computed(() => user?.role === 'admin');
-const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => user.value?.role === 'admin');
 
 const aiForm = useForm({
     provider: props.aiSettings?.provider ?? 'openai',
@@ -122,14 +123,19 @@ const tabs = computed(() => {
                 <TabsContent value="profile" class="space-y-4">
                     <Card>
                         <CardContent class="space-y-6 p-6">
-                            <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" />
+                            <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" :timezones="timezones" />
                             <Separator />
-                            <AvatarForm :swatches="avatarSwatches" :current="user.avatar_color" />
+                            <AvatarForm
+                                :swatches="avatarSwatches"
+                                :current="user.avatar_color"
+                                :avatar-url="user.avatar_url"
+                                :name="user.name"
+                            />
                         </CardContent>
                     </Card>
                     <Card>
                         <CardContent class="p-6">
-                            <AppearanceForm :current="currentTheme" />
+                            <AppearanceForm :current="user.theme ?? 'system'" />
                         </CardContent>
                     </Card>
                     <Card>
