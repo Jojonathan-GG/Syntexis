@@ -71,4 +71,11 @@ class MarketingPagesTest extends TestCase
         $this->assertStringNotContainsString('credentials are encrypted', $privacy);
         $this->assertStringNotContainsString('stored encrypted', $privacy);
     }
+
+    public function test_about_page_renders_for_a_guest(): void
+    {
+        $this->get('/about')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Landing/About'));
+    }
 }

@@ -48,6 +48,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
         'fromPrice' => PlanCatalog::fromPrice(),
     ]))->name('security.index');
 
+    Route::get('about', fn () => Inertia::render('Landing/About'))->name('about.index');
+
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
         ->middleware('throttle:10,1')
