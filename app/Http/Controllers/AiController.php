@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AiChatRequest;
 use App\Http\Requests\UpdateAiSettingsRequest;
+use App\Models\AiChatMessage;
 use App\Models\AiDigest;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
@@ -31,8 +32,17 @@ class AiController extends Controller
         $available = $resolver->managedAvailable() && ! $resolver->managedDisabled($organizationId);
         $resolved = $resolver->resolveWithReason($organizationId);
 
+        $chatMessages = $organizationId !== null && auth()->id() !== null
+            ? AiChatMessage::historyFor($organizationId, (int) auth()->id())
+                ->map(fn (AiChatMessage $message): array => [
+                    'role' => $message->role,
+                    'content' => $message->content,
+                ])->all()
+            : [];
+
         return Inertia::render('Ai/Index', [
             'configured' => $resolved->service !== null,
+            'chat_messages' => $chatMessages,
             'managed' => [
                 'available' => $available,
                 'disabled' => $organizationId !== null && $resolver->managedDisabled($organizationId),

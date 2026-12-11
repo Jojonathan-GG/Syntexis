@@ -14,9 +14,10 @@ const props = defineProps({
     configured: { type: Boolean, default: false },
     managed: { type: Object, default: null },
     digest: { type: Object, default: null },
+    chatMessages: { type: Array, default: () => [] },
 });
 
-const messages = ref([]);
+const messages = ref([...props.chatMessages]);
 const surfaces = ref([]);
 const input = ref('');
 const streaming = ref(false);

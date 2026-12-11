@@ -26,6 +26,28 @@ class AiChatTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_index_loads_only_the_current_users_chat_history(): void
+    {
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $other = $this->user($organization);
+        \App\Models\AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'content' => 'mine',
+        ]);
+        \App\Models\AiChatMessage::factory()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $other->id,
+            'content' => 'theirs',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('ai.index'));
+
+        $response->assertInertia(fn ($page) => $page
+            ->where('chat_messages', fn ($messages): bool => count($messages) === 1 && $messages[0]['content'] === 'mine'));
+    }
+
     public function test_chat_streams_tokens_from_provider(): void
     {
         Http::fake([
