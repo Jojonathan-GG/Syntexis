@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
 import { Button } from '@/Components/Ui/button';
-import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/Ui/avatar';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
 import {
     CommandDialog,
@@ -37,6 +37,7 @@ import {
 } from '@/Components/Ui/breadcrumb';
 import { Toaster } from '@/Components/Ui/sonner';
 import TrialNotice from '@/Components/Trial/TrialNotice.vue';
+import { applyTheme, storedTheme } from '@/lib/theme';
 
 const page = usePage();
 const navigation = computed(() => page.props.navigation ?? []);
@@ -53,12 +54,16 @@ const sidebarCollapsed = ref(false);
 const SIDEBAR_STORAGE_KEY = 'syntexis-sidebar-collapsed';
 const paletteOpen = ref(false);
 const searchQuery = ref('');
-const isDark = ref(false);
+const theme = ref(user.value?.theme ?? storedTheme());
+const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+const systemDark = ref(themeMedia.matches);
+const isDark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value));
 
 const currentPath = computed(() => page.url.split('?')[0]);
 
 const userInitial = computed(() => user.value?.name?.slice(0, 1).toUpperCase() ?? 'U');
 const userAvatarColor = computed(() => user.value?.avatar_color ?? '#D6462F');
+const userAvatarUrl = computed(() => user.value?.avatar_url ?? null);
 const organizationInitial = computed(() => (organization.value?.name ?? 'S').slice(0, 1).toUpperCase());
 
 function hrefFor(item) {
@@ -111,10 +116,26 @@ function toggleSidebarCollapsed() {
     sidebarCollapsed.value = !sidebarCollapsed.value;
 }
 
+function setTheme(next) {
+    theme.value = next;
+    applyTheme(next);
+
+    router.patch(route('profile.appearance'), { theme: next }, {
+        preserveScroll: true,
+        preserveState: true,
+    });
+}
+
 function toggleTheme() {
-    isDark.value = !isDark.value;
-    document.documentElement.classList.toggle('dark', isDark.value);
-    localStorage.setItem('syntexis-theme', isDark.value ? 'dark' : 'light');
+    setTheme(isDark.value ? 'light' : 'dark');
+}
+
+function handleSystemThemeChange() {
+    systemDark.value = themeMedia.matches;
+
+    if (theme.value === 'system') {
+        applyTheme('system', { persist: false });
+    }
 }
 
 function handleKeydown(event) {
@@ -133,6 +154,16 @@ watch(sidebarCollapsed, (collapsed) => {
 });
 
 watch(
+    () => user.value?.theme,
+    (value) => {
+        if (value && value !== theme.value) {
+            theme.value = value;
+            applyTheme(value, { persist: false });
+        }
+    }
+);
+
+watch(
     () => [page.props.flash?.success, page.props.flash?.error],
     ([success, error]) => {
         if (!success && !error) {
@@ -149,12 +180,16 @@ watch(
 );
 
 onMounted(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
+    systemDark.value = themeMedia.matches;
+    theme.value = user.value?.theme ?? storedTheme();
+    applyTheme(theme.value, { persist: false });
     sidebarCollapsed.value = localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    themeMedia.addEventListener('change', handleSystemThemeChange);
     window.addEventListener('keydown', handleKeydown);
 });
 
 onUnmounted(() => {
+    themeMedia.removeEventListener('change', handleSystemThemeChange);
     window.removeEventListener('keydown', handleKeydown);
 });
 </script>
@@ -246,6 +281,7 @@ onUnmounted(() => {
                         :class="sidebarCollapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2 py-2'"
                     >
                         <Avatar class="h-8 w-8">
+                            <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                             <AvatarFallback :style="{ background: userAvatarColor }" class="text-xs font-bold text-white">
                                 {{ userInitial }}
                             </AvatarFallback>
@@ -360,6 +396,7 @@ onUnmounted(() => {
                         <DropdownMenuTrigger as-child>
                             <Button variant="ghost" class="flex items-center gap-2 p-1.5">
                                 <Avatar class="h-7 w-7">
+                                    <AvatarImage v-if="userAvatarUrl" :src="userAvatarUrl" :alt="user?.name" />
                                     <AvatarFallback :style="{ background: userAvatarColor }" class="text-[11px] font-bold text-white">
                                         {{ userInitial }}
                                     </AvatarFallback>
