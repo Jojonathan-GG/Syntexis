@@ -16,7 +16,7 @@ class SyntexisMvpTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/dashboard')->assertRedirect(route('login'));
     }
 
     public function test_registration_creates_a_workspace_for_the_user(): void
@@ -41,7 +41,7 @@ class SyntexisMvpTest extends TestCase
         $user = $this->user($organization);
         Connection::factory()->count(3)->create(['organization_id' => $organization->id]);
 
-        $this->actingAs($user)->get('/')->assertInertia(
+        $this->actingAs($user)->get('/dashboard')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->component('Dashboard')
                 ->where('stats.connections', 3)

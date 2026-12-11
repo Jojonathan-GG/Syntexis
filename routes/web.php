@@ -5,12 +5,18 @@ use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\InsightController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::post('demo-request', [LandingController::class, 'storeDemoRequest'])
+    ->middleware('throttle:6,1')
+    ->name('demo-request.store');
+
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('connections', ConnectionController::class);
     Route::post('connections/{connection}/test', [ConnectionController::class, 'test'])
