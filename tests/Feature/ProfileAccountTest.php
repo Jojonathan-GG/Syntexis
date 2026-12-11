@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileAccountTest extends TestCase
@@ -41,6 +43,39 @@ class ProfileAccountTest extends TestCase
         $this->patch('/profile/avatar', ['avatar_color' => '#ff00ff'])->assertSessionHasErrors('avatar_color');
 
         $this->assertNotSame('#ff00ff', $this->user->fresh()->avatar_color);
+    }
+
+    public function test_an_avatar_image_can_be_uploaded_and_removed(): void
+    {
+        Storage::fake('public');
+
+        $this->post('/profile/avatar', [
+            'avatar' => UploadedFile::fake()->image('avatar.jpg', 100, 100),
+        ])->assertRedirect();
+
+        $user = $this->user->fresh();
+
+        $this->assertNotNull($user->avatar_path);
+        $this->assertNotNull($user->avatar_url);
+        Storage::disk('public')->assertExists($user->avatar_path);
+
+        $path = $user->avatar_path;
+
+        $this->delete('/profile/avatar')->assertRedirect();
+
+        $this->assertNull($user->fresh()->avatar_path);
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_avatar_upload_rejects_non_image_files(): void
+    {
+        Storage::fake('public');
+
+        $this->post('/profile/avatar', [
+            'avatar' => UploadedFile::fake()->create('document.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('avatar');
+
+        $this->assertNull($this->user->fresh()->avatar_path);
     }
 
     public function test_extended_profile_fields_persist(): void

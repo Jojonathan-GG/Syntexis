@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,6 +72,49 @@ class ProfileController extends Controller
         $request->user()->forceFill($validated)->save();
 
         return back();
+    }
+
+    /**
+     * Store an uploaded avatar image.
+     */
+    public function storeAvatar(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $previous = $user->avatar_path;
+
+        $path = $validated['avatar']->store("avatars/{$user->id}", 'public');
+
+        if (! is_string($path)) {
+            return back()->with('error', 'The avatar could not be uploaded.');
+        }
+
+        $user->forceFill(['avatar_path' => $path])->save();
+
+        if ($previous && $previous !== $path) {
+            Storage::disk('public')->delete($previous);
+        }
+
+        return back()->with('success', 'Avatar updated.');
+    }
+
+    /**
+     * Remove the uploaded avatar and fall back to the chosen colour.
+     */
+    public function destroyAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $user->forceFill(['avatar_path' => null])->save();
+
+        return back()->with('success', 'Avatar removed.');
     }
 
     /**
@@ -191,6 +235,10 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $this->cancelSubscriptionIfSoleMember($user);
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
         Auth::logout();
 

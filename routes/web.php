@@ -129,6 +129,8 @@ Route::domain(config('app.domains.app'))->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+        Route::post('/profile/avatar', [ProfileController::class, 'storeAvatar'])->name('profile.avatar.store');
+        Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
         Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('profile.appearance');
         Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications');
         Route::delete('/profile/sessions', [ProfileController::class, 'destroyOtherSessions'])->name('profile.sessions.destroy-others');
