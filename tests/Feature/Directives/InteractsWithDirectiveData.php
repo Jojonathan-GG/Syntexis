@@ -177,4 +177,29 @@ trait InteractsWithDirectiveData
 
         return $rows;
     }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function retailRows(): array
+    {
+        return [
+            ['date' => '2026-01-02', 'region' => 'EMEA', 'product' => 'Starter CRM', 'revenue_usd' => '100', 'net_profit_usd' => '2', 'units_sold' => '9', 'discount_rate' => '0.05', 'status' => 'paid'],
+            ['date' => '2026-01-03', 'region' => 'EMEA', 'product' => 'Growth Pack', 'revenue_usd' => '200', 'net_profit_usd' => '4', 'units_sold' => '4', 'discount_rate' => '0.02', 'status' => 'paid'],
+            ['date' => '2026-01-04', 'region' => 'AMER', 'product' => 'Starter CRM', 'revenue_usd' => '300', 'net_profit_usd' => '90', 'units_sold' => '12', 'discount_rate' => '0.01', 'status' => 'paid'],
+            ['date' => '2026-01-05', 'region' => 'AMER', 'product' => 'Growth Pack', 'revenue_usd' => '400', 'net_profit_usd' => '120', 'units_sold' => '15', 'discount_rate' => '0.03', 'status' => 'canceled'],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function retailRowsWithoutDate(): array
+    {
+        return array_map(function (array $row): array {
+            unset($row['date']);
+
+            return $row;
+        }, $this->retailRows());
+    }
 }
