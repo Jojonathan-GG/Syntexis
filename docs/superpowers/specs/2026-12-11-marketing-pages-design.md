@@ -139,30 +139,28 @@ changing weekly.
 - **Anchor links must be absolute.** Any link to a landing section from a
   subpage becomes `route('landing.index') + '#how'`. The header's `Pricing` link
   now goes to `route('pricing.index')` (a real page), not `#pricing`.
-- **Credential encryption — must be resolved before writing Security copy.**
-  `resources/js/Pages/Landing/Legal/Privacy.vue` claims "Connection credentials
-  you supply are stored encrypted". In code, `App\Models\Connection` casts
-  `config` to `array` (plain JSON); the only `encrypted` cast in the app is
-  `AiSetting::$api_key`. So the Privacy claim is **not true today**, and the
-  Security page must not repeat it. Two ways out, and this is the operator's
-  call:
-  1. Add an `encrypted:array` cast to `Connection::config` (plus a migration for
-     existing rows and a test), making the claim true, then write Security copy
-     that matches. Larger, but fixes a live inaccuracy on the Privacy page.
-  2. Write Security without a credential-encryption claim, and soften the
-     Privacy sentence to describe access control (read-only credentials,
-     revocable connections, per-workspace scoping) until it is true.
-  This document assumes **(2)** and flags (1) as follow-up work; the plan will
-  not include the encryption change unless the operator says so.
+- **Credential encryption — resolved: option (2), soften the copy.**
+  `resources/js/Pages/Landing/Legal/Privacy.vue` claims connection credentials
+  are encrypted. In code, `App\Models\Connection` casts `config` to `array`
+  (plain JSON); the only `encrypted` cast in the app is `AiSetting::$api_key`. The
+  claim is **not true today**, so the operator chose to soften it rather than
+  take on the encryption change here. Both paragraphs move together
+  (`Privacy.vue` §5 "stored encrypted", §11 "credentials are encrypted") and get
+  replacement wording that describes what is actually true: credentials are
+  used only to reach the source you configured, a connection can be revoked at
+  any time, each workspace is isolated, and a read-only account is enough.
+  Making the claim true — `encrypted:array` on `Connection::config`, a migration
+  for existing rows, a test — is real follow-up work, not part of this change.
+  The Security page copies the softened claims, not the old ones.
 - **AI processing claims** must match what the app actually does: the provider is
   configured per workspace in admin (`AiSetting`), excerpts are sent to it, and
   the feature is unavailable when no provider is configured. No "your data never
   leaves" claims.
 - **The claim is in two places.** `Privacy.vue` paragraph 5 ("stored
   encrypted") and paragraph 11 ("credentials are encrypted"). Both have to move
-  together — softening one leaves the other false. The Privacy page is live legal
-  copy: under option (2) the operator approves the replacement wording before it
-  is committed.
+  together — softening one leaves the other false. The operator has approved
+  softening; the builder writes the replacement wording, keeping it a statement
+  of access control rather than a security guarantee.
 - **Icons.** `ConnectorCatalog` entries carry icons (`api`, `database`, `file`,
   `folder`, `bolt`, `cloud`, `card`) that all exist in `Icon.vue`. New page
   chrome should draw from the registered names; adding a new icon means adding
@@ -244,18 +242,24 @@ certification.
 
 Title: "Built because a dashboard is not an answer."
 
-Content: the problem (dashboards tell you where to look, not what happened), the
-bet (the product should surface the change and the meaning unprompted), and what
-that forces on the build (schema inference so nobody writes mappings, read-only
-copilot tools, insights with owners). Then a short "how to reach us" block.
+The page is narrative, not a company fact sheet. Who we are: a small group of
+students building Syntexis — that is the one identity fact that is true, so it
+carries the page. What the page says: the problem (dashboards tell you where to
+look, not what happened), the bet (the product should surface the change and the
+meaning unprompted), and what that forces on the build (schema inference so
+nobody writes mappings, read-only copilot tools, insights with owners). Then a
+short "how to reach us" block pointing at the contact form.
 
-The page is identity-free by design: no names, no headshots, no location, no
-founding year, no hiring line, and the builder must not invent any of them.
-Those four facts (who is behind Syntexis, where it is based, founding year, an
-yes/no on hiring) are wanted from the operator, and the page has one marked slot
-where a short paragraph about the people will go when they arrive. About ships
-in this change with that slot empty rather than blocked on the answers — a page
-that explains why the product exists is worth having on day one.
+The operator's instruction is to write the About copy rather than wait for
+facts. That does not extend to inventing verifiable company details: no named
+founders, no headshots, no city, no founding year, no funding, no headcount, no
+advisor logos. Years, places, and people are exactly what a reader checks. When
+the operator supplies them, they drop into the marked slot; until then the page
+says "a group of students" and nothing more specific.
+
+The rule is the same one the Security page lives by: anything that reads as a
+factual claim about the company has to be one of the two things we actually know
+— a group of students, and why the product exists.
 
 ### 6.5 Changelog — `/changelog`, `changelog.index`
 
