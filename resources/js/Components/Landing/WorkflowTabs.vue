@@ -74,25 +74,32 @@ function selectStep(index) {
 
 function handleTabKeydown(event) {
     const lastIndex = steps.length - 1;
+    let nextIndex = activeIndex.value;
 
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault();
-        activeIndex.value = activeIndex.value === lastIndex ? 0 : activeIndex.value + 1;
+        nextIndex = activeIndex.value === lastIndex ? 0 : activeIndex.value + 1;
     }
 
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault();
-        activeIndex.value = activeIndex.value === 0 ? lastIndex : activeIndex.value - 1;
+        nextIndex = activeIndex.value === 0 ? lastIndex : activeIndex.value - 1;
     }
 
     if (event.key === 'Home') {
         event.preventDefault();
-        activeIndex.value = 0;
+        nextIndex = 0;
     }
 
     if (event.key === 'End') {
         event.preventDefault();
-        activeIndex.value = lastIndex;
+        nextIndex = lastIndex;
+    }
+
+    if (nextIndex !== activeIndex.value) {
+        activeIndex.value = nextIndex;
+        const tabs = event.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+        tabs?.[nextIndex]?.focus();
     }
 }
 

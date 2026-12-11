@@ -831,7 +831,10 @@ onBeforeUnmount(() => {
                                 </p>
                             </div>
                         </div>
-                        <Link :href="route('login')" class="lp-btn lp-btn-ghost !py-2.5 text-xs">
+                        <Link
+                            :href="isAuthenticated ? route('connections.index') : route('login')"
+                            class="lp-btn lp-btn-ghost !py-2.5 text-xs"
+                        >
                             Buka katalog
                             <Icon name="chevron-right" :size="13" />
                         </Link>
