@@ -84,4 +84,13 @@ class QueryContractTest extends TestCase
     {
         $this->assertArrayHasKey('time_series', Catalog::forClient()['queries']);
     }
+
+    public function test_breakdown_declares_a_group_and_a_measure_parameter(): void
+    {
+        $params = QueryContract::forClient()['breakdown'];
+
+        $this->assertArrayHasKey('field', $params);
+        $this->assertArrayHasKey('value', $params);
+        $this->assertArrayHasKey('agg', $params);
+    }
 }

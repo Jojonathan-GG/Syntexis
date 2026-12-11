@@ -8,6 +8,7 @@ use App\Models\Dataset;
 use App\Models\Metric;
 use App\Models\PipelineRun;
 use App\Services\AuditService;
+use App\Services\Directives\DirectiveRepository;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -39,6 +40,7 @@ class InsightController extends Controller
             'runVolume' => $runVolume,
             'statusMix' => $statusMix,
             'datasets' => Dataset::orderByDesc('record_count')->limit(6)->get(['id', 'name', 'record_count', 'freshness_at']),
+            'directives' => (new DirectiveRepository)->forOrganization((int) auth()->user()->organization_id, null, 3),
         ]);
     }
 

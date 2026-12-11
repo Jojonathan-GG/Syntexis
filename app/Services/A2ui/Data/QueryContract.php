@@ -39,6 +39,8 @@ final class QueryContract
         ],
         'breakdown' => [
             'field' => ['type' => 'string', 'required' => true, 'aliases' => ['group_by', 'group', 'category']],
+            'value' => ['type' => 'string', 'aliases' => ['value_field', 'metric']],
+            'agg' => ['type' => 'enum', 'values' => self::AGGREGATIONS],
         ],
         'anomaly_flag' => [
             'metric' => ['type' => 'string', 'required' => true, 'aliases' => ['field', 'value', 'value_field']],

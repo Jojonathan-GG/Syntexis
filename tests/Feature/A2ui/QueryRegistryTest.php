@@ -102,4 +102,34 @@ class QueryRegistryTest extends TestCase
 
         $this->assertSame([], $result->payload['alerts']);
     }
+
+    public function test_breakdown_aggregates_a_measure_per_group(): void
+    {
+        $organization = Organization::factory()->create();
+        $dataset = Dataset::factory()->create(['organization_id' => $organization->id]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'EMEA', 'revenue_usd' => '10.5']]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'EMEA', 'revenue_usd' => '4.5']]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'AMER', 'revenue_usd' => '2']]);
+
+        $result = (new QueryRegistry($organization->id))->run(new QuerySpec('breakdown', $dataset->id, [
+            'field' => 'region', 'value' => 'revenue_usd', 'agg' => 'sum',
+        ]));
+
+        $this->assertEquals([['label' => 'EMEA', 'value' => 15], ['label' => 'AMER', 'value' => 2]], $result->payload['segments']);
+    }
+
+    public function test_breakdown_accepts_the_group_by_alias(): void
+    {
+        $organization = Organization::factory()->create();
+        $dataset = Dataset::factory()->create(['organization_id' => $organization->id]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'EMEA', 'revenue_usd' => '10.5']]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'EMEA', 'revenue_usd' => '4.5']]);
+        DataRecord::factory()->create(['organization_id' => $organization->id, 'dataset_id' => $dataset->id, 'data' => ['region' => 'AMER', 'revenue_usd' => '2']]);
+
+        $result = (new QueryRegistry($organization->id))->run(new QuerySpec('breakdown', $dataset->id, [
+            'group_by' => 'region', 'value' => 'revenue_usd', 'agg' => 'sum',
+        ]));
+
+        $this->assertEquals([['label' => 'EMEA', 'value' => 15], ['label' => 'AMER', 'value' => 2]], $result->payload['segments']);
+    }
 }

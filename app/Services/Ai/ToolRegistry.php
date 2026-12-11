@@ -5,6 +5,7 @@ namespace App\Services\Ai;
 use App\Models\AiSetting;
 use App\Services\Ai\Tools\GetAlertsTool;
 use App\Services\Ai\Tools\GetDatasetsTool;
+use App\Services\Ai\Tools\GetDirectivesTool;
 use App\Services\Ai\Tools\GetMetricsTool;
 use App\Services\Ai\Tools\GetPipelineRunsTool;
 use App\Services\Ai\Tools\RenderSurfaceTool;
@@ -23,6 +24,7 @@ class ToolRegistry
             new GetMetricsTool,
             new GetAlertsTool,
             new GetDatasetsTool,
+            new GetDirectivesTool,
             new GetPipelineRunsTool,
             new RenderSurfaceTool,
         ];

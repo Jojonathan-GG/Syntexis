@@ -113,4 +113,13 @@ class RenderSurfaceToolTest extends TestCase
             'model' => 'test-model',
         ]);
     }
+
+    public function test_render_surface_still_returns_its_surface(): void
+    {
+        $result = (new RenderSurfaceTool)->execute(['component' => 'metric', 'props' => ['label' => 'X']]);
+
+        $this->assertTrue($result['rendered']);
+        $this->assertSame([], $result['result']);
+        $this->assertArrayHasKey('surface', $result);
+    }
 }

@@ -151,6 +151,8 @@ class RunPipeline implements ShouldQueue
             ])->save();
 
             (new DashboardGenerator)->generateForOrganization($this->organizationId);
+
+            GenerateDirectives::dispatch((int) $dataset->id, $this->organizationId);
         } catch (Throwable $exception) {
             $run->forceFill([
                 'status' => 'failed',

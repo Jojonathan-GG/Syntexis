@@ -10,19 +10,32 @@ use App\Services\A2ui\Surface;
  */
 final class AiToolResult
 {
-    public function __construct(private readonly Surface $surface) {}
+    /**
+     * @param  array<string, mixed>  $payload  a compact result the model can read
+     */
+    public function __construct(
+        private readonly Surface $surface,
+        private readonly array $payload = [],
+    ) {}
 
-    public static function withSurface(Surface $surface): self
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public static function withSurface(Surface $surface, array $payload = []): self
     {
-        return new self($surface);
+        return new self($surface, $payload);
     }
 
     /**
-     * @return array{surface: array<string, mixed>, rendered: bool}
+     * The payload comes first: tool results are truncated for the model, and a
+     * rendered surface is large enough to push a trailing payload out of view.
+     *
+     * @return array{result: array<string, mixed>, surface: array<string, mixed>, rendered: bool}
      */
     public function toArray(): array
     {
         return [
+            'result' => $this->payload,
             'surface' => $this->surface->toArray(),
             'rendered' => true,
         ];
