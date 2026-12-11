@@ -43,6 +43,35 @@ class ProfileAccountTest extends TestCase
         $this->assertNotSame('#ff00ff', $this->user->fresh()->avatar_color);
     }
 
+    public function test_extended_profile_fields_persist(): void
+    {
+        $this->patch('/profile', [
+            'name' => $this->user->name,
+            'email' => $this->user->email,
+            'job_title' => 'Data Engineer',
+            'phone' => '+62 812 3456 7890',
+            'timezone' => 'Asia/Jakarta',
+            'bio' => 'Builds reliable pipelines.',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $user = $this->user->fresh();
+
+        $this->assertSame('Data Engineer', $user->job_title);
+        $this->assertSame('+62 812 3456 7890', $user->phone);
+        $this->assertSame('Asia/Jakarta', $user->timezone);
+        $this->assertSame('Builds reliable pipelines.', $user->bio);
+    }
+
+    public function test_extended_profile_fields_are_validated(): void
+    {
+        $this->patch('/profile', [
+            'name' => $this->user->name,
+            'email' => $this->user->email,
+            'timezone' => 'Mars/Olympus_Mons',
+            'bio' => str_repeat('a', 501),
+        ])->assertSessionHasErrors(['timezone', 'bio']);
+    }
+
     public function test_notification_preferences_persist_and_flip_the_model_helper(): void
     {
         $this->assertFalse($this->user->wantsNotification('run_failures'));

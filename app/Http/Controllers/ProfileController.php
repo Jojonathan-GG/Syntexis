@@ -28,6 +28,7 @@ class ProfileController extends Controller
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
             'avatarSwatches' => User::avatarSwatches(),
+            'timezones' => timezone_identifiers_list(),
             'notifications' => [
                 'run_failures' => $request->user()->wantsNotification('run_failures'),
                 'weekly_digest' => $request->user()->wantsNotification('weekly_digest'),
