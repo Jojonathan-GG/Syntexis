@@ -113,8 +113,9 @@ class AiController extends Controller
         return response()->stream(function () use ($service, $messages, $started): void {
             try {
                 $service->run($messages, true, function (string $delta): void {
-                    echo 'event: token'.PHP_EOL;
-                    echo 'data: '.json_encode(['delta' => $delta]).PHP_EOL.PHP_EOL;
+                    // SSE framing must not depend on the host OS (PHP_EOL is CRLF on Windows).
+                    echo "event: token\n";
+                    echo 'data: '.json_encode(['delta' => $delta])."\n\n";
 
                     if (ob_get_level() > 0) {
                         ob_flush();
@@ -122,8 +123,8 @@ class AiController extends Controller
 
                     flush();
                 }, function (array $surface): void {
-                    echo 'event: surface'.PHP_EOL;
-                    echo 'data: '.json_encode(['surface' => $surface]).PHP_EOL.PHP_EOL;
+                    echo "event: surface\n";
+                    echo 'data: '.json_encode(['surface' => $surface])."\n\n";
 
                     if (ob_get_level() > 0) {
                         ob_flush();
@@ -134,13 +135,13 @@ class AiController extends Controller
 
                 $this->logUsage('chat', 'ok', $started, null, $service);
 
-                echo 'event: done'.PHP_EOL;
-                echo 'data: {}'.PHP_EOL.PHP_EOL;
+                echo "event: done\n";
+                echo "data: {}\n\n";
             } catch (AiException $exception) {
                 $this->logUsage('chat', 'error', $started, $exception->getMessage(), $service);
 
-                echo 'event: error'.PHP_EOL;
-                echo 'data: '.json_encode(['message' => $exception->getMessage()]).PHP_EOL.PHP_EOL;
+                echo "event: error\n";
+                echo 'data: '.json_encode(['message' => $exception->getMessage()])."\n\n";
             }
         }, 200, [
             'Content-Type' => 'text/event-stream',

@@ -13,7 +13,9 @@ export function parseFrames(text) {
 
     const frames = [];
 
-    text.split('\n\n').forEach((chunk) => {
+    // SSE allows CRLF line endings; normalize them so a frame split works for
+    // streams produced on any platform.
+    text.replace(/\r\n?/g, '\n').split('\n\n').forEach((chunk) => {
         if (chunk.trim() === '') {
             return;
         }

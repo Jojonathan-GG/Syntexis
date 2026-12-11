@@ -42,6 +42,23 @@ class AiChatTest extends TestCase
         $this->assertStringContainsString('Hello', $response->streamedContent());
     }
 
+    public function test_chat_stream_uses_lf_line_endings_on_every_platform(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $response = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]]);
+
+        $response->assertOk();
+        $this->assertStringNotContainsString("\r\n", $response->streamedContent());
+        $this->assertStringContainsString("event: token\ndata: {\"delta\":\"Hello\"}\n\n", $response->streamedContent());
+    }
+
     public function test_chat_runs_tool_calls_before_final_answer(): void
     {
         Http::fake([

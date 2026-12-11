@@ -24,6 +24,12 @@ describe('chatStream', () => {
         expect(frames.map((frame) => frame.payload.delta)).toEqual(['a', 'b']);
     });
 
+    it('parses CRLF-framed frames as well as LF-framed ones', () => {
+        const frames = parseFrames('event: token\r\ndata: {"delta":"a"}\r\n\r\nevent: token\r\ndata: {"delta":"b"}\r\n\r\n');
+
+        expect(frames.map((frame) => frame.payload.delta)).toEqual(['a', 'b']);
+    });
+
     it('drops frames whose data is not JSON', () => {
         expect(parseFrames('event: token\ndata: keep-alive\n\n')).toEqual([]);
     });

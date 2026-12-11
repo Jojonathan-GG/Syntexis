@@ -64,7 +64,7 @@ async function consumeStream(response, onToken) {
 
         buffer += decoder.decode(value, { stream: true });
 
-        const chunks = buffer.split('\n\n');
+        const chunks = buffer.split(/\r?\n\r?\n/);
         buffer = chunks.pop() ?? '';
 
         for (const frame of parseFrames(chunks.join('\n\n') + '\n\n')) {
