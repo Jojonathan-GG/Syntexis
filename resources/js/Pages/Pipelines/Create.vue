@@ -92,13 +92,13 @@ function submit() {
                     </CardHeader>
                     <CardContent>
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="sm:col-span-2">
+                            <div class="sm:col-span-2" data-tour="pipeline-name">
                                 <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="name">Pipeline name</Label>
                                 <Input id="name" v-model="form.name" type="text" placeholder="e.g. ERP Orders Sync" />
                                 <p v-if="form.errors.name" class="mt-1 text-xs text-destructive">{{ form.errors.name }}</p>
                             </div>
 
-                            <div>
+                            <div data-tour="pipeline-connection">
                                 <Label class="mb-2 block text-xs font-semibold text-muted-foreground" for="connection">Source connection</Label>
                                 <Select v-model="form.connection_id">
                                     <SelectTrigger>
@@ -215,7 +215,7 @@ function submit() {
                             <Button variant="outline" as-child>
                                 <Link :href="route('pipelines.index')">Cancel</Link>
                             </Button>
-                            <Button type="submit" :disabled="form.processing">
+                            <Button type="submit" :disabled="form.processing" data-tour="pipeline-submit">
                                 <Icon name="check" :size="16" /> {{ form.processing ? 'Creating...' : 'Create pipeline' }}
                             </Button>
                         </div>

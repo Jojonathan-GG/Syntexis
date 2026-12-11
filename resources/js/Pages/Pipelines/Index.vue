@@ -68,7 +68,7 @@ function dataRows(pipeline) {
         >
             <template #actions>
                 <Button as-child>
-                    <Link :href="route('pipelines.create')">
+                    <Link :href="route('pipelines.create')" data-tour="pipelines-new">
                         <Icon name="plus" :size="16" /> New pipeline
                     </Link>
                 </Button>
@@ -94,7 +94,7 @@ function dataRows(pipeline) {
             </CardContent></Card>
         </div>
 
-        <Card class="overflow-hidden">
+        <Card class="overflow-hidden" data-tour="pipelines-table">
             <Table v-if="pipelines.data.length">
                 <TableHeader>
                     <TableRow>

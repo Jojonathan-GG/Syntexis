@@ -81,7 +81,7 @@ function destroyConnection(connection) {
         >
             <template #actions>
                 <Button as-child>
-                    <Link :href="route('connections.create')">
+                    <Link :href="route('connections.create')" data-tour="connections-new">
                         <Icon name="plus" :size="16" /> New connection
                     </Link>
                 </Button>
@@ -107,7 +107,7 @@ function destroyConnection(connection) {
             </CardContent></Card>
         </div>
 
-        <Card class="overflow-hidden">
+        <Card class="overflow-hidden" data-tour="connections-table">
             <div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
                 <div class="relative min-w-[220px] flex-1">
                     <Icon name="search" :size="15" class="absolute left-3 top-2.5 text-muted-foreground" />

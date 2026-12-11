@@ -22,9 +22,9 @@ const brands = [
 </script>
 
 <template>
-    <section class="border-b border-border">
-        <div class="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
-            <p class="text-[13px] font-medium text-muted-foreground">
+    <section class="connector-band">
+        <div class="mx-auto w-full max-w-6xl px-5 pt-10 pb-2 sm:px-8 sm:pt-12">
+            <p class="connector-label">
                 Connects to the systems your data already lives in.
             </p>
         </div>
@@ -57,11 +57,30 @@ const brands = [
 </template>
 
 <style scoped>
+/*
+ * The strip is a quiet continuation of the hero: same page surface, one rule
+ * underneath, so it does not split the light page in two.
+ */
+.connector-band {
+    background: var(--background);
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+}
+
+.connector-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+}
+
 .marquee {
     overflow: hidden;
     /* Fade the ends so items enter and leave rather than being cut off. */
     mask-image: linear-gradient(90deg, transparent, black 6rem, black calc(100% - 6rem), transparent);
-    padding-block: 0.5rem 2.5rem;
+    padding-block: 0.5rem 2rem;
 }
 
 .marquee__track {

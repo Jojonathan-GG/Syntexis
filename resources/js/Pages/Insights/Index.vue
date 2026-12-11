@@ -113,7 +113,7 @@ function statusPercentage(value) {
             </CardContent>
         </Card>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tour="insights-metrics">
             <Card v-for="(metric, index) in metrics" :key="metric.id">
                 <CardContent class="p-6">
                     <div class="flex items-start justify-between">
@@ -191,7 +191,7 @@ function statusPercentage(value) {
         </div>
 
         <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card class="overflow-hidden xl:col-span-2">
+            <Card class="overflow-hidden xl:col-span-2" data-tour="insights-alerts">
                 <CardHeader>
                     <CardTitle class="text-sm font-bold tracking-[-0.015em]">Alerts &amp; anomalies</CardTitle>
                 </CardHeader>

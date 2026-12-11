@@ -5,11 +5,13 @@ import BrandLogo from '@/Components/Ui/BrandLogo.vue';
 const wordmark = 'Syntexis';
 
 const navLinks = [
+    { label: 'Stack', href: '#stack' },
     { label: 'How it works', href: '#how' },
     { label: 'Pricing', href: '#pricing' },
 ];
 
 const footerLinks = [
+    { label: 'Stack', href: '#stack' },
     { label: 'How it works', href: '#how' },
     { label: 'Pricing', href: '#pricing' },
 ];
