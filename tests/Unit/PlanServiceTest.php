@@ -102,4 +102,39 @@ class PlanServiceTest extends TestCase
         $this->assertSame('apex', PlanService::planForPrice('price_apex_test'));
         $this->assertNull(PlanService::planForPrice('price_unknown'));
     }
+
+    public function test_an_active_trial_resolves_to_pro_with_pro_limits(): void
+    {
+        $organization = Organization::factory()->create(['plan' => 'free', 'trial_ends_at' => now()->addDays(10)]);
+        $this->actingInOrganization($organization);
+
+        $this->assertSame('pro', PlanService::current());
+        $this->assertSame(25, PlanService::limits()['connections']);
+        $this->assertSame(500, PlanService::limits()['runs_per_month']);
+    }
+
+    public function test_an_expired_trial_falls_back_to_the_organization_plan(): void
+    {
+        $organization = Organization::factory()->create(['plan' => 'free', 'trial_ends_at' => now()->subMinute()]);
+        $this->actingInOrganization($organization);
+
+        $this->assertSame('free', PlanService::current());
+        $this->assertSame(2, PlanService::limits()['connections']);
+    }
+
+    public function test_a_valid_subscription_beats_the_trial(): void
+    {
+        config(['plans.plans.apex.price' => 'price_apex_test']);
+        $organization = Organization::factory()->create(['trial_ends_at' => now()->addDays(10)]);
+        $organization->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_trial_test',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_apex_test',
+            'quantity' => 1,
+        ]);
+        $this->actingInOrganization($organization);
+
+        $this->assertSame('apex', PlanService::current());
+    }
 }

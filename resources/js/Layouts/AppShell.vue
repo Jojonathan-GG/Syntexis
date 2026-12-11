@@ -36,12 +36,17 @@ import {
     BreadcrumbSeparator,
 } from '@/Components/Ui/breadcrumb';
 import { Toaster } from '@/Components/Ui/sonner';
+import TrialNotice from '@/Components/Trial/TrialNotice.vue';
 
 const page = usePage();
 const navigation = computed(() => page.props.navigation ?? []);
 const organization = computed(() => page.props.auth?.organization);
 const user = computed(() => page.props.auth?.user);
 const openAlertCount = computed(() => page.props.openAlertCount ?? 0);
+const trial = computed(() => page.props.trial ?? null);
+const planLine = computed(() =>
+    trial.value?.active ? `Pro trial · ${trial.value.daysLeft}d` : `${organization.value?.plan ?? 'starter'} plan`,
+);
 
 const sidebarOpen = ref(false);
 const sidebarCollapsed = ref(false);
@@ -184,7 +189,7 @@ onUnmounted(() => {
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-xs font-semibold">{{ organization?.name ?? 'Workspace' }}</p>
-                            <p class="text-[10px] text-muted-foreground">{{ organization?.plan ?? 'starter' }} plan</p>
+                            <p class="text-[10px] text-muted-foreground">{{ planLine }}</p>
                         </div>
                         <Icon name="chevron-down" :size="14" class="text-muted-foreground" />
                     </div>
@@ -377,6 +382,8 @@ onUnmounted(() => {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </header>
+
+                <TrialNotice v-if="user" />
 
                 <main class="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
                     <slot />

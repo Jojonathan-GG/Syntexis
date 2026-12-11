@@ -73,12 +73,20 @@ defineProps({
                     Enterprise covers unlimited workspaces, SSO, and a support agreement — quoted
                     per team.
                 </p>
-                <Link
-                    :href="route('contact.show')"
-                    class="inline-flex h-9 shrink-0 items-center justify-center self-start rounded-md border border-border px-4 text-[13px] font-semibold transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-                >
-                    Talk to us
-                </Link>
+                <div class="flex shrink-0 flex-wrap items-center gap-2.5 self-start">
+                    <Link
+                        :href="route('pricing.index')"
+                        class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                    >
+                        Compare all plans
+                    </Link>
+                    <Link
+                        :href="route('contact.show')"
+                        class="inline-flex h-9 items-center justify-center rounded-md border border-border px-4 text-[13px] font-semibold transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+                    >
+                        Talk to us
+                    </Link>
+                </div>
             </div>
         </div>
     </section>

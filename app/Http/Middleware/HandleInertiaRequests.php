@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Alert;
 use App\Models\Organization;
+use App\Services\TrialService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -39,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                 'organization' => Organization::current(),
             ],
             'navigation' => $this->navigation($request),
+            'trial' => fn (): ?array => TrialService::state(Organization::current()),
             'ziggy' => fn (): array => (new Ziggy)->toArray(),
             'openAlertCount' => fn () => $request->user()
                 ? Alert::where('status', 'open')->count()
