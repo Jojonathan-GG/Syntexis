@@ -46,21 +46,9 @@ trait RecordAggregator
             ->all();
     }
 
-    /**
-     * Ingested data arrives typed loosely (CSV columns land as strings).
-     * Accept numeric strings so aggregation is not silently empty.
-     */
     private static function numericOrNull(mixed $value): int|float|null
     {
-        if (is_int($value) || is_float($value)) {
-            return $value;
-        }
-
-        if (is_string($value) && is_numeric(trim($value))) {
-            return trim($value) + 0;
-        }
-
-        return null;
+        return Numbers::toFloatOrNull($value);
     }
 
     /**
