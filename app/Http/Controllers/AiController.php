@@ -113,6 +113,8 @@ class AiController extends Controller
         }
 
         $service = $resolved->service;
+        $organizationId = Organization::currentId();
+        $userId = auth()->id();
 
         $messages = [
             ['role' => 'system', 'content' => AiService::SYSTEM_PROMPT],
@@ -120,9 +122,9 @@ class AiController extends Controller
         ];
         $started = hrtime(true);
 
-        return response()->stream(function () use ($service, $messages, $started): void {
+        return response()->stream(function () use ($service, $messages, $started, $organizationId, $userId): void {
             try {
-                $service->run($messages, true, function (string $delta): void {
+                $answer = $service->run($messages, true, function (string $delta): void {
                     // SSE framing must not depend on the host OS (PHP_EOL is CRLF on Windows).
                     echo "event: token\n";
                     echo 'data: '.json_encode(['delta' => $delta])."\n\n";
@@ -142,6 +144,35 @@ class AiController extends Controller
 
                     flush();
                 });
+
+                if ($answer === '') {
+                    $this->logUsage('chat', 'error', $started, 'empty provider response', $service);
+
+                    echo "event: error\n";
+                    echo 'data: '.json_encode(['message' => 'The AI provider returned an empty response. Check the model name and try again.'])."\n\n";
+
+                    return;
+                }
+
+                if ($organizationId !== null && $userId !== null) {
+                    $userMessage = end($messages);
+
+                    AiChatMessage::create([
+                        'organization_id' => $organizationId,
+                        'user_id' => $userId,
+                        'role' => 'user',
+                        'content' => is_array($userMessage) ? (string) ($userMessage['content'] ?? '') : '',
+                    ]);
+
+                    AiChatMessage::create([
+                        'organization_id' => $organizationId,
+                        'user_id' => $userId,
+                        'role' => 'assistant',
+                        'content' => $answer,
+                    ]);
+
+                    AiChatMessage::pruneFor($organizationId, (int) $userId);
+                }
 
                 $this->logUsage('chat', 'ok', $started, null, $service);
 

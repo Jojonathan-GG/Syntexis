@@ -81,6 +81,41 @@ class AiChatTest extends TestCase
         $this->assertStringContainsString("event: token\ndata: {\"delta\":\"Hello\"}\n\n", $response->streamedContent());
     }
 
+    public function test_chat_persists_user_and_assistant_turns(): void
+    {
+        Http::fake([
+            '*' => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n", 200),
+        ]);
+
+        $organization = $this->organization();
+        $user = $this->user($organization);
+        $this->configure($organization);
+
+        $this->actingAs($user)
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        $this->assertSame(2, \App\Models\AiChatMessage::withoutGlobalScopes()->where('user_id', $user->id)->count());
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'user', 'content' => 'hi']);
+        $this->assertDatabaseHas('ai_chat_messages', ['user_id' => $user->id, 'role' => 'assistant', 'content' => 'Hello']);
+    }
+
+    public function test_chat_emits_error_event_for_empty_provider_reply(): void
+    {
+        Http::fake(['*' => Http::response("data: [DONE]\n\n", 200)]);
+
+        $organization = $this->organization();
+        $this->configure($organization);
+
+        $content = $this->actingAs($this->user($organization))
+            ->post(route('ai.chat'), ['messages' => [['role' => 'user', 'content' => 'hi']]])
+            ->streamedContent();
+
+        $this->assertStringContainsString('event: error', $content);
+        $this->assertStringContainsString('empty response', $content);
+        $this->assertSame(0, \App\Models\AiChatMessage::withoutGlobalScopes()->count());
+    }
+
     public function test_chat_runs_tool_calls_before_final_answer(): void
     {
         Http::fake([
