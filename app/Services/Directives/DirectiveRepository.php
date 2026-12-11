@@ -4,6 +4,7 @@ namespace App\Services\Directives;
 
 use App\Models\Directive;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Reconciles the directives a run produced with what is stored.
@@ -86,6 +87,81 @@ final class DirectiveRepository
             ->where('dataset_id', $datasetId)
             ->pluck('rule_fingerprint', 'key')
             ->all();
+    }
+
+    /**
+     * @return array{active: array<int, array<string, mixed>>, resolved: array<int, array<string, mixed>>, resolved_count: int}
+     */
+    public function forDataset(int $datasetId): array
+    {
+        $directives = Directive::withoutGlobalScopes()
+            ->with('dataset:id,name')
+            ->where('dataset_id', $datasetId)
+            ->get();
+
+        $active = $this->rank($directives->where('status', 'new')->values());
+        $resolved = $directives->whereIn('status', ['dismissed', 'done'])->sortByDesc('updated_at')->values();
+
+        return [
+            'active' => $active->map(fn (Directive $directive): array => self::payload($directive))->all(),
+            'resolved' => $resolved->map(fn (Directive $directive): array => self::payload($directive))->all(),
+            'resolved_count' => $resolved->count(),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function forOrganization(int $organizationId, ?int $datasetId, int $limit): array
+    {
+        $directives = Directive::withoutGlobalScopes()
+            ->with('dataset:id,name')
+            ->where('organization_id', $organizationId)
+            ->where('status', 'new')
+            ->when($datasetId !== null, fn ($query) => $query->where('dataset_id', $datasetId))
+            ->get();
+
+        return $this->rank($directives)
+            ->take(max(0, $limit))
+            ->map(fn (Directive $directive): array => self::payload($directive))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function payload(Directive $directive): array
+    {
+        return [
+            'id' => $directive->id,
+            'dataset_id' => $directive->dataset_id,
+            'dataset_name' => $directive->dataset?->name,
+            'action' => $directive->action,
+            'priority' => $directive->priority,
+            'title' => $directive->title,
+            'summary' => $directive->summary,
+            'segment' => $directive->segment,
+            'evidence' => $directive->evidence,
+            'sample_size' => $directive->sample_size,
+            'computed_at' => $directive->computed_at?->toIso8601String(),
+            'surface' => $directive->surface,
+            'surface_data' => $directive->surface_data,
+            'status' => $directive->status,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Directive>  $directives
+     * @return Collection<int, Directive>
+     */
+    private function rank(Collection $directives): Collection
+    {
+        $rank = ['high' => 3, 'medium' => 2, 'low' => 1];
+
+        return $directives->sortByDesc(
+            fn (Directive $directive): array => [$rank[$directive->priority] ?? 0, $directive->computed_at?->getTimestamp() ?? 0],
+        )->values();
     }
 
     public function lastPhrasedAt(int $datasetId): ?Carbon

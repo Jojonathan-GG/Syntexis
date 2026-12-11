@@ -6,6 +6,7 @@ use App\Models\Dashboard;
 use App\Models\DashboardSnapshot;
 use App\Models\Dataset;
 use App\Services\Dashboard\SnapshotBuilder;
+use App\Services\Directives\DirectiveRepository;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,6 +60,7 @@ class DatasetController extends Controller
         return Inertia::render('Datasets/Show', [
             'dataset' => $dataset->load('connection'),
             'records' => $dataset->records()->latest()->limit(25)->get(),
+            'directives' => (new DirectiveRepository)->forDataset((int) $dataset->id),
             'pipelines' => $dataset->pipelines()->with('latestRun')->latest()->limit(10)->get(),
             'dashboard' => $dashboard === null ? null : [
                 'id' => $dashboard->id,

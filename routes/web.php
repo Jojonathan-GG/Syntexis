@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
+use App\Http\Controllers\DirectiveController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
@@ -97,6 +98,7 @@ Route::domain(config('app.domains.app'))->group(function () {
             ->name('pipelines.toggle');
 
         Route::get('insights', [InsightController::class, 'index'])->name('insights.index');
+        Route::patch('directives/{directive}', [DirectiveController::class, 'update'])->name('directives.update');
         Route::post('alerts/{alert}/acknowledge', [InsightController::class, 'acknowledge'])
             ->name('alerts.acknowledge');
 
