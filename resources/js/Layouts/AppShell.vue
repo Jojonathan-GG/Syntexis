@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import Icon from '../Components/Ui/Icon.vue';
+import BrandLogo from '../Components/Ui/BrandLogo.vue';
 import { Button } from '@/Components/Ui/button';
 import { Avatar, AvatarFallback } from '@/Components/Ui/avatar';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/Ui/sheet';
@@ -168,7 +169,7 @@ onUnmounted(() => {
                 :class="sidebarCollapsed ? 'w-16' : 'w-64'"
             >
                 <div class="flex h-16 items-center" :class="sidebarCollapsed ? 'justify-center' : 'justify-between px-5'">
-                    <Icon name="layers" :size="20" class="text-foreground" />
+                    <BrandLogo label="Syntexis" class="size-5 rounded-[3px]" />
                     <Button
                         variant="ghost"
                         size="icon"
@@ -266,7 +267,7 @@ onUnmounted(() => {
                 <SheetContent side="left" class="w-72 bg-card p-0">
                     <SheetTitle class="sr-only">Navigation</SheetTitle>
                     <div class="flex h-16 items-center px-5">
-                        <Icon name="layers" :size="20" class="text-foreground" />
+                        <BrandLogo label="Syntexis" class="size-5 rounded-[3px]" />
                     </div>
                     <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
                         <Link

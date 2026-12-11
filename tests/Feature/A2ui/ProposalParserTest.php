@@ -49,6 +49,51 @@ class ProposalParserTest extends TestCase
         $this->assertSame('Revenue is your top field.', $entries[0]['rationale']);
     }
 
+    public function test_insert_with_a_legacy_template_node_is_translated_to_a_component(): void
+    {
+        // Llama-class models commonly answer with the legacy widget vocabulary
+        // ("template") instead of the catalog vocabulary ("component").
+        $entries = ProposalParser::parse($this->payload([
+            'proposals' => [[
+                'op' => 'insert',
+                'parent_id' => 'root',
+                'index' => 0,
+                'node' => [
+                    'template' => 'stat_card',
+                    'title' => 'Revenue total',
+                    'dataset_id' => $this->dataset->id,
+                    'binding' => ['name' => 'stat_aggregate', 'dataset_id' => $this->dataset->id, 'params' => ['agg' => 'sum', 'field' => 'total']],
+                ],
+                'rationale' => 'Revenue is your top field.',
+            ]],
+        ]), $this->organization->id);
+
+        $this->assertCount(1, $entries);
+        $this->assertSame('metric', $entries[0]['node']['component']);
+    }
+
+    public function test_insert_with_a_component_name_under_template_key_is_translated(): void
+    {
+        // Models also answer with the catalog component name under "template".
+        $entries = ProposalParser::parse($this->payload([
+            'proposals' => [[
+                'op' => 'insert',
+                'parent_id' => 'root',
+                'index' => 0,
+                'node' => [
+                    'template' => 'metric',
+                    'title' => 'Revenue total',
+                    'binding' => ['name' => 'stat_aggregate', 'dataset_id' => $this->dataset->id, 'params' => ['agg' => 'sum', 'field' => 'total']],
+                ],
+                'rationale' => 'Revenue is your top field.',
+            ]],
+        ]), $this->organization->id);
+
+        $this->assertCount(1, $entries);
+        $this->assertSame('metric', $entries[0]['node']['component']);
+        $this->assertSame('Revenue total', $entries[0]['node']['props']['label']);
+    }
+
     public function test_insert_with_an_unknown_component_is_dropped(): void
     {
         $entries = ProposalParser::parse($this->payload(['proposals' => [[

@@ -1,6 +1,6 @@
 <script setup>
-import Icon from '../Components/Ui/Icon.vue';
 import '../../css/uiverse.css';
+import BrandLogo from '../Components/Ui/BrandLogo.vue';
 
 const currentYear = new Date().getFullYear();
 </script>
@@ -11,9 +11,7 @@ const currentYear = new Date().getFullYear();
 
         <!-- Mobile logo fallback -->
         <div class="fixed left-5 top-5 z-10 flex items-center gap-2.5 lg:hidden">
-            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d6462f] text-white">
-                <Icon name="layers" :size="18" />
-            </span>
+            <BrandLogo class="h-9 w-9 rounded-lg" />
             <p class="text-lg font-extrabold tracking-tight">Syntexis</p>
         </div>
 
@@ -31,9 +29,7 @@ const currentYear = new Date().getFullYear();
             <div class="uv-glow-orb uv-glow-orb--slow bottom-16 right-10 h-80 w-80 bg-[#783ca0]/20" aria-hidden="true" />
 
             <div class="relative flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d6462f] text-white shadow-[0_8px_24px_rgba(214,70,47,0.4)]">
-                    <Icon name="layers" :size="20" />
-                </span>
+                <BrandLogo class="h-10 w-10 rounded-xl" />
                 <div>
                     <p class="text-lg font-extrabold tracking-tight">Syntexis</p>
                     <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e9694f]">Unified EAI</p>

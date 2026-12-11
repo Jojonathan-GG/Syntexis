@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import Icon from '@/Components/Ui/Icon.vue';
+import BrandLogo from '@/Components/Ui/BrandLogo.vue';
 
 const wordmark = 'Syntexis';
 
@@ -23,9 +23,7 @@ const footerLinks = [
                     href="/"
                     class="flex items-center gap-2.5 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
                 >
-                    <span class="grid size-7 place-items-center rounded-[5px] bg-accent text-accent-foreground">
-                        <Icon name="workflow" :size="16" :stroke="2.2" />
-                    </span>
+                    <BrandLogo class="size-7 rounded-[5px]" />
                     <span class="text-[15px] font-extrabold tracking-[-0.02em]">{{ wordmark }}</span>
                 </Link>
 
@@ -66,9 +64,7 @@ const footerLinks = [
                 class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between"
             >
                 <div class="flex items-center gap-2.5">
-                    <span class="grid size-6 place-items-center rounded-[4px] bg-accent text-accent-foreground">
-                        <Icon name="workflow" :size="13" :stroke="2.4" />
-                    </span>
+                    <BrandLogo class="size-6 rounded-[4px]" />
                     <span class="text-[13.5px] font-bold tracking-[-0.01em]">{{ wordmark }}</span>
                 </div>
 

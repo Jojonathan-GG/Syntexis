@@ -92,7 +92,119 @@ final class ProposalParser
     }
 
     /**
-     * @param  array<string, mixed>  $entry
+     * Llama-class models frequently answer with the legacy widget vocabulary
+     * ("template": "stat_card", flat title/params) instead of the catalog
+     * vocabulary ("component": "metric", props). Translate what we can so
+     * usable proposals are not dropped wholesale.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private static function translateLegacyTemplateNode(array $node): array
+    {
+        $template = $node['template'] ?? null;
+
+        if (! is_string($template) || isset($node['component'])) {
+            return $node;
+        }
+
+        $component = match ($template) {
+            'stat_card' => 'metric',
+            'line_chart', 'bar_chart' => 'chart',
+            'top_n_table', 'category_breakdown' => 'table',
+            'freshness_indicator' => 'freshness',
+            'pipeline_stats' => 'stats',
+            'run_volume_chart' => 'run_volume',
+            'alerts_feed', 'activity_feed', 'top_datasets' => 'list',
+            'anomaly_flag' => 'anomaly',
+            // Models also emit the catalog component name itself under the
+            // "template" key (the prompt says "node is a component from the
+            // catalog", and current_widgets uses "template" keys).
+            'metric', 'chart', 'table', 'list', 'freshness', 'stats',
+            'run_volume', 'anomaly' => $template,
+            default => null,
+        };
+
+        if ($component === null) {
+            return $node;
+        }
+
+        $translated = ['id' => $node['id'] ?? null, 'component' => $component];
+
+        // Catalog props live under "props"; a flat title maps to the
+        // component's required string prop (label for metric, title otherwise).
+        $props = is_array($node['props'] ?? null) ? $node['props'] : [];
+
+        if (! isset($props['label']) && ! isset($props['title']) && is_string($node['title'] ?? null)) {
+            $props[$component === 'metric' ? 'label' : 'title'] = $node['title'];
+        }
+
+        if ($component === 'chart' && ! isset($props['kind'])) {
+            $props['kind'] = $template === 'bar_chart' ? 'bar' : 'line';
+        }
+
+        if ($component === 'list' && ! isset($props['source']) && in_array($template, ['alerts_feed', 'activity_feed', 'top_datasets'], true)) {
+            $props['source'] = $template;
+        }
+
+        if ($props !== []) {
+            $translated['props'] = $props;
+        }
+
+        if (isset($node['binding']) || isset($node['dataset_id'])) {
+            $translated['binding'] = $node['binding'] ?? self::inventBinding($component, $template, $node);
+        }
+
+        return $translated;
+    }
+
+    /**
+     * The model often puts its query params on the node instead of inside a
+     * named binding. Reuse the frozen template→query mapping for the binding
+     * name so the params land on a query the component actually accepts.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>|null
+     */
+    private static function inventBinding(string $component, string $template, array $node): ?array
+    {
+        $queryName = match ($template) {
+            'stat_card' => 'stat_aggregate',
+            'line_chart', 'bar_chart' => 'time_series',
+            'top_n_table' => 'top_n',
+            'category_breakdown' => 'breakdown',
+            'freshness_indicator' => 'freshness',
+            'pipeline_stats' => 'pipeline_stats',
+            'run_volume_chart' => 'run_volume',
+            'alerts_feed' => 'alerts_feed',
+            'activity_feed' => 'activity_feed',
+            'top_datasets' => 'top_datasets',
+            'anomaly_flag' => 'anomaly_flag',
+            // Catalog component name under "template": map by component.
+            'metric' => 'stat_aggregate',
+            'chart' => 'time_series',
+            'table' => 'breakdown',
+            'freshness' => 'freshness',
+            'stats' => 'pipeline_stats',
+            'run_volume' => 'run_volume',
+            'anomaly' => 'anomaly_flag',
+            default => null,
+        };
+
+        if ($queryName === null || ! in_array($queryName, Catalog::components()[$component]->bindings, true)) {
+            return null;
+        }
+
+        $datasetId = $node['dataset_id'] ?? null;
+
+        return [
+            'name' => $queryName,
+            'dataset_id' => is_int($datasetId) ? $datasetId : null,
+            'params' => is_array($node['params'] ?? null) ? $node['params'] : [],
+        ];
+    }
+
+    /**
      * @return array{op: string, node_id: string|null, parent_id: string|null, index: int|null, node: array<string, mixed>|null, title: string|null, rationale: string}|null
      */
     private static function validateInsert(array $entry, string $rationale, int $organizationId): ?array
@@ -114,6 +226,8 @@ final class ProposalParser
         if (! is_array($node)) {
             return null;
         }
+
+        $node = self::translateLegacyTemplateNode($node);
 
         $component = $node['component'] ?? null;
 
