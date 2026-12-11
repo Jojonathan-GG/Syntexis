@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCurationController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\DirectiveController;
+use App\Http\Controllers\FeaturesController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PipelineController;
@@ -36,6 +37,8 @@ Route::domain(config('app.domains.marketing'))->group(function () {
         ->name('landing.index');
 
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
+
+    Route::get('features', [FeaturesController::class, 'index'])->name('features.index');
 
     Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('contact', [ContactController::class, 'store'])
