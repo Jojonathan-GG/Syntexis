@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render terminates TLS at its edge proxy; without trusting its
+        // X-Forwarded-* headers Laravel sees plain HTTP — assets get http://
+        // URLs (mixed content, blank pages) and cookies lose the Secure flag.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             EnsureOrganizationContext::class,
             HandleInertiaRequests::class,
