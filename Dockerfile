@@ -62,34 +62,50 @@ RUN grep -q '^clear_env' /usr/local/etc/php-fpm.d/www.conf \
         && sed -i 's/^clear_env.*/clear_env = no/' /usr/local/etc/php-fpm.d/www.conf \
         || echo 'clear_env = no' >> /usr/local/etc/php-fpm.d/www.conf
 
-RUN rm -f /etc/nginx/conf.d/default.conf
+COPY <<'NGINX' /etc/nginx/nginx.conf.template
+# Complete config: replaces the distribution one so the server block's
+# location is not at the mercy of Alpine's include layout.
+worker_processes auto;
+user nginx;
+error_log /dev/stderr warn;
+pid /tmp/nginx.pid;
 
-COPY <<'NGINX' /etc/nginx/conf.d/app.conf.template
-server {
-    listen ${PORT};
-    server_name _;
-    root /var/www/html/public;
-    index index.php;
+events {
+    worker_connections 1024;
+}
 
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    sendfile on;
+    keepalive_timeout 65;
     client_max_body_size 20M;
     gzip off;
 
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
+    server {
+        listen ${PORT};
+        server_name _;
+        root /var/www/html/public;
+        index index.php;
 
-    # SSE chat streaming must not be buffered.
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_pass 127.0.0.1:9000;
-        fastcgi_index index.php;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        fastcgi_buffering off;
-        fastcgi_read_timeout 300;
-    }
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
 
-    location ~ /\.(?!well-known) {
-        deny all;
+        # SSE chat streaming must not be buffered.
+        location ~ \.php$ {
+            include fastcgi_params;
+            fastcgi_pass 127.0.0.1:9000;
+            fastcgi_index index.php;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_buffering off;
+            fastcgi_read_timeout 300;
+        }
+
+        location ~ /\.(?!well-known) {
+            deny all;
+        }
     }
 }
 NGINX
@@ -124,7 +140,8 @@ set -e
 
 cd /var/www/html
 export PORT="${PORT:-10000}"
-envsubst '${PORT}' < /etc/nginx/conf.d/app.conf.template > /etc/nginx/conf.d/app.conf
+envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+rm -f /etc/nginx/http.d/default.conf /etc/nginx/conf.d/default.conf
 
 php artisan migrate --force
 php artisan config:cache
