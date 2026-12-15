@@ -5,20 +5,18 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\CompletesOtpRegistration;
 use Tests\TestCase;
 
 class RegistrationRolesTest extends TestCase
 {
+    use CompletesOtpRegistration;
     use RefreshDatabase;
 
     public function test_registration_makes_the_founder_an_admin_on_a_free_ledger_coloured_workspace(): void
     {
-        $this->post('/register', [
-            'name' => 'Dana Okafor',
-            'email' => 'dana@example.test',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        $this->registerThroughOtp();
+        $this->assertAuthenticated();
 
         $user = User::where('email', 'dana@example.test')->firstOrFail();
 
