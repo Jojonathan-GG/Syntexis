@@ -35,4 +35,27 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment gateways (sandbox by default)
+    |--------------------------------------------------------------------------
+    |
+    | Indonesian payment methods run through Midtrans (QRIS, virtual accounts,
+    | e-wallets, cards), crypto through NOWPayments. Both called over Laravel's
+    | HTTP client; keys come from each provider's free sandbox dashboard.
+    |
+    */
+
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_sandbox' => env('MIDTRANS_IS_SANDBOX', true),
+    ],
+
+    'nowpayments' => [
+        'api_key' => env('NOWPAYMENTS_API_KEY'),
+        'ipn_secret' => env('NOWPAYMENTS_IPN_SECRET'),
+        'is_sandbox' => env('NOWPAYMENTS_IS_SANDBOX', true),
+    ],
+
 ];

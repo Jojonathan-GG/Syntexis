@@ -38,6 +38,7 @@ return [
             'label' => 'Pro',
             'price' => env('STRIPE_PRICE_PRO'),
             'monthly' => 19,
+            'idr_monthly' => 199000,
             'limits' => [
                 'connections' => 25,
                 'pipelines' => 10,
@@ -56,6 +57,7 @@ return [
             'label' => 'Pro Plus',
             'price' => env('STRIPE_PRICE_PRO_PLUS'),
             'monthly' => 29,
+            'idr_monthly' => 299000,
             'limits' => [
                 'connections' => 50,
                 'pipelines' => 25,
@@ -74,6 +76,7 @@ return [
             'label' => 'Apex',
             'price' => env('STRIPE_PRICE_APEX'),
             'monthly' => 50,
+            'idr_monthly' => 599000,
             'limits' => [
                 'connections' => 100,
                 'pipelines' => 50,

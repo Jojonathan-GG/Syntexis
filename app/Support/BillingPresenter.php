@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Organization;
+use App\Services\Billing\MidtransService;
+use App\Services\Billing\NowPaymentsService;
 use App\Services\PlanService;
 use App\Services\TrialService;
 
@@ -40,6 +42,33 @@ class BillingPresenter
                 'last_four' => $organization->pm_last_four,
             ],
             'invoices' => self::invoices($organization),
+            'gatewaySubscription' => self::gatewaySubscription($organization),
+            'providers' => [
+                'midtrans' => MidtransService::configured(),
+                'crypto' => NowPaymentsService::configured(),
+            ],
+        ];
+    }
+
+    /**
+     * The non-Stripe subscription, presented for the billing UI.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function gatewaySubscription(?Organization $organization): ?array
+    {
+        $row = $organization?->gatewaySubscription;
+
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'provider' => $row->provider,
+            'plan_key' => $row->plan_key,
+            'planKeyLabel' => PlanService::plans()[$row->plan_key]['label'] ?? ucfirst($row->plan_key),
+            'status' => $row->status,
+            'period_ends_at' => $row->period_ends_at?->toIso8601String(),
         ];
     }
 

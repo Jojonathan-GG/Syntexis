@@ -32,6 +32,13 @@ class PlanService
             }
         }
 
+        // Non-Stripe gateways (Midtrans, NOWPayments) — the latest row wins.
+        $gateway = $organization->gatewaySubscription;
+
+        if ($gateway !== null && $gateway->entitles()) {
+            return $gateway->plan_key;
+        }
+
         if (TrialService::active($organization)) {
             return 'pro';
         }
@@ -171,6 +178,13 @@ class PlanService
             if ($plan !== null) {
                 return $plan;
             }
+        }
+
+        // Non-Stripe gateways (Midtrans, NOWPayments) — the latest row wins.
+        $gateway = $organization->gatewaySubscription;
+
+        if ($gateway !== null && $gateway->entitles()) {
+            return $gateway->plan_key;
         }
 
         if (TrialService::active($organization)) {

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import EmptyState from '@/Components/Ui/EmptyState.vue';
 import Icon from '@/Components/Ui/Icon.vue';
@@ -27,7 +27,35 @@ const props = defineProps({
     renewalDate: { type: String, default: null },
     paymentMethod: { type: Object, default: null },
     invoices: { type: Array, default: () => [] },
+    gatewaySubscription: { type: Object, default: null },
+    /* Which non-Stripe gateways have credentials configured. */
+    providers: { type: Object, default: () => ({ midtrans: false, crypto: false }) },
 });
+
+/*
+ * Checkout runs through one of three gateways: Stripe (international cards),
+ * Midtrans (QRIS, VA, e-wallets — true auto-debit recurring), or crypto via
+ * NOWPayments (renewal-by-invoice: crypto cannot be auto-charged).
+ */
+const provider = ref('stripe');
+
+const providerOptions = [
+    { key: 'stripe', label: 'Card (Stripe)' },
+    { key: 'midtrans', label: 'QRIS · VA · E-wallet' },
+    { key: 'crypto', label: 'Crypto' },
+];
+
+function providerConfigured(key) {
+    if (key === 'stripe') {
+        return props.billingConfigured;
+    }
+
+    return Boolean(props.providers[key]);
+}
+
+function providerReady() {
+    return providerConfigured(provider.value);
+}
 
 const meters = computed(() => [
     { key: 'connections', label: 'Connections', used: props.usage.connections ?? 0 },
@@ -79,7 +107,15 @@ function buttonFor(planKey) {
 }
 
 function startCheckout(planKey) {
-    router.post(route('billing.checkout'), { plan: planKey });
+    router.post(route('billing.checkout'), { plan: planKey, provider: provider.value });
+}
+
+function cancelGateway() {
+    router.post(route('billing.cancel-gateway'), { provider: props.gatewaySubscription.provider });
+}
+
+function renewCrypto(planKey) {
+    router.post(route('billing.checkout'), { plan: planKey, provider: 'crypto' });
 }
 
 function switchPlan(planKey) {
@@ -101,6 +137,15 @@ function formatMoney(value) {
 function formatDate(value) {
     return value ? new Date(value).toLocaleDateString() : '—';
 }
+
+const gatewayStatusLabels = {
+    pending: 'Awaiting payment',
+    active: 'Active',
+    canceling: 'Cancels at period end',
+    canceled: 'Canceled',
+    past_due: 'Payment failed',
+    expired: 'Expired',
+};
 
 const renewalLabel = computed(() => (props.renewalDate ? formatDate(props.renewalDate) : 'Free forever'));
 
@@ -140,6 +185,33 @@ const paymentLabel = computed(() => {
             </CardHeader>
             <CardContent v-if="!trial.active" class="flex flex-wrap gap-2">
                 <Button variant="outline" @click="declineTrial">Continue on Free</Button>
+            </CardContent>
+        </Card>
+
+        <!-- Gateway subscription (Midtrans / crypto) -->
+        <Card v-if="gatewaySubscription">
+            <CardHeader class="flex flex-row items-start justify-between space-y-0">
+                <div>
+                    <CardTitle class="text-sm font-bold tracking-[-0.015em]">
+                        {{ gatewaySubscription.provider === 'midtrans' ? 'Midtrans subscription' : 'Crypto plan (NOWPayments)' }}
+                    </CardTitle>
+                    <p class="mt-0.5 text-xs text-muted-foreground">
+                        {{ gatewaySubscription.planKeyLabel }} · period ends {{ formatDate(gatewaySubscription.period_ends_at) }}
+                    </p>
+                </div>
+                <Badge variant="outline" class="border-transparent bg-accent/10 text-accent">
+                    <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ gatewayStatusLabels[gatewaySubscription.status] ?? gatewaySubscription.status }}
+                </Badge>
+            </CardHeader>
+            <CardContent class="flex flex-wrap gap-2">
+                <template v-if="gatewaySubscription.status === 'active' || gatewaySubscription.status === 'canceling'">
+                    <Button v-if="gatewaySubscription.provider === 'nowpayments'" variant="outline" @click="renewCrypto(gatewaySubscription.plan_key)">
+                        <Icon name="refresh" :size="15" /> Renew with crypto
+                    </Button>
+                    <Button v-if="gatewaySubscription.status === 'active'" variant="ghost" class="text-destructive hover:text-destructive" @click="cancelGateway">
+                        Cancel subscription
+                    </Button>
+                </template>
             </CardContent>
         </Card>
 
@@ -202,6 +274,22 @@ const paymentLabel = computed(() => {
         </div>
 
         <!-- Plan comparison -->
+        <div v-if="!hasSubscription" class="mt-4 flex items-center gap-2">
+            <span class="text-xs font-medium text-muted-foreground">Pay with</span>
+            <div class="flex rounded-lg border border-border bg-muted/60 p-1">
+                <button
+                    v-for="option in providerOptions"
+                    :key="option.key"
+                    type="button"
+                    class="rounded-md px-3 py-1 text-xs font-semibold transition-colors"
+                    :class="provider === option.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                    @click="provider = option.key"
+                >
+                    {{ option.label }}
+                </button>
+            </div>
+        </div>
+
         <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card
                 v-for="option in plans"
@@ -231,7 +319,7 @@ const paymentLabel = computed(() => {
                     <Button
                         v-if="buttonFor(option.key) === 'checkout'"
                         class="mt-5 w-full"
-                        :disabled="!billingConfigured"
+                        :disabled="!providerReady()"
                         @click="startCheckout(option.key)"
                     >
                         Upgrade to {{ option.label }}

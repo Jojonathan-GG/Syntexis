@@ -15,6 +15,8 @@ use App\Http\Controllers\FeaturesController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\NowPaymentsWebhookController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProfileController;
@@ -133,6 +135,7 @@ Route::domain(config('app.domains.app'))->group(function () {
                 ->name('billing.index');
             Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
             Route::post('billing/trial/decline', [BillingController::class, 'declineTrial'])->name('billing.trial.decline');
+            Route::post('billing/cancel-gateway', [BillingController::class, 'cancelGatewaySubscription'])->name('billing.cancel-gateway');
             Route::post('billing/swap', [BillingController::class, 'swap'])->name('billing.swap');
             Route::get('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
         });
@@ -173,6 +176,11 @@ Route::get('robots.txt', RobotsController::class)->name('robots');
 // middleware, so they are registered outside the `web` group (no CSRF token).
 Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
     ->name('cashier.webhook');
+
+// Gateway webhooks: authenticity comes from each provider's signature, not
+// CSRF. Registered outside the `web` group for the same reason as Stripe's.
+Route::post('webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
+Route::post('webhooks/nowpayments', NowPaymentsWebhookController::class)->name('webhooks.nowpayments');
 
 // External cron (cron-job.org on Render's free tier) pings this every minute;
 // the secret in the path is the gate. Registered outside domain groups so it

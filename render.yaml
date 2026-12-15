@@ -53,6 +53,19 @@ services:
         value: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
       - key: AI_MANAGED_ENABLED
         value: true
+      # Midtrans + NOWPayments sandbox keys (Indonesian methods + crypto).
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_CLIENT_KEY
+        sync: false
+      - key: MIDTRANS_IS_SANDBOX
+        value: true
+      - key: NOWPAYMENTS_API_KEY
+        sync: false
+      - key: NOWPAYMENTS_IPN_SECRET
+        sync: false
+      - key: NOWPAYMENTS_IS_SANDBOX
+        value: true
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID

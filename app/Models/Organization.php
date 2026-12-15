@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Cashier\Billable;
 
 class Organization extends Model
@@ -46,6 +47,15 @@ class Organization extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * The non-Stripe billing record (Midtrans / NOWPayments). Stripe lives in
+     * Cashier's own tables.
+     */
+    public function gatewaySubscription(): HasOne
+    {
+        return $this->hasOne(GatewaySubscription::class)->latestOfMany();
     }
 
     public function connections(): HasMany
