@@ -43,8 +43,8 @@ return [
         'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
         'api_token' => env('CLOUDFLARE_AI_API_TOKEN'),
         'base_url' => env('CLOUDFLARE_AI_BASE_URL', 'https://api.cloudflare.com/client/v4'),
-        // Cheapest chat model on Workers AI — the managed gateway is a
-        // zero-config fallback, so burn-rate beats brilliance here.
+        // Llama-4 Scout: user-facing quality at ~25% of the 70B's cost —
+        // MoE keeps it fast despite the 17B label.
         'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-4-scout-17b-16e'),
         'daily_request_cap' => (int) env('AI_MANAGED_DAILY_CAP', 25),
     ],
