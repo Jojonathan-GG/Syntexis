@@ -98,6 +98,22 @@ describe('usePageTransition', () => {
         expect(isFullNavigation({ ...fullVisit, url: `${window.location.href}?page=2` })).toBe(true);
     });
 
+    it('clears the skeleton when the visit finishes on the new URL (regression)', () => {
+        const state = usePageTransition();
+
+        // Navigating / -> /pricing: at finish time Inertia has already pushed
+        // the new URL, so the finish visit matches the current location. The
+        // skeleton must still be cleared.
+        startVisit(fullVisit);
+        vi.advanceTimersByTime(NAVIGATION_DELAY_MS);
+        expect(state.showSkeleton).toBe(true);
+
+        finishVisit({ ...fullVisit, url: window.location.href });
+
+        expect(state.navigating).toBe(false);
+        expect(state.showSkeleton).toBe(false);
+    });
+
     it('does not let a non-navigation finish cancel an in-flight navigation', () => {
         const state = usePageTransition();
 

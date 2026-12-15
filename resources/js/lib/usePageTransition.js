@@ -27,20 +27,33 @@ const state = reactive({
 let delayTimer = null;
 
 /**
- * A skeleton is only meaningful for a visit that will swap the whole page:
- * a plain GET, to a different URL, that is not a prefetch, a partial reload,
- * or a background (async) request.
+ * A visit whose finish/reset may touch the skeleton state: a plain GET that
+ * is not a prefetch, a partial reload, or a background (async) request.
+ *
+ * Deliberately excludes the current-location check — by the time 'finish'
+ * fires, Inertia has already pushed the new URL into the history bar, so the
+ * visit ALWAYS matches the current location then. Filtering finishes the
+ * same way starts are filtered would leave the skeleton on screen forever.
  */
-function isFullNavigation(visit) {
+function isRealVisit(visit) {
     return Boolean(
         visit &&
         !visit.prefetch &&
         !visit.async &&
         visit.method === 'get' &&
         (visit.only ?? []).length === 0 &&
-        (visit.except ?? []).length === 0 &&
-        !isCurrentLocation(visit),
+        (visit.except ?? []).length === 0,
     );
+}
+
+/**
+ * A skeleton is only meaningful for a visit that will swap the whole page:
+ * a real visit (above) to a URL other than the one the user is on. A visit
+ * to the current URL is a refresh — no page changes, so no skeleton and no
+ * need to interrupt what is on screen (the tour reloads like this).
+ */
+function isFullNavigation(visit) {
+    return isRealVisit(visit) && !isCurrentLocation(visit);
 }
 
 /**
@@ -90,9 +103,10 @@ function handleStart(event) {
 
 function handleFinish(event) {
     // Inertia fires finish for every request, including prefetches and
-    // partial reloads that start never announced. Only a full navigation's
-    // finish may cancel its own skeleton.
-    if (! isFullNavigation(event.detail.visit)) {
+    // partial reloads that start never announced. Only a real visit's
+    // finish may cancel its own skeleton — see isRealVisit for why the
+    // current-location check must not apply here.
+    if (! isRealVisit(event.detail.visit)) {
         return;
     }
 
