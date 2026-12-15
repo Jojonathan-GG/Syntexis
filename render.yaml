@@ -50,7 +50,7 @@ services:
       - key: CLOUDFLARE_AI_API_TOKEN
         sync: false
       - key: CLOUDFLARE_AI_MODEL
-        value: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+        value: '@cf/meta/llama-3.2-3b-instruct'
       - key: AI_MANAGED_ENABLED
         value: true
       # Midtrans + NOWPayments sandbox keys (Indonesian methods + crypto).
