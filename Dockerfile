@@ -1,5 +1,13 @@
 # syntax=docker/dockerfile:1
 
+# Build-only stage: the Vite build imports Ziggy from the vendor directory
+# (resources/js/app.js), so the assets stage needs vendor/tightenco present.
+# Defined first because the assets stage copies from it.
+FROM composer:2 AS composer-deps
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --ignore-platform-reqs
+
 FROM node:22.22.2-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -9,13 +17,6 @@ COPY --from=composer-deps /app/vendor/tightenco /app/vendor/tightenco
 RUN npm run build
 
 FROM composer:2 AS composer-bin
-
-# Build-only stage: the Vite build imports Ziggy from the vendor directory
-# (resources/js/app.js), so the assets stage needs vendor/tightenco present.
-FROM composer:2 AS composer-deps
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --ignore-platform-reqs
 
 FROM php:8.4-fpm-alpine
 ENV COMPOSER_ALLOW_SUPERUSER=1
