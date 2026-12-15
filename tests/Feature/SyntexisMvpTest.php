@@ -8,12 +8,10 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
-use Tests\Support\CompletesOtpRegistration;
 use Tests\TestCase;
 
 class SyntexisMvpTest extends TestCase
 {
-    use CompletesOtpRegistration;
     use RefreshDatabase;
 
     public function test_guests_are_redirected_to_login(): void
@@ -23,8 +21,12 @@ class SyntexisMvpTest extends TestCase
 
     public function test_registration_creates_a_workspace_for_the_user(): void
     {
-        $this->registerThroughOtp();
-        $this->assertAuthenticated();
+        $this->post('/register', [
+            'name' => 'Dana Okafor',
+            'email' => 'dana@example.test',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $user = User::where('email', 'dana@example.test')->firstOrFail();
 
