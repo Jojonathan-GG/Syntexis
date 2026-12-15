@@ -45,7 +45,7 @@ return [
         'base_url' => env('CLOUDFLARE_AI_BASE_URL', 'https://api.cloudflare.com/client/v4'),
         // Cheapest chat model on Workers AI — the managed gateway is a
         // zero-config fallback, so burn-rate beats brilliance here.
-        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-3.2-3b-instruct'),
+        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-4-scout-17b-16e'),
         'daily_request_cap' => (int) env('AI_MANAGED_DAILY_CAP', 25),
     ],
 
