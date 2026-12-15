@@ -47,12 +47,15 @@ WORKDIR /var/www/html
 
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts \
-    && php artisan package:discover --ansi \
     && mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/framework/testing storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 COPY --chown=www-data:www-data . .
 COPY --from=assets --chown=www-data:www-data /app/public/build /var/www/html/public/build
+
+# Composer ran before the app source existed, so rebuild the package manifest
+# now that artisan is present.
+RUN php artisan package:discover --ansi
 
 # PHP-FPM clears environment variables by default; Laravel needs PORT/DB_URL/etc.
 RUN grep -q '^clear_env' /usr/local/etc/php-fpm.d/www.conf \
