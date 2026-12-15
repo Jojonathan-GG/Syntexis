@@ -13,6 +13,9 @@ return [
         'marketing' => env('MARKETING_DOMAIN'),
     ],
 
+    // Shared secret embedded in the cron endpoint path; see SchedulerController.
+    'cron_secret' => env('CRON_SECRET'),
+
     'timezone' => 'UTC',
     'locale' => env('APP_LOCALE', 'en'),
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),

@@ -19,6 +19,7 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SchedulerController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\RedirectAuthenticatedFromLanding;
@@ -172,3 +173,8 @@ Route::get('robots.txt', RobotsController::class)->name('robots');
 // middleware, so they are registered outside the `web` group (no CSRF token).
 Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
     ->name('cashier.webhook');
+
+// External cron (cron-job.org on Render's free tier) pings this every minute;
+// the secret in the path is the gate. Registered outside domain groups so it
+// works on any host.
+Route::get('cron/{secret}', SchedulerController::class)->name('cron.run');

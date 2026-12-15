@@ -28,6 +28,8 @@ services:
         value: stderr
       - key: DB_CONNECTION
         value: pgsql
+      # Point this at the Neon free-tier Postgres connection string
+      # (postgresql://user:pass@host/db?sslmode=require).
       - key: DB_URL
         sync: false
       - key: DB_SSLMODE
@@ -38,6 +40,9 @@ services:
         value: database
       - key: QUEUE_CONNECTION
         value: sync
+      # Pinged every minute by cron-job.org (free) to run scheduled tasks.
+      - key: CRON_SECRET
+        sync: false
       - key: FILESYSTEM_DISK
         value: local
       - key: CLOUDFLARE_ACCOUNT_ID

@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import Icon from '@/Components/Ui/Icon.vue';
+import BrandLogo from '@/Components/Ui/BrandLogo.vue';
 import { brandmarks } from './brandmarks.js';
 import { techStack } from './techStack.js';
 
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
 
         <div class="orbit-center" aria-hidden="true">
             <span class="orbit-center-mark">
-                <Icon name="workflow" :size="17" :stroke="2.2" />
+                <BrandLogo class="size-full rounded-[5px]" />
             </span>
             <p class="orbit-center-title">Syntexis</p>
         </div>
@@ -324,13 +324,9 @@ onBeforeUnmount(() => {
 
 .orbit-center-mark {
     display: grid;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     place-items: center;
-    border-radius: 7px;
-    background: var(--accent);
-    color: var(--accent-foreground);
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 .orbit-center-title {

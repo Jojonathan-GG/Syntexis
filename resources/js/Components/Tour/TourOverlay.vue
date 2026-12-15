@@ -267,7 +267,9 @@ function startReloadPolling(selector) {
         }
 
         reloads += 1;
-        router.reload({ preserveScroll: true });
+        // A same-page reload that waits for the step's DOM is not a navigation:
+        // opt out of the global view transition so it never cross-fades.
+        router.reload({ preserveScroll: true, viewTransition: false });
         reloadTimer = setTimeout(attempt, 2200);
     };
 

@@ -152,3 +152,32 @@
     background: var(--border);
     border-radius: 999px;
 }
+/*
+ * Page transitions: Inertia wraps every page swap in the browser's View
+ * Transitions API (enabled via `defaults` in app.js). The default is a plain
+ * cross-fade; tightened here to a short, quiet one so navigation feels
+ * instant but continuous.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: ease;
+}
+
+/*
+ * The UA default fades the old snapshot OUT while the new one fades IN.
+ * Fading both leaves a ~25% gap to the page canvas mid-transition, which
+ * reads as a bright flash on every navigation. Hold the old snapshot at
+ * full opacity underneath and only fade the new page in over it — a
+ * cross-fade with no luminance dip.
+ */
+::view-transition-old(root) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}
