@@ -45,7 +45,7 @@ return [
         'base_url' => env('CLOUDFLARE_AI_BASE_URL', 'https://api.cloudflare.com/client/v4'),
         // Llama-4 Scout: user-facing quality at ~25% of the 70B's cost —
         // MoE keeps it fast despite the 17B label.
-        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-4-scout-17b-16e'),
+        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/meta/llama-3.2-3b-instruct'),
         'daily_request_cap' => (int) env('AI_MANAGED_DAILY_CAP', 25),
     ],
 
