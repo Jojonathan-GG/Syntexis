@@ -30,7 +30,14 @@ class InsightController extends Controller
                 'failed' => $runs->filter(fn (PipelineRun $run): bool => $run->started_at?->toDateString() === $day && $run->status === 'failed')->count(),
             ]);
 
-        $statusMix = DataRecord::selectRaw("json_extract(data, '$.status') as status, count(*) as total")
+        // json_extract() does not exist in PostgreSQL; use its native operator there.
+        $statusExpression = match (DataRecord::query()->getConnection()->getDriverName()) {
+            'pgsql' => "data->>'status'",
+            default => "json_extract(data, '$.status')",
+        };
+
+        $statusMix = DataRecord::query()
+            ->selectRaw("{$statusExpression} as status, count(*) as total")
             ->groupBy('status')
             ->pluck('total', 'status');
 
