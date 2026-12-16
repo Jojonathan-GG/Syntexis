@@ -9,7 +9,7 @@ import PageSkeletonOverlay from './Components/PageSkeletonOverlay.vue';
 import TourOverlay from './Components/Tour/TourOverlay.vue';
 import { usePageTransition } from './lib/usePageTransition';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Syntexis';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
