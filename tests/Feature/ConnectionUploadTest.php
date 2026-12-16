@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\ConnectionFile;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ConnectionUploadTest extends TestCase
@@ -18,8 +18,6 @@ class ConnectionUploadTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Storage::fake('local');
 
         $this->organization = Organization::factory()->create();
         $user = User::factory()->create([
@@ -56,7 +54,11 @@ class ConnectionUploadTest extends TestCase
         $path = $response->json('path');
 
         $this->assertStringStartsWith("organizations/{$this->organization->id}/uploads/", $path);
-        Storage::disk('local')->assertExists($path);
+
+        $stored = ConnectionFile::query()->where('path', $path)->first();
+        $this->assertNotNull($stored);
+        $this->assertSame($this->organization->id, $stored->organization_id);
+        $this->assertStringContainsString('1,A,10', $stored->contents);
     }
 
     public function test_a_header_with_no_data_rows_is_rejected_and_not_stored(): void
@@ -65,7 +67,7 @@ class ConnectionUploadTest extends TestCase
             'file' => $this->csv("id,sku,total\n"),
         ])->assertStatus(422)->assertJsonPath('message', 'That file has a header but no data rows.');
 
-        $this->assertCount(0, Storage::disk('local')->allFiles());
+        $this->assertDatabaseCount('connection_files', 0);
     }
 
     public function test_a_file_without_a_header_is_rejected(): void
@@ -93,28 +95,36 @@ class ConnectionUploadTest extends TestCase
 
         $this->delete('/connections/uploads', ['path' => $path])->assertNoContent();
 
-        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseMissing('connection_files', ['path' => $path]);
     }
 
     public function test_traversal_paths_are_refused_silently(): void
     {
-        Storage::disk('local')->put('organizations/keep.txt', 'x');
+        ConnectionFile::create([
+            'organization_id' => $this->organization->id,
+            'path' => 'organizations/keep.txt',
+            'contents' => 'x',
+        ]);
 
         $this->delete('/connections/uploads', ['path' => 'organizations/../organizations/keep.txt'])
             ->assertNoContent();
 
-        Storage::disk('local')->assertExists('organizations/keep.txt');
+        $this->assertDatabaseHas('connection_files', ['path' => 'organizations/keep.txt']);
     }
 
     public function test_another_workspaces_upload_cannot_be_deleted(): void
     {
         $other = Organization::factory()->create();
         $otherPath = "organizations/{$other->id}/uploads/secret.csv";
-        Storage::disk('local')->put($otherPath, "id\n1\n");
+        ConnectionFile::create([
+            'organization_id' => $other->id,
+            'path' => $otherPath,
+            'contents' => "id\n1\n",
+        ]);
 
         $this->delete('/connections/uploads', ['path' => $otherPath])->assertNoContent();
 
-        Storage::disk('local')->assertExists($otherPath);
+        $this->assertDatabaseHas('connection_files', ['path' => $otherPath]);
     }
 
     public function test_uploads_are_throttled(): void

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Connection;
+use App\Models\ConnectionFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ConnectionFactoryTest extends TestCase
@@ -54,7 +54,11 @@ class ConnectionFactoryTest extends TestCase
         $this->assertSame('csv_upload', $connection->type);
         $this->assertArrayHasKey('path', $connection->config);
         $this->assertArrayHasKey('original_name', $connection->config);
-        Storage::disk('local')->assertExists($connection->config['path']);
+
+        $stored = ConnectionFile::query()->where('path', $connection->config['path'])->first();
+        $this->assertNotNull($stored, 'Factory csv_upload must persist the file contents in the database.');
+        $this->assertSame($connection->organization_id, $stored->organization_id);
+        $this->assertStringContainsString('id,name,amount,created_at', $stored->contents);
     }
 
     public function test_default_factory_is_a_valid_rest_api_connection(): void

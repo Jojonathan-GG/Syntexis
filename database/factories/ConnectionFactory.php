@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Connection;
+use App\Models\ConnectionFile;
 use App\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @extends Factory<Connection>
@@ -144,7 +144,14 @@ class ConnectionFactory extends Factory
 
         $path = "organizations/{$organizationId}/uploads/{$fileName}";
 
-        Storage::disk('local')->put($path, $csv);
+        // Uploads persist in the database so they survive ephemeral disks.
+        ConnectionFile::create([
+            'organization_id' => $organizationId,
+            'path' => $path,
+            'original_name' => fake()->word().'_export.csv',
+            'size' => strlen($csv),
+            'contents' => $csv,
+        ]);
 
         return [
             'path' => $path,

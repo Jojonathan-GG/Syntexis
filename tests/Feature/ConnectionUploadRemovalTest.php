@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Connection;
+use App\Models\ConnectionFile;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ConnectionUploadRemovalTest extends TestCase
@@ -18,8 +18,6 @@ class ConnectionUploadRemovalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Storage::fake('local');
 
         $this->organization = Organization::factory()->create();
         $user = User::factory()->create([
@@ -40,6 +38,15 @@ class ConnectionUploadRemovalTest extends TestCase
         ]);
     }
 
+    private function storeFile(string $path, string $contents): void
+    {
+        ConnectionFile::create([
+            'organization_id' => $this->organization->id,
+            'path' => $path,
+            'contents' => $contents,
+        ]);
+    }
+
     private function payload(string $path): array
     {
         return [
@@ -54,52 +61,52 @@ class ConnectionUploadRemovalTest extends TestCase
     {
         $old = "organizations/{$this->organization->id}/uploads/old.csv";
         $new = "organizations/{$this->organization->id}/uploads/new.csv";
-        Storage::disk('local')->put($old, "id\n1\n");
-        Storage::disk('local')->put($new, "id\n2\n");
+        $this->storeFile($old, "id\n1\n");
+        $this->storeFile($new, "id\n2\n");
 
         $connection = $this->connectionWith($old);
 
         $this->put("/connections/{$connection->id}", $this->payload($new))->assertSessionHasNoErrors();
 
-        Storage::disk('local')->assertMissing($old);
-        Storage::disk('local')->assertExists($new);
+        $this->assertDatabaseMissing('connection_files', ['path' => $old]);
+        $this->assertDatabaseHas('connection_files', ['path' => $new]);
     }
 
     public function test_an_unchanged_file_is_kept(): void
     {
         $path = "organizations/{$this->organization->id}/uploads/keep.csv";
-        Storage::disk('local')->put($path, "id\n1\n");
+        $this->storeFile($path, "id\n1\n");
 
         $connection = $this->connectionWith($path);
 
         $this->put("/connections/{$connection->id}", $this->payload($path))->assertSessionHasNoErrors();
 
-        Storage::disk('local')->assertExists($path);
+        $this->assertDatabaseHas('connection_files', ['path' => $path]);
     }
 
     public function test_viewing_the_edit_form_deletes_nothing(): void
     {
         $path = "organizations/{$this->organization->id}/uploads/untouched.csv";
-        Storage::disk('local')->put($path, "id\n1\n");
+        $this->storeFile($path, "id\n1\n");
 
         $connection = $this->connectionWith($path);
 
         $this->get("/connections/{$connection->id}/edit")->assertOk();
 
-        Storage::disk('local')->assertExists($path);
+        $this->assertDatabaseHas('connection_files', ['path' => $path]);
     }
 
     public function test_a_legacy_path_is_never_deleted(): void
     {
         $legacy = 'legacy/orders.csv';
         $new = "organizations/{$this->organization->id}/uploads/newer.csv";
-        Storage::disk('local')->put($legacy, "id\n1\n");
-        Storage::disk('local')->put($new, "id\n2\n");
+        $this->storeFile($legacy, "id\n1\n");
+        $this->storeFile($new, "id\n2\n");
 
         $connection = $this->connectionWith($legacy);
 
         $this->put("/connections/{$connection->id}", $this->payload($new))->assertSessionHasNoErrors();
 
-        Storage::disk('local')->assertExists($legacy);
+        $this->assertDatabaseHas('connection_files', ['path' => $legacy]);
     }
 }

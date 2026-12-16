@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Exceptions\PlanLimitReachedException;
 use App\Http\Requests\StoreConnectionRequest;
 use App\Models\Connection;
+use App\Models\ConnectionFile;
 use App\Models\Organization;
 use App\Services\AuditService;
 use App\Services\ConnectorCatalog;
 use App\Services\PlanService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -98,7 +98,7 @@ class ConnectionController extends Controller
         $prefix = ConnectionUploadController::directoryFor(Organization::currentId()).'/';
 
         if (str_starts_with($previousPath, $prefix)) {
-            Storage::disk('local')->delete($previousPath);
+            ConnectionFile::where('path', $previousPath)->delete();
         }
     }
 

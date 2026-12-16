@@ -3,6 +3,7 @@
 namespace App\Services\Ingestion;
 
 use App\Models\Connection;
+use App\Models\ConnectionFile;
 use Illuminate\Support\Facades\Storage;
 
 class CsvFileConnector implements SourceConnector
@@ -16,20 +17,10 @@ class CsvFileConnector implements SourceConnector
             throw new IngestionException("Connection '{$connection->name}' has no file path configured.");
         }
 
-        $absolute = $this->resolvePath($path);
-
-        if (! is_file($absolute)) {
-            throw new IngestionException("CSV file not found at {$path}.");
-        }
+        $handle = $this->openStored($connection, $path);
 
         $delimiter = (string) ($source['delimiter'] ?? ',');
         $delimiter = strlen($delimiter) === 1 ? $delimiter : ',';
-
-        $handle = fopen($absolute, 'r');
-
-        if ($handle === false) {
-            throw new IngestionException("Unable to open CSV file at {$path}.");
-        }
 
         try {
             $header = fgetcsv($handle, 0, $delimiter);
@@ -79,5 +70,44 @@ class CsvFileConnector implements SourceConnector
         }
 
         return Storage::disk('local')->path($path);
+    }
+
+    /**
+     * Open the stored CSV. Uploaded files are persisted in the database
+     * (ConnectionFile, org-scoped); legacy paths still fall back to the
+     * local disk for backwards compatibility.
+     *
+     * @return resource
+     */
+    private function openStored(Connection $connection, string $path)
+    {
+        $file = ConnectionFile::query()
+            ->where('path', $path)
+            ->where('organization_id', $connection->organization_id)
+            ->first();
+
+        if ($file !== null) {
+            $handle = fopen('php://temp/maxmemory:16777216', 'r+');
+
+            if ($handle === false) {
+                throw new IngestionException("Unable to open CSV file at {$path}.");
+            }
+
+            fwrite($handle, (string) $file->contents);
+            rewind($handle);
+
+            return $handle;
+        }
+
+        if (! preg_match('/^(?:[A-Za-z]:[\\\\\/]|[\\\\\/])/', $path)
+            && Storage::disk('local')->exists($path)) {
+            $handle = fopen($this->resolvePath($path), 'r');
+
+            if ($handle !== false) {
+                return $handle;
+            }
+        }
+
+        throw new IngestionException("CSV file not found at {$path}.");
     }
 }
