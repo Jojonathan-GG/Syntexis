@@ -24,7 +24,7 @@ const GRID_ROWS = 12;
 const COL_W = 0.28;
 const ROW_D = 0.3;
 /** Quiet ground fraction on the left, under the headline. */
-const SPARSE_FROM = 0.4;
+const SPARSE_FROM = 0.55;
 const BASE_OPACITY = 0.9;
 
 let three = null;

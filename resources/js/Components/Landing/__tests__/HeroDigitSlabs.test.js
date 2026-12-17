@@ -39,11 +39,66 @@ vi.mock('three', () => ({
             return rendererStub;
         }
     },
-    InstancedMesh: class {},
-    PlaneGeometry: class {},
-    MeshBasicMaterial: class {},
-    CanvasTexture: class {},
+    InstancedMesh: class {
+        constructor(geometry, material, capacity) {
+            this.geometry = geometry;
+            this.material = material;
+            this.capacity = capacity;
+            this.count = 0;
+            this.frustumCulled = true;
+            this.instanceMatrix = { array: new Float32Array(16 * capacity), needsUpdate: false };
+            this.instanceColor = null;
+        }
+
+        setMatrixAt(slot, matrix) {
+            this.instanceMatrix.array.set(matrix.array, slot * 16);
+        }
+
+        setColorAt(slot, color) {
+            if (!this.instanceColor) {
+                this.instanceColor = { array: new Float32Array(3 * this.capacity), needsUpdate: false };
+            }
+
+            this.instanceColor.array[slot * 3] = color.r;
+            this.instanceColor.array[slot * 3 + 1] = color.g;
+            this.instanceColor.array[slot * 3 + 2] = color.b;
+        }
+    },
+    PlaneGeometry: class {
+        constructor() {
+            this.attributes = { uv: { count: 4, getX: () => 0, setX: vi.fn() } };
+        }
+
+        rotateX() {}
+
+        dispose() {}
+    },
+    MeshBasicMaterial: class {
+        dispose() {}
+    },
+    CanvasTexture: class {
+        dispose() {}
+    },
     Fog: class {},
+    Group: class {
+        constructor() {
+            this.children = [];
+            this.position = { set: vi.fn(), y: 0 };
+        }
+
+        add(...objects) {
+            this.children.push(...objects);
+        }
+    },
+    Matrix4: class {
+        constructor() {
+            this.array = new Float32Array(16);
+        }
+
+        makeTranslation() {
+            return this;
+        }
+    },
     Color: class {
         constructor() {
             this.r = 1;
@@ -52,6 +107,10 @@ vi.mock('three', () => ({
         }
 
         set() {
+            return this;
+        }
+
+        multiplyScalar() {
             return this;
         }
     },
@@ -70,6 +129,18 @@ class ResizeObserverStub {
 }
 
 window.ResizeObserver = window.ResizeObserver || ResizeObserverStub;
+
+// jsdom's canvas has no 2d context; the glyph atlas needs one.
+const context2dStub = {
+    font: '',
+    textAlign: '',
+    textBaseline: '',
+    fillStyle: '',
+    fillText: vi.fn(),
+    clearRect: vi.fn(),
+};
+
+HTMLCanvasElement.prototype.getContext = vi.fn(() => context2dStub);
 
 const realMatchMedia = window.matchMedia;
 const realRaf = window.requestAnimationFrame;
