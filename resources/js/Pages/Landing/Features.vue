@@ -98,7 +98,7 @@ const capabilities = [
     </Head>
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
                 <h1 class="max-w-3xl text-[34px] leading-[1.05] font-extrabold tracking-[-0.04em] sm:text-[46px]">
                     Everything between a source and an answer.
@@ -125,13 +125,13 @@ const capabilities = [
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-                <ol class="divide-y divide-border border-y border-border">
+                <ol class="space-y-14">
                     <li
                         v-for="capability in capabilities"
                         :key="capability.key"
-                        class="grid grid-cols-1 gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-12"
+                        class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-12"
                     >
                         <div class="min-w-0">
                             <div class="flex items-center gap-2.5">
@@ -147,7 +147,7 @@ const capabilities = [
                         </div>
 
                         <!-- The surface the capability produces, not an illustration of one. -->
-                        <div class="rounded-[5px] border border-border bg-card px-3 py-3">
+                        <div class="rounded-[5px] bg-muted px-3 py-3">
                             <div class="flex items-baseline justify-between gap-2">
                                 <span class="truncate text-[11.5px] font-semibold">{{ capability.fragment.title }}</span>
                                 <span

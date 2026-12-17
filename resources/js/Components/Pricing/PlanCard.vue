@@ -71,8 +71,8 @@ const cta = computed(() => {
             <h3 class="text-[13px] font-bold tracking-[-0.01em]">{{ plan.label }}</h3>
             <span
                 v-if="badge"
-                class="rounded-[4px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                :class="featured || current ? 'border-accent/30 bg-accent/10 text-accent' : 'border-border text-muted-foreground'"
+                class="text-[10px] font-bold uppercase tracking-wider"
+                :class="featured || current ? 'text-accent' : 'text-muted-foreground'"
             >
                 {{ badge }}
             </span>

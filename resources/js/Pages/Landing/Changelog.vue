@@ -27,7 +27,7 @@ const formatDate = (iso) =>
     </Head>
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
                 <h1 class="max-w-3xl text-[34px] leading-[1.05] font-extrabold tracking-[-0.04em] sm:text-[46px]">
                     What shipped.
@@ -39,13 +39,13 @@ const formatDate = (iso) =>
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-                <ol v-if="entries.length > 0" class="divide-y divide-border border-y border-border">
+                <ol v-if="entries.length > 0" class="space-y-12">
                     <li
                         v-for="entry in entries"
                         :key="entry.date + entry.title"
-                        class="grid grid-cols-1 gap-3 py-7 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6"
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6"
                     >
                         <p class="font-mono text-[12px] leading-none text-muted-foreground tabular-nums sm:pt-0.5">
                             {{ formatDate(entry.date) }}

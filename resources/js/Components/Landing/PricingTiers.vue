@@ -8,7 +8,7 @@ defineProps({
 </script>
 
 <template>
-    <section id="pricing" class="border-b border-border">
+    <section id="pricing">
         <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
             <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
                 <div>
@@ -19,18 +19,18 @@ defineProps({
                         Free fits a single person and always will. Move up when you need more
                         connections, more records, or more runs.
                     </p>
-                    <p class="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-border px-2.5 py-1.5">
+                    <p class="mt-6 inline-flex items-center gap-2">
                         <Icon name="check" :size="12" class="text-success" />
                         <span class="text-[12px] font-semibold">Free forever, no card.</span>
                     </p>
                 </div>
 
                 <!-- Price as the structural element: three sizes of the same number. -->
-                <div class="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <article
                         v-for="plan in plans"
                         :key="plan.key"
-                        class="flex flex-col bg-card p-5"
+                        class="flex flex-col rounded-md bg-muted/60 p-5"
                     >
                         <h3 class="text-[13px] font-bold tracking-[-0.01em]">{{ plan.label }}</h3>
 
@@ -67,7 +67,7 @@ defineProps({
                 </div>
             </div>
 
-            <div class="mt-10 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div class="mt-14 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p class="max-w-xl text-[13.5px] leading-relaxed text-muted-foreground">
                     <span class="font-semibold text-foreground">Running something bigger?</span>
                     Enterprise covers unlimited workspaces, SSO, and a support agreement — quoted

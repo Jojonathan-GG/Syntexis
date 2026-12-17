@@ -45,7 +45,7 @@ const submit = () => {
                         and we'll point you at the plan that fits rather than the biggest one.
                     </p>
 
-                    <ul class="mt-8 space-y-3 border-t border-border pt-6">
+                    <ul class="mt-10 space-y-3">
                         <li class="flex items-start gap-3 text-[13.5px] text-muted-foreground">
                             <Icon name="check" :size="14" class="mt-0.5 shrink-0 text-success" />
                             A person replies, not an autoresponder.

@@ -154,9 +154,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
             <slot />
         </main>
 
-        <footer class="border-t border-border">
+        <footer>
             <div class="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
-                <div class="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-col gap-3 pb-8 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-center gap-2.5">
                         <BrandLogo class="size-6 rounded-[4px]" />
                         <span class="text-[13.5px] font-bold tracking-[-0.01em]">{{ wordmark }}</span>

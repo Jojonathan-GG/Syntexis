@@ -50,7 +50,7 @@ const sections = [
     </Head>
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
                 <h1 class="max-w-3xl text-[34px] leading-[1.05] font-extrabold tracking-[-0.04em] sm:text-[46px]">
                     How we handle your data.
@@ -63,7 +63,7 @@ const sections = [
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
                 <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
                     <div>
@@ -76,11 +76,11 @@ const sections = [
                         </p>
                     </div>
 
-                    <dl class="divide-y divide-border border-y border-border">
+                    <dl class="space-y-8">
                         <div
                             v-for="section in sections"
                             :key="section.key"
-                            class="grid grid-cols-1 gap-2 py-6 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-6"
+                            class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-6"
                         >
                             <dt class="text-[14px] font-bold tracking-[-0.015em]">{{ section.title }}</dt>
                             <dd class="max-w-xl text-[13.5px] leading-relaxed text-muted-foreground">
@@ -90,7 +90,7 @@ const sections = [
                     </dl>
                 </div>
 
-                <div class="mt-10 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-14 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <p class="max-w-xl text-[13.5px] leading-relaxed text-muted-foreground">
                         <span class="font-semibold text-foreground">Reporting a concern.</span>
                         We do not hold SOC 2 or ISO 27001 yet. When we do, this page will say so.

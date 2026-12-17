@@ -35,7 +35,7 @@ const moves = [
     </Head>
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
                 <h1 class="max-w-3xl text-[34px] leading-[1.05] font-extrabold tracking-[-0.04em] sm:text-[46px]">
                     Built because a dashboard is not an answer.
@@ -47,13 +47,13 @@ const moves = [
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-                <ol class="divide-y divide-border border-y border-border">
+                <ol class="space-y-10">
                     <li
                         v-for="move in moves"
                         :key="move.step"
-                        class="grid grid-cols-1 gap-3 py-7 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[auto_minmax(0,18rem)_minmax(0,1fr)]"
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[auto_minmax(0,18rem)_minmax(0,1fr)]"
                     >
                         <span class="font-mono text-[13px] leading-none font-bold text-accent tabular-nums">
                             {{ move.step }}
@@ -71,7 +71,7 @@ const moves = [
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
                 <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
                     <div>
@@ -84,7 +84,7 @@ const moves = [
                         </p>
                     </div>
 
-                    <div class="rounded-md border border-border bg-card p-6">
+                    <div class="rounded-md bg-muted/60 p-6">
                         <h3 class="text-[15px] font-bold tracking-[-0.015em]">Tell us what your data should be telling you.</h3>
                         <p class="mt-2 max-w-lg text-[13.5px] leading-relaxed text-muted-foreground">
                             If you have a source we do not support, a report you rebuild by hand

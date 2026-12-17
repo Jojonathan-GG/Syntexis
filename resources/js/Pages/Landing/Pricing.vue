@@ -27,7 +27,7 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
     <Head title="Pricing" />
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
                 <div
                     ref="heroEl"
@@ -42,7 +42,7 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
                         Every workspace starts with {{ trialDays }} days of Pro. No card, no catch - see
                         what the product does with your real data before you pay anything.
                     </p>
-                    <p class="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-border px-2.5 py-1.5">
+                    <p class="mt-6 inline-flex items-center gap-2">
                         <Icon name="check" :size="12" class="text-success" />
                         <span class="text-[12px] font-semibold">{{ trialDays }} days of Pro · No card required</span>
                     </p>
@@ -52,7 +52,7 @@ const { el: heroEl, revealed: heroRevealed } = useReveal();
                 </div>
 
                 <div
-                    class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4"
+                    class="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                     <PlanCard
                         v-for="(plan, index) in plans"

@@ -38,7 +38,7 @@ const groups = computed(() => {
     </Head>
 
     <LandingLayout>
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
                 <h1 class="max-w-3xl text-[34px] leading-[1.05] font-extrabold tracking-[-0.04em] sm:text-[46px]">
                     Point it at what you already run.
@@ -51,7 +51,7 @@ const groups = computed(() => {
             </div>
         </section>
 
-        <section class="border-b border-border">
+        <section>
             <div class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
                 <div class="space-y-12">
                     <div v-for="group in groups" :key="group.category">
@@ -62,11 +62,11 @@ const groups = computed(() => {
                             </span>
                         </div>
 
-                        <ul class="mt-4 divide-y divide-border border-y border-border">
+                        <ul class="mt-4 space-y-5">
                             <li
                                 v-for="connector in group.connectors"
                                 :key="connector.type"
-                                class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 py-4 sm:grid-cols-[auto_minmax(0,10rem)_minmax(0,1fr)] sm:items-baseline sm:gap-x-6"
+                                class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 sm:grid-cols-[auto_minmax(0,10rem)_minmax(0,1fr)] sm:items-baseline sm:gap-x-6"
                             >
                                 <Icon :name="connector.icon" :size="13" class="mt-0.5 text-muted-foreground sm:mt-0" />
 
@@ -80,7 +80,7 @@ const groups = computed(() => {
                     </div>
                 </div>
 
-                <div class="mt-12 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-14 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <p class="max-w-xl text-[13.5px] leading-relaxed text-muted-foreground">
                         <span class="font-semibold text-foreground">Not on the list?</span>
                         A REST/JSON connection with a bearer token reaches most systems that do not

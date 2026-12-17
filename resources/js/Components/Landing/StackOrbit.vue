@@ -34,7 +34,6 @@ import TechOrbit from '@/Components/Landing/TechOrbit.vue';
 .stack-section {
     background: var(--background);
     color: var(--foreground);
-    border-bottom: 1px solid var(--border);
     padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
 }
 

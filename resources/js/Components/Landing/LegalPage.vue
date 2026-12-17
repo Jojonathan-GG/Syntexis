@@ -13,7 +13,7 @@ defineProps({
 
     <LandingLayout>
         <section class="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
-            <div class="mb-8 flex items-start gap-2.5 rounded-md border border-warning/40 bg-warning/[0.07] px-4 py-3">
+            <div class="mb-8 flex items-start gap-2.5 rounded-md bg-warning/[0.07] px-4 py-3">
                 <p class="text-[13px] leading-relaxed">
                     <span class="font-semibold">Draft — pending review.</span>
                     This document is a template awaiting legal review and is not yet a binding

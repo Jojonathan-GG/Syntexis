@@ -126,7 +126,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
 
                 <div class="flow__panes">
                     <figure class="flow__pane" :class="{ 'is-active': activeIndex === 0 }" data-index="0">
-                        <div class="rounded-md border border-border bg-card p-4">
+                        <div class="rounded-md bg-muted/60 p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">You asked</p>
                             <p class="mt-1.5 text-[14px] font-medium">
                                 Which regions lost revenue last month, and by how much?
@@ -149,16 +149,16 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                     </figure>
 
                     <figure class="flow__pane" :class="{ 'is-active': activeIndex === 1 }" data-index="1">
-                        <div class="rounded-md border border-border bg-card p-4">
+                        <div class="rounded-md bg-muted/60 p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">Proposed layout</p>
                             <div class="mt-3 grid grid-cols-3 gap-2">
-                                <div class="col-span-3 rounded-[4px] border border-border px-2.5 py-2">
+                                <div class="col-span-3 rounded-[4px] bg-muted px-2.5 py-2">
                                     <p class="font-mono text-[10.5px] text-muted-foreground">revenue_by_region</p>
                                 </div>
-                                <div class="col-span-2 rounded-[4px] border border-accent/40 bg-accent/[0.04] px-2.5 py-2">
+                                <div class="col-span-2 rounded-[4px] bg-accent/15 px-2.5 py-2">
                                     <p class="font-mono text-[10.5px]">churn_trend</p>
                                 </div>
-                                <div class="rounded-[4px] border border-border px-2.5 py-2">
+                                <div class="rounded-[4px] bg-muted px-2.5 py-2">
                                     <p class="font-mono text-[10.5px] text-muted-foreground">run_health</p>
                                 </div>
                             </div>
@@ -166,7 +166,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                                 <span class="rounded-[4px] bg-primary px-2 py-1 text-[10.5px] font-semibold text-primary-foreground">
                                     Accept
                                 </span>
-                                <span class="rounded-[4px] border border-border px-2 py-1 text-[10.5px] font-semibold text-muted-foreground">
+                                <span class="rounded-[4px] bg-muted px-2 py-1 text-[10.5px] font-semibold text-muted-foreground">
                                     Dismiss
                                 </span>
                             </div>
@@ -177,7 +177,7 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
                     </figure>
 
                     <figure class="flow__pane" :class="{ 'is-active': activeIndex === 2 }" data-index="2">
-                        <div class="rounded-md border border-border bg-card p-4">
+                        <div class="rounded-md bg-muted/60 p-4">
                             <p class="text-[11.5px] font-semibold text-muted-foreground">Open alerts</p>
 
                             <div class="mt-3 space-y-3">
@@ -215,7 +215,6 @@ const activeKey = computed(() => items[activeIndex.value]?.key ?? items[0].key);
  * narrow screens and reduced-motion visitors get, with no pin and no swap.
  */
 .flow {
-    border-bottom: 1px solid var(--border);
 }
 
 .flow__grid {

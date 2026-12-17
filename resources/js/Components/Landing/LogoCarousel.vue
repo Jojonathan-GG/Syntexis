@@ -114,13 +114,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /*
- * The strip is a quiet continuation of the hero: same page surface, one rule
- * underneath, so it does not split the light page in two.
+ * The strip is a quiet continuation of the hero: same page surface, so it
+ * does not split the light page in two.
  */
 .connector-band {
     background: var(--background);
     color: var(--foreground);
-    border-bottom: 1px solid var(--border);
 }
 
 .marquee {

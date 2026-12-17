@@ -25,7 +25,7 @@ const steps = [
 </script>
 
 <template>
-    <section id="how" class="border-b border-border">
+    <section id="how">
         <div class="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
             <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
                 <div>
@@ -38,14 +38,14 @@ const steps = [
                     </p>
                 </div>
 
-                <!-- One surface, divided by rules: a sequence, not three competing boxes. -->
-                <ol class="divide-y divide-border border-y border-border">
+                <!-- One surface, one sequence: the numerals carry the order. -->
+                <ol class="space-y-10">
                     <li
                         v-for="step in steps"
                         :key="step.step"
-                        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 py-6 sm:grid-cols-[auto_minmax(0,1fr)_13rem] sm:items-center sm:gap-x-6"
+                        class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 sm:grid-cols-[auto_minmax(0,1fr)_13rem] sm:gap-x-6"
                     >
-                        <span class="font-mono text-[13px] leading-none font-bold text-accent tabular-nums">
+                        <span class="pt-0.5 font-mono text-[13px] leading-none font-bold text-accent tabular-nums">
                             {{ step.step }}
                         </span>
 
@@ -58,7 +58,7 @@ const steps = [
 
                         <!-- Real fragment: the surface each step produces. -->
                         <div class="col-span-2 mt-4 sm:col-span-1 sm:mt-0">
-                            <div v-if="step.step === '01'" class="rounded-[5px] border border-border bg-card px-3 py-2.5">
+                            <div v-if="step.step === '01'" class="rounded-[5px] bg-muted px-3 py-2.5">
                                 <div class="flex items-center gap-2">
                                     <Icon name="database" :size="12" class="text-muted-foreground" />
                                     <span class="truncate font-mono text-[11px] font-semibold">warehouse_prod</span>
@@ -66,7 +66,7 @@ const steps = [
                                 <p class="mt-1 text-[10.5px] text-muted-foreground">PostgreSQL · 14 tables · live</p>
                             </div>
 
-                            <div v-else-if="step.step === '02'" class="rounded-[5px] border border-border bg-card px-3 py-2.5">
+                            <div v-else-if="step.step === '02'" class="rounded-[5px] bg-muted px-3 py-2.5">
                                 <div class="flex items-baseline justify-between gap-2">
                                     <span class="truncate font-mono text-[11px] font-semibold">nightly_sync</span>
                                     <span class="shrink-0 font-mono text-[10.5px] text-muted-foreground">03:00</span>
@@ -74,7 +74,7 @@ const steps = [
                                 <p class="mt-1 text-[10.5px] text-muted-foreground">42,109 rows · passed</p>
                             </div>
 
-                            <div v-else class="rounded-[5px] border border-border bg-card px-3 py-2.5">
+                            <div v-else class="rounded-[5px] bg-muted px-3 py-2.5">
                                 <p class="text-[11px] leading-snug font-semibold">Churn rose 8% in the West</p>
                                 <p class="mt-1 text-[10.5px] text-muted-foreground">Found 14 minutes ago</p>
                             </div>
