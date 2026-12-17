@@ -12,9 +12,17 @@ const rendererStub = {
     setSize: vi.fn(),
     render: vi.fn(),
     dispose: vi.fn(),
+    forceContextLoss: vi.fn(),
 };
 
+/** The component's observer callbacks, for firing resizes in tests. */
+const observerCallbacks = [];
+
+/** Dispose-call counters, reset in beforeEach. */
+const disposes = { material: 0, geometry: 0, texture: 0, mesh: 0 };
+
 vi.mock('three', () => ({
+    SRGBColorSpace: 'srgb',
     Scene: class {
         constructor() {
             this.children = [];
@@ -50,6 +58,10 @@ vi.mock('three', () => ({
             this.instanceColor = null;
         }
 
+        dispose() {
+            disposes.mesh += 1;
+        }
+
         setMatrixAt(slot, matrix) {
             this.instanceMatrix.array.set(matrix.array, slot * 16);
         }
@@ -71,13 +83,19 @@ vi.mock('three', () => ({
 
         rotateX() {}
 
-        dispose() {}
+        dispose() {
+            disposes.geometry += 1;
+        }
     },
     MeshBasicMaterial: class {
-        dispose() {}
+        dispose() {
+            disposes.material += 1;
+        }
     },
     CanvasTexture: class {
-        dispose() {}
+        dispose() {
+            disposes.texture += 1;
+        }
     },
     Fog: class {},
     Group: class {
@@ -110,6 +128,10 @@ vi.mock('three', () => ({
             return this;
         }
 
+        copy() {
+            return this;
+        }
+
         multiplyScalar() {
             return this;
         }
@@ -121,6 +143,10 @@ import HeroDigitSlabs from '../HeroDigitSlabs.vue';
 
 // jsdom has no ResizeObserver; the component observes its host.
 class ResizeObserverStub {
+    constructor(callback) {
+        observerCallbacks.push(callback);
+    }
+
     observe() {}
 
     unobserve() {}
@@ -149,6 +175,12 @@ const realCaf = window.cancelAnimationFrame;
 describe('HeroDigitSlabs', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+
+        observerCallbacks.length = 0;
+        disposes.material = 0;
+        disposes.geometry = 0;
+        disposes.texture = 0;
+        disposes.mesh = 0;
 
         window.matchMedia = vi.fn().mockReturnValue({ matches: false });
         window.requestAnimationFrame = vi.fn().mockReturnValue(1);
@@ -190,6 +222,38 @@ describe('HeroDigitSlabs', () => {
         expect(rendererStub.render).toHaveBeenCalled();
 
         wrapper.unmount();
+    });
+
+    it('repaints the static stack when the observer fires under reduced motion', async () => {
+        window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+
+        const wrapper = mount(HeroDigitSlabs);
+        await flushPromises();
+
+        const rendersAfterMount = rendererStub.render.mock.calls.length;
+
+        expect(rendersAfterMount).toBeGreaterThan(0);
+
+        observerCallbacks.forEach((callback) => callback());
+
+        expect(rendererStub.render.mock.calls.length).toBeGreaterThan(rendersAfterMount);
+
+        wrapper.unmount();
+    });
+
+    it('disposes materials, geometries, texture, meshes and the renderer on unmount', async () => {
+        const wrapper = mount(HeroDigitSlabs);
+        await flushPromises();
+
+        wrapper.unmount();
+
+        expect(disposes.material).toBe(1);
+        expect(disposes.geometry).toBe(10);
+        expect(disposes.texture).toBe(1);
+        expect(disposes.mesh).toBeGreaterThan(0);
+        expect(rendererStub.dispose).toHaveBeenCalled();
+        expect(rendererStub.forceContextLoss).toHaveBeenCalled();
+        expect(window.cancelAnimationFrame).toHaveBeenCalled();
     });
 
     it('disposes on unmount', async () => {

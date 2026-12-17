@@ -7,7 +7,7 @@
  */
 
 /** Layers visible in the stack at any time. */
-export const LAYER_COUNT = 12;
+export const LAYER_COUNT = 10;
 
 /** Vertical distance between layer slots, in world units. */
 export const LAYER_SPACING = 0.55;

@@ -18,14 +18,26 @@ const DROP_DURATION_MS = 900;
 /** Slots below the floor a layer traverses while fading out. */
 const FLOOR_SINK_SLOTS = 1.6;
 const DROP_HEIGHT_SLOTS = 1.2;
-const GRID_COLUMNS = 26;
+/** Digit grid bounds across the field; columns derive from the host width. */
+const COLUMNS_MIN = 20;
+const COLUMNS_MAX = 48;
 const GRID_ROWS = 12;
 /** World size of one digit quad. */
 const COL_W = 0.28;
 const ROW_D = 0.3;
+/** Fraction of the visible width the digit field spans. */
+const FIELD_FRACTION = 0.62;
 /** Quiet ground fraction on the left, under the headline. */
 const SPARSE_FROM = 0.55;
+/** Capacity of each per-glyph instanced mesh, with overflow headroom. */
+const MESH_CAPACITY = 128;
+/** Base opacity of digit quads over the transparent canvas. */
 const BASE_OPACITY = 0.9;
+/** Camera framing: low and oblique, top slot and drop zone in frame. */
+const FOV = 40;
+const CAMERA_Y = 4.6;
+const LOOK_AT_Y = 2;
+const STACK_DISTANCE = 10;
 
 let three = null;
 let renderer = null;
@@ -42,8 +54,10 @@ let nextLayerIndex = 0;
 let stackOffset = 0;
 let atlasTexture = null;
 let tileGeometry = [];
+let sharedMaterial = null;
+let columns = COLUMNS_MIN;
 let tokens = { ink: '#fafaf8', ground: '#14161a' };
-
+let groundColor = null;
 /**
  * Read the Ledger tokens off the stage so light and dark agree.
  *
@@ -61,8 +75,8 @@ const readTokens = (element) => {
 };
 
 /**
- * Bake the digit atlas: ten tiles of one texture, drawn in the ink colour
- * with a transparent background so the surface shows through between glyphs.
+ * Bake the digit atlas: ten tiles of one texture, glyphs drawn white so the
+ * per-instance colour carries the ink once (not squared).
  *
  * @returns {HTMLCanvasElement | null}
  */
@@ -81,7 +95,7 @@ const buildAtlasCanvas = () => {
     ctx.font = `500 40px 'JetBrains Mono', ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = tokens.ink;
+    ctx.fillStyle = '#ffffff';
 
     for (let glyph = 0; glyph < 10; glyph += 1) {
         ctx.fillText(String(glyph), glyph * tile + tile / 2, tile / 2 + 2);
@@ -117,6 +131,24 @@ const buildGeometries = () => {
 };
 
 /**
+ * Digit columns for the current host width: the field spans a fixed fraction
+ * of the world width visible at the stack's distance.
+ *
+ * @returns {number}
+ */
+const deriveColumns = () => {
+    if (!host.value) {
+        return COLUMNS_MIN;
+    }
+
+    const aspect = host.value.clientWidth / Math.max(1, host.value.clientHeight);
+    const visibleHeight = 2 * Math.tan((FOV / 2) * (Math.PI / 180)) * STACK_DISTANCE;
+    const fieldWorldWidth = visibleHeight * aspect * FIELD_FRACTION;
+
+    return Math.min(COLUMNS_MAX, Math.max(COLUMNS_MIN, Math.round(fieldWorldWidth / COL_W)));
+};
+
+/**
  * Rest height of a stack slot. The whole conveyor drifts down at one slot
  * per spawn interval, so the stack never grows.
  *
@@ -128,9 +160,10 @@ const restY = (index) => (index - stackOffset) * LAYER_SPACING;
 const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 
 /**
- * (Re)fill a layer with fresh digits at a given slot.
+ * (Re)fill a layer with fresh digits at a given slot, storing each
+ * instance's settled colour so the fade can lerp toward the ground.
  *
- * @param {{ group: object, meshes: object[], material: object, baseTint: number, index: number, dropStart: number }} layer
+ * @param {{ meshes: object[], baseColors: Float32Array, baseTint: number, index: number, dropStart: number, fading: boolean }} layer
  * @param {number} index
  * @returns {void}
  */
@@ -140,67 +173,101 @@ const refillLayer = (layer, index) => {
     layer.baseTint = 0.8 + Math.random() * 0.2;
 
     const instances = buildLayerInstances({
-        columns: GRID_COLUMNS,
+        columns,
         rows: GRID_ROWS,
         sparseFrom: SPARSE_FROM,
     });
     const counts = new Array(10).fill(0);
-    const color = new three.Color(tokens.ink);
-    const ink = { r: color.r, g: color.g, b: color.b };
+    const baseColors = new Float32Array(10 * MESH_CAPACITY * 3);
 
     for (const instance of instances) {
         counts[instance.glyphIndex] += 1;
     }
 
+    const ink = new three.Color(tokens.ink);
+
     for (let glyph = 0; glyph < 10; glyph += 1) {
         const mesh = layer.meshes[glyph];
 
-        mesh.count = counts[glyph];
+        mesh.count = Math.min(MESH_CAPACITY, counts[glyph]);
         mesh.instanceMatrix.needsUpdate = true;
-
-        if (mesh.instanceColor) {
-            mesh.instanceColor.needsUpdate = true;
-        }
     }
 
     const fill = new Array(10).fill(0);
     const matrix = new three.Matrix4();
+    const tinted = new three.Color();
 
     for (const instance of instances) {
-        const mesh = layer.meshes[instance.glyphIndex];
-        const slot = fill[instance.glyphIndex];
-        const x = (instance.col - GRID_COLUMNS / 2) * COL_W;
+        const glyph = instance.glyphIndex;
+        const mesh = layer.meshes[glyph];
+        const slot = fill[glyph];
+
+        if (slot >= MESH_CAPACITY) {
+            continue;
+        }
+
+        const x = (instance.col - columns / 2) * COL_W;
         const z = (instance.row - GRID_ROWS / 2) * ROW_D;
+        const tint = instance.tint * layer.baseTint;
 
         matrix.makeTranslation(x, 0, z);
         mesh.setMatrixAt(slot, matrix);
 
-        const tinted = new three.Color(tokens.ink).multiplyScalar(instance.tint * layer.baseTint);
-
+        tinted.copy(ink).multiplyScalar(tint);
         mesh.setColorAt(slot, tinted);
-        fill[instance.glyphIndex] += 1;
+
+        const colorSlot = (glyph * MESH_CAPACITY + slot) * 3;
+
+        baseColors[colorSlot] = tinted.r;
+        baseColors[colorSlot + 1] = tinted.g;
+        baseColors[colorSlot + 2] = tinted.b;
+        fill[glyph] += 1;
+    }
+
+    layer.baseColors = baseColors;
+};
+
+/**
+ * Lerp a layer's instance colours toward the ground colour by `fade`
+ * (1 = fully settled ink, 0 = dissolved into the surface).
+ *
+ * @param {object} layer
+ * @param {number} fade
+ * @returns {void}
+ */
+const applyFade = (layer, fade) => {
+    for (let glyph = 0; glyph < 10; glyph += 1) {
+        const mesh = layer.meshes[glyph];
+
+        if (!mesh.instanceColor) {
+            continue;
+        }
+
+        for (let slot = 0; slot < mesh.count; slot += 1) {
+            const colorSlot = (glyph * MESH_CAPACITY + slot) * 3;
+            const baseSlot = colorSlot;
+
+            mesh.instanceColor.array[colorSlot] = layer.baseColors[baseSlot] * fade + groundColor.r * (1 - fade);
+            mesh.instanceColor.array[colorSlot + 1] = layer.baseColors[baseSlot + 1] * fade + groundColor.g * (1 - fade);
+            mesh.instanceColor.array[colorSlot + 2] = layer.baseColors[baseSlot + 2] * fade + groundColor.b * (1 - fade);
+        }
+
+        mesh.instanceColor.needsUpdate = true;
     }
 };
 
 /**
- * Build one layer: a group of ten instanced meshes (one per glyph) sharing a
- * per-layer material whose opacity carries the fade.
+ * Build one layer: ten instanced meshes (one per glyph, so the glyph atlas
+ * needs no shader patching) sharing one material across the whole stack.
  *
  * @returns {object}
  */
 const buildLayer = () => {
     const group = new three.Group();
-    const material = new three.MeshBasicMaterial({
-        map: atlasTexture,
-        transparent: true,
-        opacity: BASE_OPACITY,
-        depthWrite: false,
-    });
-    const capacity = GRID_COLUMNS * GRID_ROWS;
     const meshes = [];
 
     for (let glyph = 0; glyph < 10; glyph += 1) {
-        const mesh = new three.InstancedMesh(tileGeometry[glyph], material, capacity);
+        const mesh = new three.InstancedMesh(tileGeometry[glyph], sharedMaterial, MESH_CAPACITY);
 
         mesh.count = 0;
         mesh.frustumCulled = false;
@@ -208,7 +275,7 @@ const buildLayer = () => {
         meshes.push(mesh);
     }
 
-    return { group, meshes, material, baseTint: 1, index: 0, dropStart: 0 };
+    return { group, meshes, baseColors: new Float32Array(10 * MESH_CAPACITY * 3), baseTint: 1, index: 0, dropStart: 0 };
 };
 
 /**
@@ -222,10 +289,14 @@ const buildStack = () => {
     nextLayerIndex = LAYER_COUNT;
     layers = [];
 
+    const now = performance.now();
+
     for (let index = 0; index < LAYER_COUNT; index += 1) {
         const layer = buildLayer();
 
         refillLayer(layer, index);
+        // Pre-filled layers are already settled; only recycled ones drop in.
+        layer.dropStart = now - DROP_DURATION_MS;
         layer.group.position.y = restY(index);
         scene.add(layer.group);
         layers.push(layer);
@@ -280,7 +351,12 @@ const updateStack = (now) => {
         }
 
         layer.group.position.y = y;
-        layer.material.opacity = BASE_OPACITY * Math.min(1, Math.max(0, 1 + rest / (FLOOR_SINK_SLOTS * LAYER_SPACING)));
+
+        // Settled layers keep their refill colours; only layers below the
+        // floor need their colours lerped toward the ground.
+        if (rest < 0) {
+            applyFade(layer, Math.min(1, Math.max(0, 1 + rest / (FLOOR_SINK_SLOTS * LAYER_SPACING))));
+        }
     }
 };
 
@@ -294,11 +370,12 @@ const updateStack = (now) => {
  */
 const buildScene = (width, height) => {
     scene = new three.Scene();
-    scene.fog = new three.Fog(tokens.ground, 10, 26);
+    scene.fog = new three.Fog(tokens.ground, 8, 16);
+    groundColor = new three.Color(tokens.ground);
 
-    camera = new three.PerspectiveCamera(38, width / Math.max(1, height), 0.1, 100);
-    camera.position.set(0, 4.2, 9.5);
-    camera.lookAt(0, 1.2, 0);
+    camera = new three.PerspectiveCamera(FOV, width / Math.max(1, height), 0.1, 100);
+    camera.position.set(0, CAMERA_Y, 9.5);
+    camera.lookAt(0, LOOK_AT_Y, 0);
 
     renderer = new three.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -309,13 +386,23 @@ const buildScene = (width, height) => {
 
     if (atlasCanvas) {
         atlasTexture = new three.CanvasTexture(atlasCanvas);
+        atlasTexture.colorSpace = three.SRGBColorSpace;
+        sharedMaterial = new three.MeshBasicMaterial({
+            map: atlasTexture,
+            transparent: true,
+            opacity: BASE_OPACITY,
+            depthWrite: false,
+        });
         buildGeometries();
         buildStack();
     }
 };
 
 /**
- * Fit the renderer to the host element.
+ * Fit the renderer to the host element; rebuild the digit layout when the
+ * width-derived column count changes. Without an active loop, repaint —
+ * three's setSize clears the drawing buffer, which would otherwise blank a
+ * static (reduced-motion) frame.
  *
  * @returns {void}
  */
@@ -326,10 +413,24 @@ const resize = () => {
 
     const width = Math.max(1, host.value.clientWidth);
     const height = Math.max(1, host.value.clientHeight);
+    const nextColumns = deriveColumns();
+    const layoutChanged = nextColumns !== columns;
 
+    columns = nextColumns;
     camera.aspect = width / Math.max(1, height);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
+
+    if (layoutChanged) {
+        for (const layer of layers) {
+            refillLayer(layer, layer.index);
+        }
+    }
+
+    if (!rafActive && scene && layers.length > 0) {
+        updateStack(performance.now());
+        renderer.render(scene, camera);
+    }
 };
 
 /**
@@ -361,7 +462,7 @@ const renderStaticFrame = () => {
  * @returns {void}
  */
 const startLoop = () => {
-    if (stopped || disposed || rafActive) {
+    if (stopped || disposed || rafActive || document.hidden) {
         return;
     }
 
@@ -385,16 +486,17 @@ const stopLoop = () => {
  */
 const disposeScene = () => {
     for (const layer of layers) {
-        layer.material.dispose();
+        for (const mesh of layer.meshes) {
+            mesh.dispose();
+        }
     }
 
-    for (const geometry of tileGeometry) {
-        geometry.dispose();
-    }
-
+    sharedMaterial?.dispose();
+    tileGeometry.forEach((geometry) => geometry.dispose());
     atlasTexture?.dispose();
     layers = [];
     tileGeometry = [];
+    sharedMaterial = null;
     atlasTexture = null;
 };
 
@@ -430,6 +532,7 @@ onMounted(async () => {
         return;
     }
 
+    columns = deriveColumns();
     buildScene(Math.max(1, host.value.clientWidth), Math.max(1, host.value.clientHeight));
 
     observer = new ResizeObserver(resize);
@@ -453,6 +556,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('visibilitychange', handleVisibility);
     disposeScene();
     renderer?.dispose();
+    renderer?.forceContextLoss();
 });
 </script>
 
