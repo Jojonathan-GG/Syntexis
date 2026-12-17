@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import HeroNumberField from '@/Components/Landing/HeroNumberField.vue';
+import HeroDigitSlabs from '@/Components/Landing/HeroDigitSlabs.vue';
 import HeroShaderText from '@/Components/Landing/HeroShaderText.vue';
 
 defineProps({
@@ -11,7 +11,7 @@ defineProps({
 
 <template>
     <section class="hero-surface relative isolate overflow-clip">
-        <HeroNumberField />
+        <HeroDigitSlabs />
 
         <!-- Legibility scrim: the field stays visible on the right, the copy sits on ink. -->
         <div class="hero-scrim absolute inset-0" aria-hidden="true" />
