@@ -82,7 +82,7 @@ const columns = computed(() => (props.dataset.schema_json ?? []).map((field) => 
                 <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="overview" class="grid grid-cols-1 gap-5 xl:grid-cols-4">
+            <TabsContent value="overview">
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-4">
             <div class="space-y-5 xl:col-span-3">
                 <Card class="overflow-hidden">
